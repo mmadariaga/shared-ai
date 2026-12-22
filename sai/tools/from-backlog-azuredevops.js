@@ -101,11 +101,56 @@ async function resolve(value, io) {
   return resolveLink(value);
 }
 
-// The work item's own `multilineFieldsFormat` decides when the response carries it. Without that key the
+const REPRO_STEPS = 'Microsoft.VSTS.TCM.ReproSteps';
+
+// The field's own `multilineFieldsFormat` entry decides when the response carries it. Without that key the
 // deterministic HTML detector decides, and Markdown is the answer when it is in doubt.
-function descriptionFormat(multiline, description) {
-  if (multiline && typeof multiline === 'object') return String(multiline['System.Description']).toLowerCase() === 'markdown' ? 'markdown' : 'html';
-  return require('./change-document').isHtmlDescription(description) ? 'html' : 'markdown';
+function descriptionFormat(multiline, key, text) {
+  if (multiline && typeof multiline === 'object') return String(multiline[key]).toLowerCase() === 'markdown' ? 'markdown' : 'html';
+  return require('./change-document').isHtmlDescription(text) ? 'html' : 'markdown';
+}
+
+// One tag, whose quoted attribute values may hold a >.
+const tagPattern = name => new RegExp(`<${name}\\b(?:"[^"]*"|'[^']*'|[^>"'])*>`, 'gi');
+const IMAGE_TAG = tagPattern('img');
+const LINK_TAG = new RegExp(`(${tagPattern('a').source})([\\s\\S]*?)</a\\s*>`, 'gi');
+// The markup that is empty on its own in a Markdown field; any other tag there may be literal text, such as <T>.
+const EMPTY_MARKUP = /<!--[\s\S]*?-->|<\/?(?:p|div|span|br|ul|ol|li|b|strong|i|em|u|h[1-6])\b[^>]*>/gi;
+
+function attribute(tag, name) {
+  const match = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(tag);
+  return match ? match[1] ?? match[2] ?? match[3] : '';
+}
+
+// An address as a Markdown destination: a space or a parenthesis would end it early, and a bracket would read as a tag.
+const destination = url => url.trim().replace(/[\s()<>]/g, character => ({ '(': '%28', ')': '%29', '<': '%3C', '>': '%3E' })[character] || '%20');
+
+function imagesToMarkdown(text) {
+  return text.replace(IMAGE_TAG, tag => {
+    const src = attribute(tag, 'src');
+    return src ? `![${attribute(tag, 'alt').replace(/</g, '&lt;').replace(/>/g, '&gt;')}](${destination(src)})` : '';
+  });
+}
+
+// A field has content when it holds visible text or an image; empty markup such as `<div><br></div>` holds none.
+function hasContent(text, format) {
+  const visible = format === 'markdown' ? text.replace(EMPTY_MARKUP, '') : imagesToMarkdown(text).replace(/<!--[\s\S]*?-->|<[^>]*>/g, '');
+  return decodeEntities(visible).replace(/&nbsp;|[\s\u200b-\u200d\u2060]/gi, '') !== '';
+}
+
+// Markdown of one field for a titled description: Markdown is entity-decoded, HTML keeps its images and links
+// as Markdown before the shared conversion runs.
+function markdownOf(text, format) {
+  if (format === 'markdown') return decodeEntities(text).trim();
+  const linked = imagesToMarkdown(text).replace(LINK_TAG, (match, tag, inner) => {
+    const href = attribute(tag, 'href');
+    // A line break inside a link text would split the Markdown link.
+    return href ? `[${inner.replace(/<\/?(?:p|div|br|h[1-6]|ul|ol|li)\b[^>]*>|\s+/gi, ' ').trim()}](${destination(href)})` : match;
+  });
+  // The format is already known to be HTML: the wrapper and the encoded # keep the shared detector from reading
+  // text without block tags, or a line such as `# npm test`, as Markdown, which would leave its tags unconverted.
+  const html = `<div>${linked.replace(/^#/gm, '&#35;')}</div>`;
+  return require('./change-document').issueToMarkdown(html).replace(/\n{3,}/g, '\n\n').trim();
 }
 
 async function read(reference, io) {
@@ -114,12 +159,33 @@ async function read(reference, io) {
   try {
     const data = JSON.parse(await execute(io, ['boards', 'work-item', 'show', '--id', String(reference.number), '--organization', reference.organization, '--expand', 'relations', '--detect', 'false', '--output', 'json', '--only-show-errors']));
     const fields = data.fields;
-    if (data.id !== reference.number || !fields || !segment(fields['System.TeamProject']) || ['System.Title', 'System.State', 'System.WorkItemType'].some(key => typeof fields[key] !== 'string') || (fields['System.Description'] != null && typeof fields['System.Description'] !== 'string')) throw fault('retrieval-failed', 'Incomplete Azure DevOps work-item response');
+    const isBug = fields?.['System.WorkItemType'] === 'Bug';
+    if (data.id !== reference.number || !fields || !segment(fields['System.TeamProject']) || ['System.Title', 'System.State', 'System.WorkItemType'].some(key => typeof fields[key] !== 'string') || (fields['System.Description'] != null && typeof fields['System.Description'] !== 'string') || (isBug && fields[REPRO_STEPS] != null && typeof fields[REPRO_STEPS] !== 'string')) throw fault('retrieval-failed', 'Incomplete Azure DevOps work-item response');
     const project = fields['System.TeamProject'];
     if (reference.project && reference.project.toLowerCase() !== project.toLowerCase()) throw fault('retrieval-failed', 'Work-item project does not match the resolved project');
     const stored = fields['System.Description'] ?? '';
-    const format = descriptionFormat(data.multilineFieldsFormat, stored), description = format === 'markdown' ? decodeEntities(stored) : stored;
-    item = { provider: 'azuredevops', organization: reference.organization, project, number: data.id, url: `${reference.organization}/${encodeURIComponent(project)}/_workitems/edit/${data.id}`, title: fields['System.Title'], state: fields['System.State'], type: fields['System.WorkItemType'], description, description_format: format, description_missing: !description.trim() };
+    const format = descriptionFormat(data.multilineFieldsFormat, 'System.Description', stored);
+    const storedRepro = isBug ? (fields[REPRO_STEPS] ?? '') : '';
+    const reproFormat = isBug ? descriptionFormat(data.multilineFieldsFormat, REPRO_STEPS, storedRepro) : null;
+    // A Bug with Repro Steps content is titled: each field with content follows under its own title, and the
+    // Description text and format stay in `description_field` for the slice marker reader.
+    const titled = isBug && hasContent(storedRepro, reproFormat);
+    let description, descriptionOut, missing;
+    if (titled) {
+      const sections = [];
+      if (hasContent(stored, format)) sections.push(`## Description\n\n${markdownOf(stored, format)}`);
+      sections.push(`## Repro Steps\n\n${markdownOf(storedRepro, reproFormat)}`);
+      description = sections.join('\n\n');
+      descriptionOut = 'markdown';
+      missing = false;
+    } else {
+      description = format === 'markdown' ? decodeEntities(stored) : stored;
+      descriptionOut = format;
+      missing = isBug ? !hasContent(stored, format) : !description.trim();
+      if (isBug && missing) description = '';
+    }
+    item = { provider: 'azuredevops', organization: reference.organization, project, number: data.id, url: `${reference.organization}/${encodeURIComponent(project)}/_workitems/edit/${data.id}`, title: fields['System.Title'], state: fields['System.State'], type: fields['System.WorkItemType'], description, description_format: descriptionOut, description_missing: missing };
+    if (titled) item.description_field = { text: format === 'markdown' ? decodeEntities(stored) : stored, format };
     Object.assign(item, planningFields(data, reference));
     const seenTokens = new Set(), seenComments = new Set();
     let token, total;
