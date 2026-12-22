@@ -330,8 +330,8 @@ Use benchmarks to shortlist models, then test them on your project: a good
 overall ranking does not guarantee good results for your tasks. Compare the
 prices available through your own providers and subscriptions.
 
-![Intelligence vs Cost (Dec 2026)](Intelligence-vs-Cost-(11-Dec-'26).png)
-[+ Info](https://artificialanalysis.ai/?models=gpt-6-luna-xhigh%2Cqwen4-35b-a3b-high%2Cclaude-haiku-5-5-high%2Cclaude-sonnet-5-5-high%2Cclaude-haiku-5-5-xhigh%2Ckimi-k3-1-pro%2Cgpt-6-luna%2Cmuse-ember-1-1%2Cclaude-haiku-5-5%2Cgpt-6-2-sol-medium%2Cgpt-6-3-astra-medium%2Cgemini-4-carbon%2Cgemini-4-neon-high%2Cgpt-6-1-sol-medium%2Cgpt-6-2-sol-low%2Cclaude-haiku-5-5-medium%2Cgpt-6-2-sol-high%2Cmuse-spark-1-3-xhigh%2Cgemini-4-hydrogen-high%2Cclaude-opus-5-5-xhigh%2Cclaude-opus-5-5-medium%2Cdeepseek-v4-1-flash-1017%2Cclaude-opus-5-5-high%2Cglm-5-4%2Cqwen4-max&coding-agents=execution-time&intelligence=agentic-index&total-cost=intelligence-vs-total-cost&cost=intelligence-vs-cost-per-task&capability-index=engineering)
+![Intelligence vs Cost (Dec 2026)](Intelligence-vs-Cost-(21-Dec-'26).png)
+[+ Info](https://artificialanalysis.ai/?models=gpt-6-3-astra-low%2Cclaude-sonnet-5-6-low%2Cgpt-6-luna-xhigh%2Cqwen4-35b-a3b-high%2Cclaude-opus-5-6-medium%2Cgemini-helium-high%2Cgpt-6-3-astra-persistent%2Cclaude-sonnet-5-6-high%2Ckimi-k3-1-pro%2Cgpt-6-luna%2Cgpt-6-3-astra-high%2Cdeepseek-v4-1-flash%2Cgpt-6-2-sol-medium%2Cgpt-6-3-astra-medium%2Cclaude-opus-5-6-high%2Cgemini-4-neon-high%2Cclaude-haiku-5-5-medium%2Cclaude-sonnet-5-6-medium%2Cglm-5-4%2Cqwen4-max&coding-agents=execution-time&intelligence=agentic-index&total-cost=intelligence-vs-total-cost&cost=intelligence-vs-cost-per-task&capability-index=engineering)
 
 Other rankings that can help you choose:
 
