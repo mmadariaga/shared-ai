@@ -854,6 +854,13 @@ function runEmit(id, machineIdArg, obtainEvent, extras, expectedRevision) {
   session.stateByMachine.set(targetId, persistedState);
   session.lastPointer = emitWire.next;
 
+  // Only shorten ordinary CLI replies. The stored outcome, status and the
+  // revision-checked open/close calls keep the complete run for recovery.
+  if (expectedRevision === undefined && (targetId === 'implement-run@1' || targetId === 'plan-run@1')
+      && event.kind !== 'status' && emitWire.run) {
+    const { reports, baselines, ...run } = emitWire.run;
+    emitWire = { ...emitWire, run };
+  }
   const payload = withWarnings(emitWire, loadWarnings);
   return { payload, code: 0 };
 }

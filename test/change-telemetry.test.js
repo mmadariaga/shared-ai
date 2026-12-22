@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const { collect, main } = require('../sai/tools/change-telemetry');
+const { collect, main, peakOf, changePeak } = require('../sai/tools/change-telemetry');
 
 const TOOL = path.join(__dirname, '..', 'sai', 'tools', 'change-telemetry.js');
 const { DatabaseSync } = (() => { try { return require('node:sqlite'); } catch { return {}; } })();
@@ -232,6 +232,45 @@ test('claude collect: a direct /sai-plan is measured from its transcripts, with 
   } finally { f.close(); }
 });
 
+test('peak context: the largest main-agent request counts input, cache read, and cache write; any missing part makes it unavailable (E7, E8)', () => {
+  assert.deepEqual(peakOf([{ input: 100, cacheRead: 300, cacheWrite: 10 }, { input: 50, cacheRead: 900, cacheWrite: 0 }]), { value: 950, partial: false });
+  assert.deepEqual(peakOf([{ input: 10, cacheRead: null, cacheWrite: 5 }, { input: 1, cacheRead: 2, cacheWrite: 3 }]), { value: null, partial: true });
+  assert.deepEqual(peakOf([{ input: 10, cacheRead: null, cacheWrite: 5 }]), { value: null, partial: true });
+  assert.deepEqual(peakOf([]), { value: null, partial: false });
+});
+
+test('claude peak follows the resumed run directory across sessions, not another run on the change', () => {
+  const f = claudeScratch();
+  try {
+    for (const [id, seconds, dir, input] of [['old', 1, 'other', 999], ['first', 10, 'same', 700], ['last', 20, 'same', 10]]) {
+      const root = f.root(id);
+      f.command(root, id, seconds, 'sai-plan', 'demo');
+      f.request(root, id, seconds + 1, { usage: SPLIT_USAGE(input, 1, 25), tools: [use('Bash', { command: `node "/x/plan-git.js" snapshot --run-dir "${path.join(f.project, dir)}"` })] });
+    }
+    collect(claudeOptions(f), { env: f.env });
+    assert.match(rowOf(section(telemetryOf(f), 'Coordinator'), 'sai-plan'), /\| 725 \|$/);
+  } finally { f.close(); }
+});
+
+test('peak context of a change: the largest execution peak, partial when a section lacks one, unavailable when none is known (E8)', () => {
+  const section = (peak) => `## Execution 1\n<!-- telemetry-peak ${JSON.stringify(peak)} -->\n`;
+  assert.deepEqual(changePeak([section({ value: 700, partial: false }), section({ value: 900, partial: false })]), { value: 900, partial: false });
+  assert.deepEqual(changePeak([section({ value: 700, partial: false }), '## Execution 2\n']), { value: 700, partial: true });
+  assert.deepEqual(changePeak([section({ value: null, partial: true })]), { value: null, partial: true });
+});
+
+test('claude collect: each section states the main-agent peak context and the change total carries it', () => {
+  const f = claudePlanFixture();
+  try {
+    collect(claudeOptions(f), { env: f.env });
+    const text = telemetryOf(f);
+    assert.match(section(text, 'Coordinator'), /Tools \| Peak context \|/);
+    assert.match(rowOf(section(text, 'Coordinator'), 'sai-plan'), /\| 150 \|$/);
+    assert.match(text, /<!-- telemetry-peak \{"value":\d+,"partial":(true|false)\} -->/);
+    assert.match(text, /^Peak main-agent context: [\d,≥]+ tokens \(the largest execution peak\)$/m);
+  } finally { f.close(); }
+});
+
 test('claude collect: a cache write without the 5-minute and 1-hour split is the unsplit value (E5), and a missing usage is unavailable', () => {
   const f = claudeScratch();
   try {
@@ -244,6 +283,7 @@ test('claude collect: a cache write without the 5-minute and 1-hour split is the
     const coordinator = metricCells(telemetryOf(f), 'Coordinator', 'sai-plan');
     assert.equal(coordinator.requests, '2');
     assert.equal(coordinator.cacheWrite, '≥42');
+    assert.match(rowOf(section(telemetryOf(f), 'Coordinator'), 'sai-plan'), /\| unavailable \|$/);
     assert.equal(coordinator.input, '≥7');
   } finally { f.close(); }
 });
@@ -576,7 +616,7 @@ sqliteTest('collect: a message wholly in parts and a message in data.content cou
     assert.equal(collect(options(f), { env: f.env }).outcome, 'written');
     const cells = metricCells(telemetryOf(f), 'Coordinator', 'sai-plan');
     assert.equal(cells.toolCalls, '3');
-    assert.match(rowOf(section(telemetryOf(f), 'Coordinator'), 'sai-plan'), /bash×1, grep×1, read×1 \|$/);
+    assert.match(rowOf(section(telemetryOf(f), 'Coordinator'), 'sai-plan'), /bash×1, grep×1, read×1 \| \d+ \|$/);
   } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
 });
 
@@ -593,7 +633,7 @@ sqliteTest('collect: tool data of a session with a message that has usage and no
     const text = telemetryOf(f);
     const cells = metricCells(text, 'Coordinator', 'sai-plan');
     assert.deepEqual([cells.toolCalls, cells.toolErrors, cells.subagents], ['unavailable', 'unavailable', 'unavailable']);
-    assert.match(rowOf(section(text, 'Coordinator'), 'sai-plan'), /\| unavailable \|$/);
+    assert.match(rowOf(section(text, 'Coordinator'), 'sai-plan'), /\| unavailable \| 130 \|$/);
   } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
 });
 
@@ -619,6 +659,21 @@ sqliteTest('collect: an execution that is not recorded skips and writes no file 
   } finally { f.close(); }
 });
 
+sqliteTest('opencode peak follows a resumed build, excluding another build of the same change', () => {
+  const f = scratch({ parts: true });
+  try {
+    f.session('ses_root', null, 'build', 0);
+    for (const [seconds, dir, input] of [[1, 'other', 999], [10, 'same', 700], [20, 'same', 10]]) {
+      f.invoke('ses_root', seconds, 'build', 'demo');
+      const command = `node /x/plan-git.js snapshot --build-dir "${path.join(f.project, dir)}"`;
+      f.request('ses_root', seconds + 1, { tokens: { input, cache: { read: 20, write: 5 } }, content: [tool('shell', 'completed', { command })] });
+    }
+    f.db.close();
+    collect(options(f, { command: 'sai-build' }), { env: f.env });
+    assert.match(rowOf(section(telemetryOf(f), 'Coordinator'), 'sai-build'), /\| 725 \|$/);
+  } finally { fs.rmSync(f.base, { recursive: true, force: true }); }
+});
+
 sqliteTest('collect: reads per-agent figures, counts tool calls apart from dispatches, and marks missing data (E5, E6, E15, E16, E18, E19)', () => {
   const f = planFixture();
   try {
@@ -629,8 +684,8 @@ sqliteTest('collect: reads per-agent figures, counts tool calls apart from dispa
     const text = telemetryOf(f);
     // E6: the third coordinator request is still running (no completion), so it is the closing turn and is left out.
     const coordinator = rowOf(section(text, 'Coordinator'), 'sai-plan').split(' | ').map(cell => cell.trim());
-    assert.deepEqual(coordinator.slice(1, -1), ['model-a', 'high', '2', '120', '12', '0', '0', '50', '0.0%', '1', 'unavailable', '$0.7500', '4s', '4', '1', '1', '0']);
-    assert.equal(coordinator.at(-1), 'read×2, bash×1, grep×1 |');
+    assert.deepEqual(coordinator.slice(1, -2), ['model-a', 'high', '2', '120', '12', '0', '0', '50', '0.0%', '1', 'unavailable', '$0.7500', '4s', '4', '1', '1', '0']);
+    assert.deepEqual(coordinator.slice(-2), ['read×2, bash×1, grep×1', '150 |']);
     assert.match(text, /closing turn/);
     // E16/E15: the dispatch call is a subagent dispatched and never a tool call; the websearch counts as a call.
     const spec = rowOf(section(text, 'Spec'), 'sai-1-spec-proposal-worker').split(' | ').map(cell => cell.trim());
