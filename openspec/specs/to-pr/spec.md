@@ -979,3 +979,71 @@ When `publication.autoApprove` is `true`, `to-pr.js` `push` and `publish` SHALL 
 #### Scenario: Destination requires one matching push URL
 - **WHEN** `destination` runs during capture or with authorized evidence and selects a remote with zero or multiple push URLs or one differing from the destination
 - **THEN** it refuses instead of returning a destination
+
+### Requirement: Collect omits the committed diff by default
+
+The to-pr collect operation SHALL return the commits, the diff statistics, and the context without the committed diff when the request carries no `diff` value or `diff` is false. It SHALL state the size of the omitted diff in characters as `diff_omitted.characters` and the request form that returns it. Without a base it SHALL keep the branch-only response and no diff.
+
+#### Scenario: Default collect states the diff size
+- **WHEN** collect runs with a base and no `diff` value, or with `diff` set to false
+- **THEN** the response carries the commits, `diffStats`, and the context, omits `diff`, and carries `diff_omitted` with the characters and the request form.
+
+#### Scenario: Collect without base keeps the branch-only response
+- **WHEN** collect runs without a base
+- **THEN** the response is the branch-only state and carries no diff.
+
+#### Scenario: Usage text states the diff request
+- **WHEN** the collect usage text is printed
+- **THEN** it states that `"diff": true` returns the whole committed diff and `"diff": ["<path>", ...]` returns the diff of the listed paths.
+
+### Requirement: Collect statistics name requestable paths
+
+`diffStats` SHALL name each file with its complete path from the repository root, neither shortened nor escaped for non-ASCII characters, so that the path can be requested.
+
+#### Scenario: Long and non-ASCII paths stay requestable
+- **WHEN** the committed diff changes a file whose path is longer than 80 characters or holds non-ASCII characters
+- **THEN** `diffStats` shows that complete path, and a request that lists it returns its diff.
+
+### Requirement: Collect returns the diff whole or by path on request
+
+The to-pr collect operation SHALL return the whole committed diff when the request sets `diff` to true. It SHALL return the committed diff of the listed paths only when `diff` is a non-empty list of path strings, and SHALL read each path literally from the repository root, whatever the working directory.
+
+#### Scenario: Whole diff on request
+- **WHEN** collect runs with a base and `diff` set to true
+- **THEN** the response carries the whole committed diff as `diff` and no `diff_omitted`.
+
+#### Scenario: Path diff on request
+- **WHEN** collect runs with a base and `diff` set to a non-empty list of paths
+- **THEN** the response carries the committed diff of those paths only as `diff` and no `diff_omitted`.
+
+#### Scenario: Path with pattern characters
+- **WHEN** `diff` lists `pages/[i].js`, `pages/i.js` changed too, and collect runs from a subdirectory of the repository
+- **THEN** `diff` holds the diff of `pages/[i].js` only.
+
+### Requirement: Collect rejects invalid diff requests
+
+The to-pr collect operation SHALL reject a `diff` value that is neither true, false, nor a non-empty list of path strings. It SHALL reject a path string that starts with `-`.
+
+#### Scenario: Invalid diff value
+- **WHEN** collect receives a `diff` value of `--stat`, an empty list, a list containing a non-string item, or a list containing a path that starts with `-`
+- **THEN** it fails with the message `diff must be true, false, or a non-empty list of paths`.
+
+### Requirement: to-pr reads the committed diff before drafting
+
+The to-pr skill SHALL read the committed diff before it drafts the title and description. It SHALL request the whole diff when the reported size allows a full read. Otherwise it SHALL request the diff of the paths it needs, chosen from the diff statistics, in as many requests as needed, and SHALL repeat a clipped response with fewer paths. When the diff of one file alone is clipped, it SHALL ground claims only on the part it read.
+
+#### Scenario: Small diff is read whole
+- **WHEN** the reported diff size is small enough to read in full
+- **THEN** the skill runs collect again with `diff` set to true before it drafts.
+
+#### Scenario: Large diff is read by path
+- **WHEN** the reported diff size is too large to read in full
+- **THEN** the skill runs collect with `diff` set to a list of the paths it needs, in as many requests as needed.
+
+### Requirement: Diff requests do not repeat the change context
+
+The diff requests of the to-pr skill SHALL omit `change`, and the skill SHALL keep `context` and `inherent_risk` from the first collect response.
+
+#### Scenario: Diff requests carry no change
+- **WHEN** the first collect ran with `change` and the skill requests the diff
+- **THEN** the request carries `base` and `diff` without `change`, and the ratings and context come from the first response.
