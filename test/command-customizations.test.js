@@ -68,8 +68,12 @@ for (const harness of ['claude', 'opencode']) {
     fs.writeFileSync(file, `---\ndescription: obsolete\nmodel: ${model}${tuning}\nsubtask: true\n---\nFetch retired/boot.md\n`);
     installInto(harness, root);
     const updated = fs.readFileSync(file, 'utf8');
-    assert.ok(updated.includes(`model: ${model}\n`));
-    if (harness === 'claude') assert.match(updated, /^effort: low$/m);
+    if (harness === 'claude') {
+      // A Claude Code coordinator runs on the session model: the refresh removes its model and effort lines (ADR 0366).
+      assert.doesNotMatch(updated, /^(model|effort):/m);
+    } else {
+      assert.ok(updated.includes(`model: ${model}\n`));
+    }
     assert.ok(updated.includes('sai/commands/explore/body.md'));
     assert.ok(!updated.includes('obsolete'));
     assert.ok(!updated.includes('retired/boot.md'));
@@ -112,7 +116,9 @@ for (const harness of ['claude', 'opencode']) {
     assert.ok(fs.readFileSync(agent, 'utf8').includes('sai/commands/implement/green-worker.md'));
     for (const file of [command, agent]) {
       const text = fs.readFileSync(file, 'utf8');
-      assert.ok(text.includes('model: custom-model'));
+      // The Claude Code coordinator wrapper carries no model line after the refresh (ADR 0366).
+      if (harness === 'claude' && file === command) assert.doesNotMatch(text, /^model:/m);
+      else assert.ok(text.includes('model: custom-model'));
       assert.ok(text.endsWith(`${MARKER}\nMy local rule.\n`));
       assert.ok(!text.includes('Retired instructions.'));
     }
@@ -158,7 +164,12 @@ for (const harness of ['claude', 'opencode']) {
     const command = harness === 'claude'
       ? path.join(project, '.claude', 'commands', 'sai-explore.md')
       : path.join(global, 'commands', 'sai-explore.md');
-    fs.writeFileSync(command, fs.readFileSync(command, 'utf8').replace(/^model:.*$/m, 'model: custom-model') + '\nMy rule.\n');
+    const installed = fs.readFileSync(command, 'utf8');
+    const tuned = harness === 'claude'
+      ? installed.replace(/^---\n/, '---\nmodel: custom-model\neffort: high\n')
+      : installed.replace(/^model:.*$/m, 'model: custom-model');
+    assert.match(tuned, /^model: custom-model$/m);
+    fs.writeFileSync(command, tuned + '\nMy rule.\n');
     const options = {
       argv: ['--json', '--offline'], projectRoot: project,
       claudeBase: harness === 'claude' ? global : path.join(root, 'no-claude'),
