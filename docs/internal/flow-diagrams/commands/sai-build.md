@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 33.9k; with every on-demand file: 216.7k. |
+| Size | Always loaded: 33.9k; with every on-demand file: 217.1k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -63,7 +63,7 @@ inputs to its answers, `change_name` as the one identity downstream, and
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 15.2k; with every on-demand file: 83.2k.
+**Prompts:** Always loaded: 15.2k; with every on-demand file: 83.7k.
 
 After acceptance and warming Begin, one read-only inspection verifies ownership
 and classifies continuity. It resolves both answer sources unless a conflict
@@ -92,7 +92,7 @@ flowchart TD
         ROUND -->|unavailable| END
     end
     Q -.->|no| RUN
-    ROUND -.->|settled| RUN[["🔗 Load implement/coordinator.md (47.3k)<br/>with change_name and parent_branch"]]
+    ROUND -.->|settled| RUN[["🔗 Load implement/coordinator.md (47.7k)<br/>with change_name and parent_branch"]]
     RUN --> OPEN>"sai-state build-open<br/>Prepare or recover Build and Implement with the held id;<br/>record answers and matching evidence"]
     OPEN -->|failure| END
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -208,12 +208,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 216.7k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 217.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 216.8k chars
+graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 217.2k chars
 commands/sai-build.md  (0.7k)
   [skill] fetch
   sai/commands/build/coordinator.md  (15.2k)
@@ -235,7 +235,7 @@ commands/sai-build.md  (0.7k)
     ? sai/policies/question-context.md  (2.0k)
     ? sai/policies/remember.md  (2.8k)
       ? [skill] token-efficient-languages
-    ? sai/commands/implement/coordinator.md  (47.3k)
+    ? sai/commands/implement/coordinator.md  (47.7k)
       ? [skill] budget-executor
       ? [skill] budget-explorer
       ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -282,7 +282,7 @@ flowchart LR
         N18["policies/question-context.md (2.0k)<br/>question shape"]
         N19["policies/remember.md (2.8k)<br/>standing session rules"]
         N20["🔗 token-efficient-languages skill"]
-        N21["🔗 commands/implement/coordinator.md (47.3k)<br/>implement segment"]
+        N21["🔗 commands/implement/coordinator.md (47.7k)<br/>implement segment"]
         N22["🔗 budget-executor skill"]
         N23["🔗 budget-explorer skill"]
         N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
