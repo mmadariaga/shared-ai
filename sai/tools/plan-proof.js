@@ -398,75 +398,6 @@ function normalizePlan(plan) {
   };
 }
 
-const BRIEF_KEYS = ['version', 'stages', 'roles', 'inputs', 'expectations', 'companion_checks'];
-const BRIEF_REQUIRED = ['version', 'stages', 'roles', 'inputs'];
-
-/** The problems of the coordinator input of `build`, closed: the gate's stages, roles, shared inputs, and companion checks. */
-function briefProblems(brief) {
-  if (!isRecord(brief)) return ['the build input must be an object'];
-  const errors = [];
-  for (const key of Object.keys(brief)) if (!BRIEF_KEYS.includes(key)) errors.push(`the build input has the unknown key ${key}`);
-  for (const key of BRIEF_REQUIRED) if (!(key in brief)) errors.push(`the build input is missing ${key}`);
-  if ('version' in brief && brief.version !== VERSION) errors.push(`the build input version must be ${VERSION}`);
-  if ('stages' in brief && !isNameList(brief.stages)) errors.push('stages must be a non-empty list of distinct stage names');
-  if ('roles' in brief && !isNameList(brief.roles)) errors.push('roles must be a non-empty list of distinct role names');
-  if ('inputs' in brief && !Array.isArray(brief.inputs)) errors.push('inputs must be an array (an empty array is valid)');
-  if ('expectations' in brief && !isRecord(brief.expectations)) errors.push('expectations must map step numbers to expected outcomes');
-  if ('companion_checks' in brief && !Array.isArray(brief.companion_checks)) errors.push('companion_checks must be an array');
-  return errors;
-}
-
-/** One step check of a Plan RED report: its test command as a bash line, its tests' paths as inputs. */
-function stepCheck(step, brief) {
-  return {
-    id: `step-${step.step}`,
-    stages: brief.stages,
-    roles: brief.roles,
-    command: ['bash', '-c', step.test_command],
-    inputs: [...new Set([...brief.inputs, ...step.tests.map(test => test.path)])],
-    expect: brief.expectations[step.step],
-  };
-}
-
-/**
- * Build the approvable plan of one gate from a completed Plan RED report. Its `plan_tests` steps become step
- * checks; a closure-only report (`plan_tests: []`) becomes one manifest check from its `test_command`. The result
- * is a plan for `approve`, never an approval: it is validated here, and the coordinator reviews it before approve.
- */
-function buildPlan(reportBytes, brief) {
-  const problems = briefProblems(brief);
-  if (problems.length !== 0) throw new CheckError(`invalid build input: ${problems.join('; ')}`);
-  const verdict = validator.validateBytes(reportBytes, 'terminal', { command: 'implement', source: 'the report file' });
-  if (!verdict.ok) throw new CheckError(`invalid implement report: ${verdict.errors.join('; ')}`);
-  const report = verdict.payload;
-  if (report.status !== 'completed') throw new CheckError(`the report status is ${report.status}: only a completed Plan RED report builds a plan`);
-  if (!('plan_tests' in report)) throw new CheckError('the report has no plan_tests: send plan_tests [] for a closure-only plan, or the steps of the plan');
-  const steps = report.plan_tests.map(step => step.step);
-  const duplicated = steps.filter((step, index) => steps.indexOf(step) !== index);
-  if (duplicated.length !== 0) throw new CheckError(`the report plan_tests repeats step ${duplicated[0]}`);
-  const expectedSteps = new Set(steps.map(String));
-  for (const key of Object.keys(brief.expectations || {})) {
-    if (!expectedSteps.delete(key)) throw new CheckError(`invalid build input: expectations names unknown step ${key}`);
-  }
-  if (expectedSteps.size) throw new CheckError(`invalid build input: missing expectations for steps ${[...expectedSteps].join(', ')}`);
-  const checks = report.plan_tests.length === 0
-    ? [{ id: 'manifest-verify', stages: brief.stages, roles: brief.roles, command: ['bash', '-c', report.test_command], inputs: brief.inputs, expect: 'success' }]
-    : report.plan_tests.map(step => stepCheck(step, brief));
-  const plan = { version: VERSION, checks: [...(brief.companion_checks || []), ...checks] };
-  const errors = validatePlan(plan);
-  if (errors.length !== 0) throw new CheckError(`the built plan is invalid: ${errors.join('; ')}`);
-  return { plan, checks: plan.checks.map(check => check.id) };
-}
-
-/** Parse the coordinator input of `build`; a text that is not JSON is a usage error. */
-function parseBrief(text) {
-  try {
-    return JSON.parse(text);
-  } catch (error) {
-    throw new UsageError(`build requires a JSON input: ${error.message}`);
-  }
-}
-
 /** Approve one plan in a proof directory and return its digest. A second approval is refused. */
 function approve(dir, text, { io = fs, now = () => new Date().toISOString() } = {}) {
   const root = checkProofDir(dir, { io });
@@ -1309,22 +1240,6 @@ const PLAN_CONTENT = JSON.stringify({
   }],
 }, null, 2);
 
-const BRIEF_CONTENT = JSON.stringify({
-  version: 1,
-  stages: ['plan-red'],
-  roles: ['red'],
-  inputs: ['openspec/changes/demo', 'src/a.js'],
-  expectations: { 1: 'assertion-failure', 2: 'success' },
-  companion_checks: [{
-    id: 'openspec-validate',
-    stages: ['plan-red'],
-    roles: ['red'],
-    command: ['openspec', 'validate', 'demo'],
-    inputs: ['openspec/changes/demo'],
-    expect: 'success',
-  }],
-}, null, 2);
-
 const USAGE = {
   notes: [
     'One proof channel serves Plan producers, Implement fix RED and GREEN workers, and the Build expert: the coordinator approves the checks with its own stages and roles, the worker runs them, and the coordinator verifies the receipts of its report.',
@@ -1344,30 +1259,13 @@ const USAGE = {
     approve: {
       usage: [`${PP} approve --dir <dir> [--input-file <plan.json>] [--harness <claude|opencode>]`],
       notes: [
-        'The plan is closed: exactly {version, checks}; each check exactly {id, stages, roles, command, inputs, expect, cwd?, origin?}.',
+        'The plan is closed: exactly {version, checks}; each check exactly {id, stages, roles, command, inputs, expect, origin?}.',
         'expect is success or assertion-failure. The answer carries the approval digest the coordinator keeps.',
-        'inputs accepts files and directories; a directory is digested over its files, and its .git and node_modules entries are skipped.',
-        'stages and roles are non-empty lists of distinct names: lowercase letters, digits, and hyphens, starting with a letter or digit, up to 64 characters.',
-        'A check runs without a shell. For a shell line, use command ["bash", "-c", "<line>"] (or sh, dash, or zsh with -c), so the line runs as written.',
       ],
       examples: [`${PP} approve --dir /path/to/proof-dir --input-file plan.json`],
       content: [{ invocation: `${PP} approve --dir /path/to/proof-dir --input-file plan.json`, text: `${PLAN_CONTENT}\n` }],
       flags: { '--dir': ONCE, '--input-file': ONCE, '--harness': HARNESS },
       required: ['--dir'],
-    },
-    build: {
-      usage: [`${PP} build --report <report.json> --input-file <brief.json> --out <plan.json>`],
-      notes: [
-        'Builds the plan of one gate from a completed Plan RED report (command implement): one check per plan_tests step, its test_command wrapped as ["bash", "-c", <line>]. A step check takes its test paths and the shared inputs.',
-        'Supply expectations keyed by step number for exactly the reported steps: assertion-failure or success per the coordinator’s gate decision. Omit expectations for closure-only.',
-        'A closure-only report (plan_tests: []) builds one manifest-verify check from its test_command, which expects success.',
-        'The input names the gate: stages, roles, shared inputs (the artifacts and runner configuration the checks read), and companion_checks (closed plan checks such as openspec validate). The coordinator supplies it per its validation card.',
-        'The output is a plan file, not an approval: review it, then run approve on it. A missing or invalid report value is named in the error, and --out is never overwritten.',
-      ],
-      examples: [`${PP} build --report /path/to/report.json --input-file brief.json --out plan.json`],
-      content: [{ invocation: `${PP} build --report /path/to/report.json --input-file brief.json --out plan.json`, text: `${BRIEF_CONTENT}\n` }],
-      flags: { '--report': ONCE, '--input-file': ONCE, '--out': ONCE },
-      required: ['--report', '--input-file', '--out'],
     },
     broker: {
       usage: [
@@ -1456,7 +1354,7 @@ const VALUE_FLAGS = {
   '--harness': 'harness', '--run-dir': 'runDir', '--dir': 'dir', '--input-file': 'inputFile', '--approval': 'approval',
   '--key': 'key', '--cwd': 'cwd', '--timeout': 'timeout', '--report-dir': 'reportDir',
   '--report-path': 'reportPath', '--report-sha256': 'reportSha', '--command': 'workerCommand',
-  '--limit': 'limit', '--offset': 'offset', '--test-path': 'testPath', '--report': 'report', '--out': 'out',
+  '--limit': 'limit', '--offset': 'offset', '--test-path': 'testPath',
 };
 const MULTI_FLAGS = { '--check': 'checks', '--stage': 'stages', '--role': 'roles', '--accept': 'accepts', '--test': 'tests' };
 
@@ -1593,15 +1491,6 @@ async function execute(opts) {
         limit: opts.limit === undefined ? RED_DEFAULT_LIMIT : Number(opts.limit),
         offset: opts.offset === undefined ? 0 : Number(opts.offset),
       });
-    case 'build': {
-      require_(opts, ['--report', '--input-file', '--out']);
-      const brief = parseBrief(readInputBytes(opts.inputFile).toString('utf8'));
-      const built = buildPlan(readInputBytes(opts.report), brief);
-      const out = path.resolve(opts.out);
-      if (lstatOrNull(out, fs)) throw new UsageError(`--out already exists: ${out}`);
-      fs.writeFileSync(out, `${JSON.stringify(built.plan, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-      return { plan: out, checks: built.checks };
-    }
     case 'close':
       require_(opts, ['--dir']);
       return close(opts.dir);
@@ -1666,8 +1555,6 @@ module.exports = {
   close,
   validatePlan,
   normalizePlan,
-  buildPlan,
-  briefProblems,
   chainWarnings,
   testView,
   evidence,
