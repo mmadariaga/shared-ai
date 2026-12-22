@@ -26,20 +26,6 @@ Design-lite supplies `design.md` and the verified Test Command; plan RED then de
 
 Fetch `@sai/orchestration/workers/bindings/design-worker.md` and use it. The worker is `sai-2-design-worker`. Its steps, in the order the static fallback uses, are `design-intake` (inline), then `research`, `design`, each at `sai/commands/design/steps/{step}.md`. The brief gives the goal and the closure criteria of its card, not a procedure: the change and mode, the run directory, `feedback_file` when available, and verified `inherited research:` (`<path> <sha256>` per line); it uses the cycle's pointer and report rules (the design worker has its own report directory, the cycle's Reports). Verify Design's mechanical proof at its last step.
 
-**Design-lite brief template.** After the report envelope, fill the pointer from `design-steps@1`. Omit absent optional fields, including the research heading when there are no references.
-
-```
-Active step: {stage} — follow {next.follow}
-Change: {change-name}
-Mode: {first draft | rerun}
-Goal: Deliver design.md with the verified Test Command and passing Design checks.
-Run directory: {absolute plan run directory}
-feedback_file: {absolute feedback path}
-inherited research:
-{path} {sha256}
-Protected paths: {the protected paths of plan/cycle.md § Commit, one per line}
-```
-
 **Delivery.** Pass the final report's `Test Command:` and optional `Scoping idiom:` lines from `notes` to RED with any `feedback_file`. Answer `needs_input` on verification errors from the document, repository or `SAI_LEARNINGS.md`, otherwise follow the cycle's Questions. Dispose design-lite on accepted delivery after checks (`@sai/policies/subagent-coordinator.md` § Dispose, Last use); contrast uses a fresh worker.
 
 **Spec defects.** A worker question that asks whether to amend `proposal.md` or `specs/**` in place is answered like any other question: when the change document (inside `/sai-plan`, where it is in your session), the specs, or the repository settles which side is right, answer `in-place` and record the assumption; when the correction is only a refinement of how the specs read, or nothing settles it, answer `route`. A `failed` report that names a spec defect the worker cannot patch is force majeure: escalate it with the options to continue designing from the specs as they are and to stop so the user can run `/sai-plan {name}` with the correction. The closing report names every correction the worker left for the spec segment.
@@ -50,26 +36,11 @@ Dispatch plan RED always: it writes `tasks.md`, with or without tests.
 
 Fetch `@sai/orchestration/workers/bindings/design-red-worker.md` and use it. The worker is `sai-2-red-worker`; its card is `sai/commands/design/red-worker.md`, and it takes its step file through `red-steps@1` like the fix RED. `reset` `red-steps@1`, and open the task message with `Active step: <stage> — follow <next.follow>` from the response (when the store fails, send `sai/commands/implement/steps/red-step.md`, its § Plan brief). The brief names the change, the mode (create, or update in place when the change already has plan tests), the run directory, the verified Test Command (or the sentinel `None — no test runner in this project`), the paths it may write (new test files, fixtures, helpers, the stubs, the existing tests inside the bound of its card, `tasks.md`, and `design.md` for its Decision corrections), and the path `SAI_LEARNINGS.md` when that file exists at the project root. The plan RED worker has its own report directory, the cycle's Reports. Its `plan_tests` and `modified_tests` fields carry the facts below. It owns the Decisions of `design.md` from its start: a Decision it corrects is declared in its `notes`; a correction that would change the specs or the scope returns as `needs_input`.
 
-**Plan RED brief template.** Send after the report envelope. Fill the pointer from `red-steps@1` or use the fallback above. Omit absent optional fields.
-
-```
-Active step: {stage} — follow {next.follow}
-Change: {change-name}
-Mode: {create | update in place}
-Run directory: {absolute plan run directory}
-feedback_file: {absolute feedback path}
-Test Command: {the verified Test Command from design-lite, or None — no test runner in this project}
-Scoping idiom: {the scoping idiom from design-lite, when delivered}
-Writable paths: {authorized paths from the list above, one per line}
-SAI learnings: {absolute path of SAI_LEARNINGS.md, when it exists at the project root}
-Protected paths: {the protected paths of plan/cycle.md § Commit, one per line}
-```
-
 **No tests apply.** For non-testable changes or the sentinel, RED writes no tests. For every closure-only plan, including removal of the last test, check each `**Closure criterion**`, modified tests and the artifact gates. Skip test acceptance, scenario coverage and write-back.
 
 **Acceptance (E3).** Verify RED's proof per Plan validation against the accepted report and project root. Route failures to plan RED as `plan-tests` attempts. If the specs and code justify an unflagged pass as a guard, record the assumption and supply `--guard` to write-back.
 
-**Modified tests (E5).** Use `plan-git.js snapshot` before and `scope` after each RED intervention, passing the accepted RED report itself as `--changes-report <report> --report-command implement` (its `changed_files` are read from the file, never retyped) and, as `--test` entries, the paths the brief let it write: the stubs, its new tests, fixtures and helpers, and the existing tests its `modified_tests` lists. An unlisted existing-test edit then comes back out of scope. Each existing test edit needs a listed reason naming a real signature that the stubs change or remove, or a real scenario that the specs MODIFY or REMOVE. A removed test is never a runnable citation in `tasks.md`; a step left with no test uses a closure criterion. Return attributable unlisted or out-of-bound edits to RED as `plan-tests` attempts. Leave unrelated work alone.
+**Modified tests (E5).** Use `plan-git.js snapshot` before and `scope` after each RED intervention, passing the report's `changed_files` as `--changes-file` and, as `--test` entries, the paths the brief let it write: the stubs, its new tests, fixtures and helpers, and the existing tests its `modified_tests` lists. An unlisted existing-test edit then comes back out of scope. Each existing test edit needs a listed reason naming a real signature that the stubs change or remove, or a real scenario that the specs MODIFY or REMOVE. A removed test is never a runnable citation in `tasks.md`; a step left with no test uses a closure criterion. Return attributable unlisted or out-of-bound edits to RED as `plan-tests` attempts. Leave unrelated work alone.
 
 **Scenario coverage (E6).** Verify RED's coverage per Plan validation. Route missing or ambiguous scenarios to plan RED with their titles as `plan-tests` attempts; a tool error is obstacle `scenario-coverage`.
 

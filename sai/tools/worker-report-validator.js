@@ -780,9 +780,6 @@ function describeField(name, field) {
   return parts.join(', ');
 }
 
-/** The rule a plan_tests test_command follows, printed wherever plan_tests is described. */
-const PLAN_TESTS_CHAIN_RULE = 'A plan_tests test_command never chains several test runs with && in one command: the first expected assertion failure stops the chain, so the later tests never run. A cd dir && prefix is fine.';
-
 /** The closed schema and the role fields of every command, rendered from the tables above. */
 function schemaNotes(only = null) {
   const roles = Object.entries(COMMAND_FIELDS).filter(([command]) => only === null || command === only).map(([command, fields]) => {
@@ -790,7 +787,6 @@ function schemaNotes(only = null) {
     const outcomes = COMMAND_OUTCOMES[command].length ? `; outcome: ${COMMAND_OUTCOMES[command].join('|')}` : '';
     return `  ${command}: ${entries.length ? entries.join('; ') : 'no role field'}${outcomes}`;
   });
-  const describesPlanTests = Object.entries(COMMAND_FIELDS).some(([command, fields]) => 'plan_tests' in fields && (only === null || command === only));
   return [
     'Schema. A terminal report: status (completed|needs_input|failed|cancelled), summary (string), changed_files (string list);',
     'needs_input adds question (string) and options (list of {label, value}); a completed report may carry outcome when its command admits one.',
@@ -798,7 +794,6 @@ function schemaNotes(only = null) {
     'an unknown key, or a key of the other kind, is invalid. A failed report that carries resolved_change_name also carries',
     `failure_class (${VALID_FAILURE_CLASSES.join('|')}) and unrecoverable (boolean). Role fields per --command:`,
     ...roles,
-    ...(describesPlanTests ? [PLAN_TESTS_CHAIN_RULE] : []),
   ];
 }
 

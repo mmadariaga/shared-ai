@@ -30,7 +30,7 @@ function fixture(provider, existing = false) {
       if (args[0] === 'ls-remote') return state.remoteHead ? `${state.remoteHead}\trefs/heads/feature\n` : '';
       if (args[0] === 'push') { state.mutations.push({ command, args }); state.remoteHead = state.head; return ''; }
       if (args[0] === 'log') return `${state.head}\nfeat: add feature`;
-      if (args.includes('diff')) return 'committed diff';
+      if (args[0] === 'diff') return 'committed diff';
       throw new Error('Unexpected Git operation');
     }
     if (command === 'glab' && args[0] === 'repo') return JSON.stringify({ id: 9, web_url: url, path_with_namespace: 'team/repo', default_branch: 'main', visibility: 'private', archived: false });
@@ -523,66 +523,12 @@ for (const provider of ['github', 'gitlab']) {
     const absent = await tool.collect({ base: 'main', change: 'optional' }, io);
     assert.deepEqual(absent.context, {});
     assert.match(absent.pending, /pending.txt/);
-    assert.equal(Object.hasOwn(absent, 'diff'), false);
-    assert.equal(absent.diff_omitted.characters, 'committed diff'.length);
-    assert.match(absent.diff_omitted.request, /"diff": true/);
-    assert.match(absent.diff_omitted.request, /"diff": \["<path>", \.\.\.\]/);
+    assert.equal(absent.diff, 'committed diff');
     fs.mkdirSync(path.join(directory, 'openspec/changes/optional'), { recursive: true });
     fs.writeFileSync(path.join(directory, 'openspec/changes/optional/proposal.md'), 'Optional purpose');
     assert.equal((await tool.collect({ base: 'main', change: 'optional' }, io)).context.proposal, 'Optional purpose');
   });
-  test(`${provider} collect returns the whole diff or the diff of listed paths only when requested`, async t => {
-    const { io } = fixture(provider);
-    const directory = temporaryDirectory(t, 'to-pr-diff-request-');
-    io.cwd = directory;
-    const diffCalls = [];
-    const recording = { ...io, run: (command, args, input) => { if (args[0] === 'diff') diffCalls.push(args); return io.run(command, args, input); } };
-    assert.equal((await tool.collect({ base: 'main', diff: true }, recording)).diff, 'committed diff');
-    assert.equal((await tool.collect({ base: 'main', diff: false }, recording)).diff_omitted.characters, 'committed diff'.length);
-    const byPath = await tool.collect({ base: 'main', diff: ['src/a.js'] }, recording);
-    assert.equal(byPath.diff, 'committed diff');
-    assert.equal(Object.hasOwn(byPath, 'diff_omitted'), false);
-    assert.ok(diffCalls.some(args => args.join(' ') === 'diff main...HEAD -- :(top,literal)src/a.js'));
-    assert.equal(Object.hasOwn(await tool.collect({ diff: true }, io), 'diff'), false);
-    for (const invalid of ['--stat', [], ['--stat'], ['src/a.js', 3]]) {
-      await assert.rejects(async () => await tool.collect({ base: 'main', diff: invalid }, io), /diff must be true, false, or a non-empty list of paths/);
-    }
-  });
 }
-
-test('collect names complete paths in diffStats and returns the diff of exactly the listed paths', async t => {
-  const cwd = temporaryDirectory(t, 'to-pr-diff-paths-');
-  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
-  git('init', '-q', '-b', 'main');
-  git('config', 'user.name', 'Test');
-  git('config', 'user.email', 'test@example.invalid');
-  git('commit', '-q', '--allow-empty', '-m', 'base');
-  git('checkout', '-q', '-b', 'feature');
-  const long = `docs/${'nested-directory/'.repeat(6)}page.md`;
-  const files = { [long]: 'long', 'docs/año.md': 'accent', 'pages/[i].js': 'bracket', 'pages/i.js': 'plain' };
-  for (const [file, content] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
-    fs.writeFileSync(path.join(cwd, file), `${content}\n`);
-  }
-  git('add', '.');
-  git('commit', '-q', '-m', 'change');
-  // Run from a subdirectory: diffStats names paths from the repository root, and so do the requests.
-  const io = { cwd: path.join(cwd, 'pages'), run: (command, args) => execFileSync(command, args, { cwd: path.join(cwd, 'pages'), encoding: 'utf8' }) };
-  const { diffStats } = await tool.collect({ base: 'main' }, io);
-  for (const file of Object.keys(files)) {
-    assert.ok(diffStats.includes(`${file} `), file);
-    const { diff } = await tool.collect({ base: 'main', diff: [file] }, io);
-    assert.deepEqual(diff.split('\n').filter(line => /^\+[^+]/.test(line)), [`+${files[file]}`], file);
-  }
-});
-
-test('the skill reads the committed diff through collect before drafting', () => {
-  const skill = fs.readFileSync(path.join(__dirname, '../skills/universal/to-pr/SKILL.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(skill, /Read the diff before drafting: run `collect` again with `\{base,diff\}`, leaving `change` out/);
-  assert.match(skill, /`diff: true`/);
-  assert.match(skill, /`diff: \["<path>", \.\.\.\]`/);
-  assert.match(tool.USAGE.subcommands.collect.notes.join('\n'), /"diff": true.*"diff": \["<path>", \.\.\.\]/);
-});
 
 test('collect returns the resolved draft language in both output shapes, with the settings warnings', async t => {
   const { io } = fixture('github');

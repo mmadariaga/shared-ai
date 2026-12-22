@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 48.2k; with every on-demand file: 71.0k. |
+| Size | Always loaded: 47.7k; with every on-demand file: 70.5k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md`) |
@@ -25,7 +25,7 @@ never stages, unstages, pushes, or bypasses hooks, and needs no OpenSpec.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-commit.md (0.5k)"]
+    subgraph WR["commands/{harness}/sai-commit.md (0.6k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name commit, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
@@ -100,13 +100,13 @@ The worker is disposed before the closing text, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 48.2k; with every on-demand file: 71.0k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 47.7k; with every on-demand file: 70.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 5 conditional, 3 skills, 0 unresolved, 71.1k chars
-commands/sai-commit.md  (0.5k)
+graph: 1 entries, 15 nodes, 5 conditional, 3 skills, 0 unresolved, 70.5k chars
+commands/sai-commit.md  (0.6k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (5.1k)
     sai/policies/public-chat.md  (4.4k)
@@ -118,7 +118,7 @@ commands/sai-commit.md  (0.5k)
     sai/policies/no-commit-guard.md  (11.0k)
     sai/policies/chat-language.md  (3.1k)
     sai/orchestration/workers/bindings/commit-worker.md  (1.7k)
-      sai/policies/subagent-coordinator.md  (9.1k)
+      sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -128,7 +128,7 @@ commands/sai-commit.md  (0.5k)
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-commit.md (0.5k)"]
+    N0["commands/sai-commit.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/commit/coordinator.md (5.1k)<br/>commit card"]
@@ -141,7 +141,7 @@ flowchart LR
         N9["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
         N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N11["🔗 orchestration/workers/bindings/commit-worker.md (1.7k)<br/>binding: creates sai-commit-worker"]
-        N12["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
+        N12["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

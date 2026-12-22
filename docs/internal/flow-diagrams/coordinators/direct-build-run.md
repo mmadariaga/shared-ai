@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 79.1k; with every on-demand file: 145.9k. |
+| Size | Always loaded: 77.8k; with every on-demand file: 144.4k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -44,7 +44,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 20.8k; with every on-demand file: 37.2k.
+**Prompts:** Always loaded: 20.8k; with every on-demand file: 36.5k.
 
 Before Step 1, Start runs `direct-build.js prepare` (verify the document, run directory, `expert.build`). Step 3 runs the same tool's `backfill-prepare` and, on the worker route, `backfill-launch`.
 
@@ -56,7 +56,7 @@ a hand-over.
 flowchart TD
     subgraph RUN["direct-build/run.md (20.8k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>direct-build.js launch: slice_snapshot,<br/>baseline-dirty.txt, report dir, attempt facts, guard snapshot last (base_sha) → create sai-direct-build-worker with the returned message"]
-        S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (16.3k): select, run, classify (test-select.js)"]
+        S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.6k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
         G -->|"new failures, round ≤ 3"| GR["<b>¶ Gate round</b><br/>same implementer, finding list"] --> G
         G -->|"after round 3"| STOP["<b>¶ Stop</b><br/>no backfill / archive / commit"]
@@ -184,20 +184,20 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 79.1k; with every on-demand file: 145.9k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 77.8k; with every on-demand file: 144.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 146.1k chars
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 144.6k chars
 sai/commands/direct-build/run.md  (20.8k)
   [skill] safe-operations
-  sai/policies/test-execution.md  (16.3k)
+  sai/policies/test-execution.md  (15.6k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/command-execution.md  (4.1k)
   sai/policies/no-commit-guard.md  (11.0k)
-  sai/policies/subagent-coordinator.md  (9.1k)
+  sai/policies/subagent-coordinator.md  (8.5k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
   sai/orchestration/workers/bindings/direct-build-worker.md  (1.7k)
   sai/policies/slice-path-scope.md  (3.9k)
@@ -208,7 +208,7 @@ sai/commands/direct-build/run.md  (20.8k)
   ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
   ? sai/policies/backfill-draft-validation.md  (3.7k)
   ? sai/policies/issue-origin-preservation.md  (3.7k)
-    ? sai/policies/tool-results.md  (3.2k)
+    ? sai/policies/tool-results.md  (3.0k)
     ? sai/policies/stage-machine-documents.md  (4.3k)
       ? sai/policies/stage-machine.md  (5.9k)
   ? sai/policies/adr-ddr-criteria.md  (1.9k)
@@ -224,12 +224,12 @@ flowchart LR
     N0["commands/direct-build/run.md (20.8k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
-        N2["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
+        N2["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
         N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N5["policies/command-execution.md (4.1k)<br/>command mutation points"]
         N6["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N7["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
+        N7["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N9["🔗 orchestration/workers/bindings/direct-build-worker.md (1.7k)<br/>binding: creates sai-direct-build-worker"]
         N10["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]
         N11["🔗 orchestration/workers/bindings/archive-worker.md (1.7k)<br/>binding: creates sai-archive-worker"]
@@ -242,7 +242,7 @@ flowchart LR
         N15["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
         N16["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
         N17["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N18["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N19["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
         N20["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N21["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]

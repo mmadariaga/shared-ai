@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 59.7k; with every on-demand file: 79.3k. |
+| Size | Always loaded: 59.2k; with every on-demand file: 78.6k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` router → `instructions.md` on this route) |
@@ -25,11 +25,11 @@ transfer-file references do. It ends with the `## Ready to Archive` block.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 7.0k; with every on-demand file: 7.0k.
+**Prompts:** Always loaded: 7.1k; with every on-demand file: 7.1k.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-backfill.md (0.5k)"]
+    subgraph WR["commands/{harness}/sai-backfill.md (0.6k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name backfill, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> S1
@@ -129,13 +129,13 @@ references, and the symptom.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 59.7k; with every on-demand file: 79.3k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 59.2k; with every on-demand file: 78.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 79.3k chars
-commands/sai-backfill.md  (0.5k)
+graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 78.6k chars
+commands/sai-backfill.md  (0.6k)
   [skill] fetch
   sai/commands/backfill/coordinator.md  (6.5k)
     sai/policies/public-chat.md  (4.4k)
@@ -146,19 +146,19 @@ commands/sai-backfill.md  (0.5k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/no-commit-guard.md  (11.0k)
     sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
-      sai/policies/subagent-coordinator.md  (9.1k)
+      sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/backfill-draft-validation.md  (3.7k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
-    ? sai/policies/tool-results.md  (3.2k)
+    ? sai/policies/tool-results.md  (3.0k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-backfill.md (0.5k)"]
+    N0["commands/sai-backfill.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/backfill/coordinator.md (6.5k)<br/>backfill card"]
@@ -170,7 +170,7 @@ flowchart LR
         N8["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N9["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
         N10["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
-        N11["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
+        N11["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N15["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N16["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
     end
@@ -179,7 +179,7 @@ flowchart LR
         N13["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N14["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N17["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N18["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2

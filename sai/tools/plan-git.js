@@ -268,34 +268,6 @@ function collectPaths(opts) {
 }
 
 /**
- * The `changed_files` of an accepted terminal report, read from its path and validated with the expected worker command
- * (`worker-report-validator.js`). An invalid, missing, or non-terminal report fails the call; an explicit empty list is
- * an empty claim, never a failure.
- */
-function readChangesReport(file, command) {
-  if (typeof file !== 'string' || file === '') throw new ToolError('--changes-report needs a report path');
-  if (typeof command !== 'string' || command === '') throw new ToolError('--changes-report needs --report-command with the worker command that wrote it');
-  // Loaded here, never at the top: the validator is a sibling tool with no dependency back on this file.
-  const validator = require('./worker-report-validator');
-  let bytes;
-  try {
-    bytes = fs.readFileSync(file);
-  } catch (err) {
-    throw new ToolError(`--changes-report not found: ${file}`);
-  }
-  const verdict = validator.validateBytes(bytes, 'auto', { command, source: 'the report file' });
-  if (!verdict.ok) throw new ToolError(`--changes-report is not a valid ${command} report: ${(verdict.errors || []).join('; ')}`);
-  if (verdict.kind !== 'terminal' || !Array.isArray(verdict.payload.changed_files)) {
-    throw new ToolError('--changes-report needs a terminal report that carries changed_files');
-  }
-  return verdict.payload.changed_files.map(item => {
-    const relative = normalizePath(item);
-    if (!relative) throw new ToolError('--changes-report contains an empty path in changed_files');
-    return relative;
-  });
-}
-
-/**
  * The paths a worker reported as changed, and whether a claim was given at all:
  * a named claim file that cannot be read is an error, while a claim file with no
  * path is a closed empty claim ("the worker reported no change") that `scope`
@@ -307,10 +279,6 @@ function collectClaims(opts) {
   if (opts['changes-file'] !== undefined && opts['changes-file'] !== true) {
     reported = true;
     claimed.push(...readLinesFile(opts['changes-file'], '--changes-file'));
-  }
-  if (opts['changes-report'] !== undefined) {
-    reported = true;
-    claimed.push(...readChangesReport(opts['changes-report'], opts['report-command']));
   }
   for (const value of opts['changed-file'] || []) {
     reported = true;
@@ -1725,7 +1693,6 @@ const USAGE = {
       notes: [
         'Records the status, content and index state of the working tree before one worker intervention and reports its snapshot token; the record holds the last snapshot only. Equal tokens mean equal HEAD, index, status and dirty-path contents.',
         'Call it before every intervention, then pass the token to scope after it.',
-        '--json reports modified_count and preserved_count, the number of paths each list holds, instead of the lists; the lists stay in the snapshot record on disk.',
         '--preserve-file (build mode) stores the current content and index entry of each listed path, so restore can bring it back; --keep-preserved keeps the entries of the previous snapshot, the earliest content winning, for a stage of several passes.',
         '--candidate (build mode) builds the tree finalize would commit (the last owned temporary commit plus the --paths-file paths) and refuses with candidate-mismatch when a tracked or candidate path outside the dirty baseline differs from it in the working tree (an untracked file the commit never holds does not count); take it right before the verification run, and pass its token to finalize.',
       ],
@@ -1758,13 +1725,13 @@ const USAGE = {
     },
     scope: {
       usage: [
-        `${SP} scope --run-dir <dir> --snapshot <token> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--changes-file <file>] [--changes-report <report> --report-command <command>] [--changed-file <path>]... [--json] [--cwd <dir>]`,
-        `${SP} scope --build-dir <dir> --snapshot <token> --paths-file <file> [--changes-file <file>] [--changes-report <report> --report-command <command>] [--changed-file <path>]... [--adopt-unreported] [--admit-new] [--guards-file <file>] [--guard <path>]... [--json] [--cwd <dir>]`,
+        `${SP} scope --run-dir <dir> --snapshot <token> [--paths-file <file>] [--plan-path <path>]... [--tests-file <file>] [--test <path>]... [--changes-file <file>] [--changed-file <path>]... [--json] [--cwd <dir>]`,
+        `${SP} scope --build-dir <dir> --snapshot <token> --paths-file <file> [--changes-file <file>] [--changed-file <path>]... [--adopt-unreported] [--admit-new] [--guards-file <file>] [--guard <path>]... [--json] [--cwd <dir>]`,
       ],
       notes: [
         'After one worker intervention, compares the tree with the snapshot and classifies the turn delta: in_scope, out_of_scope, protected, unknown, unreported, unverified, adopted and guarded.',
         'The allowed paths are the worker\'s write surface: --paths-file and --plan-path, plus every --test and --tests-file path, so a plan RED call lists the paths its brief let it write.',
-        'A claim comes from the worker report with --changes-report (the report path, validated with --report-command, its terminal changed_files read directly) or with --changes-file or --changed-file; a named claim file or report that cannot be read or validated is an error, and an empty claim file or an empty changed_files list states that the worker reported no change.',
+        'A claim comes from the worker report with --changes-file or --changed-file; a named claim file that cannot be read is an error, and an empty claim file states that the worker reported no change.',
         'out_of_scope paths are claimed and belong to no eligible path: route them back to the worker to undo by editing, none by a Git restore.',
         'unknown paths belong to no claim and no eligible path: undo nothing and commit nothing of them, because a concurrent change is not the worker\'s to revert.',
         'protected paths were dirty before the run: they are never attributed to the worker and never staged, even inside an allowed path.',
@@ -1788,8 +1755,6 @@ const USAGE = {
         '--tests-file': true,
         '--test': true,
         '--changes-file': true,
-        '--changes-report': true,
-        '--report-command': true,
         '--changed-file': true,
         '--adopt-unreported': false,
         '--admit-new': false,
@@ -1940,16 +1905,6 @@ function renderText(payload) {
   }
 }
 
-/**
- * The JSON reply of `snapshot`: the counts of the modified and preserved paths in place of the two lists. The lists stay in
- * the snapshot record the tool saves (`plan-git-snapshot.json`), where `restore` and `scope` read them.
- */
-function snapshotCounts(payload) {
-  if (!Array.isArray(payload.modified)) return payload;
-  const { modified, preserved, ...rest } = payload;
-  return { ...rest, modified_count: modified.length, preserved_count: preserved.length };
-}
-
 function renderRefusal(refusal) {
   const lines = [`refused (${refusal.reason}): no change was made.`];
   const details = refusal.details || {};
@@ -1970,8 +1925,7 @@ function run(argv) {
   }
   const json = options.json === true;
   const write = (payload, code) => {
-    const shown = json && payload.action === 'snapshot' ? snapshotCounts(payload) : payload;
-    process.stdout.write(json ? `${JSON.stringify(shown, null, 2)}\n` : `${renderText(payload)}\n`);
+    process.stdout.write(json ? `${JSON.stringify(payload, null, 2)}\n` : `${renderText(payload)}\n`);
     return code;
   };
 

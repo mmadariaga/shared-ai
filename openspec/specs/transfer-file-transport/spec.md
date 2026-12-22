@@ -170,7 +170,7 @@ Every routed worker's report save SHALL use `subagent-reports.js put --exclusive
 
 ### Requirement: Open creates one directory per worker and one per helper
 
-`subagent-reports.js open --harness <claude|opencode>` SHALL create one report directory for one worker, and a coordinator SHALL open one for every worker it creates, a replacement included (`--like <dir>` copies the run owner records of an existing directory of the same run, and when `<dir>` is missing but its `<dir>.retired` copy exists, the retired copy SHALL be the source of those records). An existing `<dir>` SHALL be the only source checked: it SHALL NOT fall back to its retired copy. The retired copy SHALL be checked with the same directory, ownership, and marker checks, and SHALL only be read for its owner records, never opened for worker operations. `open --parent <dir>` SHALL create a private directory inside an existing report directory, a worker's helper directory, whose files count as the worker's activity for `watch`. With `--agent <name>` (and `--cwd <project-root>`), `open` SHALL also answer the route of that agent's creation beside `dir`, as `route`, `cause`, and `notice` when present, by running the `route` function imported from the dispatch module of the calling harness (`--harness claude`: `opencode-dispatch.js`; `--harness opencode`: `claude-dispatch.js`), never a copy of it, before the directory is created; `--agent` SHALL require `--harness`, also beside `--parent`, where `--harness` selects the route query alone. The directory of a disposed worker SHALL be renamed to `<dir>.retired`, and `close` SHALL remove both the directory and that copy.
+`subagent-reports.js open --harness <claude|opencode>` SHALL create one report directory for one worker, and a coordinator SHALL open one for every worker it creates, a replacement included (`--like <dir>` copies the run owner records of an existing directory of the same run). `open --parent <dir>` SHALL create a private directory inside an existing report directory, a worker's helper directory, whose files count as the worker's activity for `watch`. With `--agent <name>` (and `--cwd <project-root>`), `open` SHALL also answer the route of that agent's creation beside `dir`, as `route`, `cause`, and `notice` when present, by running the `route` function imported from the dispatch module of the calling harness (`--harness claude`: `opencode-dispatch.js`; `--harness opencode`: `claude-dispatch.js`), never a copy of it, before the directory is created; `--agent` SHALL require `--harness`, also beside `--parent`, where `--harness` selects the route query alone. The directory of a disposed worker SHALL be renamed to `<dir>.retired`, and `close` SHALL remove both the directory and that copy.
 
 #### Scenario: Open answers the route of the creation
 - **WHEN** a coordinator runs `open --harness opencode --agent <worker> --cwd <project-root>`
@@ -184,25 +184,9 @@ Every routed worker's report save SHALL use `subagent-reports.js put --exclusive
 - **WHEN** `close` runs on a directory that a dispose renamed to `<dir>.retired`
 - **THEN** both the directory and the `.retired` copy are removed
 
-#### Scenario: Replacement opens from the retired copy of the first directory
-- **WHEN** `open --like <dir>` runs and `<dir>` is missing while `<dir>.retired` exists
-- **THEN** the new directory carries the owner records of the retired copy, and the retired copy is not opened for worker operations
-
-#### Scenario: Missing original without a retired copy is refused
-- **WHEN** `open --like <dir>` runs and neither `<dir>` nor `<dir>.retired` exists
-- **THEN** the command fails with nothing created
-
-#### Scenario: Invalid existing original does not fall back
-- **WHEN** `open --like <dir>` runs and `<dir>` exists but fails the marker check, while `<dir>.retired` exists
-- **THEN** the command fails with nothing created, and the retired copy is not used
-
-#### Scenario: Invalid retired copy is refused
-- **WHEN** `open --like <dir>` runs, `<dir>` is missing, and `<dir>.retired` is a symbolic link, belongs to another user, or lacks the marker file
-- **THEN** the command fails with nothing created
-
 ### Requirement: Receive validates the expected file in one call
 
-`subagent-reports.js receive --dir <dir> --path <expected> --command <name>` SHALL read the file the coordinator named for the message once, read its kind from its content, validate it as `worker-report-validator.js` does, and print `kind` (`terminal`, `progress`, or `null`) and `outcome` (`accepted` or `report-invalid`) once at the top level, with `validation` carrying the parsed `payload` of an accepted report and no repeated `kind` or `outcome`. A relative `--path` SHALL resolve against `--dir`. A missing file SHALL be `report-invalid`. It SHALL exit 1 when the report is not usable. There is no hash to check, no ledger, no `--kind`, and no duplicate answer: the file is the one the coordinator named.
+`subagent-reports.js receive --dir <dir> --path <expected> --command <name>` SHALL read the file the coordinator named for the message once, read its kind from its content, validate it as `worker-report-validator.js` does, and print `kind` (`terminal`, `progress`, or `null`), `outcome` (`accepted` or `report-invalid`), and `validation` with the parsed `payload` of an accepted report. A relative `--path` SHALL resolve against `--dir`. A missing file SHALL be `report-invalid`. It SHALL exit 1 when the report is not usable. There is no hash to check, no ledger, no `--kind`, and no duplicate answer: the file is the one the coordinator named.
 
 #### Scenario: A valid terminal report is accepted
 - **WHEN** `receive --command <command>` runs on an expected file whose report fits that command's shape

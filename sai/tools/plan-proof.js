@@ -122,7 +122,6 @@ const { canonical, verifySignature } = brokerKit;
 const MARKER = '.sai-proof';
 const APPROVAL = 'approval.json';
 const EVIDENCE = 'evidence';
-const VERIFICATION = 'verification.json';
 const DIR_PREFIX = 'sai-proof-';
 const DIR_NAME = /^sai-proof-[A-Za-z0-9]{6}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -398,75 +397,6 @@ function normalizePlan(plan) {
   };
 }
 
-const BRIEF_KEYS = ['version', 'stages', 'roles', 'inputs', 'expectations', 'companion_checks'];
-const BRIEF_REQUIRED = ['version', 'stages', 'roles', 'inputs'];
-
-/** The problems of the coordinator input of `build`, closed: the gate's stages, roles, shared inputs, and companion checks. */
-function briefProblems(brief) {
-  if (!isRecord(brief)) return ['the build input must be an object'];
-  const errors = [];
-  for (const key of Object.keys(brief)) if (!BRIEF_KEYS.includes(key)) errors.push(`the build input has the unknown key ${key}`);
-  for (const key of BRIEF_REQUIRED) if (!(key in brief)) errors.push(`the build input is missing ${key}`);
-  if ('version' in brief && brief.version !== VERSION) errors.push(`the build input version must be ${VERSION}`);
-  if ('stages' in brief && !isNameList(brief.stages)) errors.push('stages must be a non-empty list of distinct stage names');
-  if ('roles' in brief && !isNameList(brief.roles)) errors.push('roles must be a non-empty list of distinct role names');
-  if ('inputs' in brief && !Array.isArray(brief.inputs)) errors.push('inputs must be an array (an empty array is valid)');
-  if ('expectations' in brief && !isRecord(brief.expectations)) errors.push('expectations must map step numbers to expected outcomes');
-  if ('companion_checks' in brief && !Array.isArray(brief.companion_checks)) errors.push('companion_checks must be an array');
-  return errors;
-}
-
-/** One step check of a Plan RED report: its test command as a bash line, its tests' paths as inputs. */
-function stepCheck(step, brief) {
-  return {
-    id: `step-${step.step}`,
-    stages: brief.stages,
-    roles: brief.roles,
-    command: ['bash', '-c', step.test_command],
-    inputs: [...new Set([...brief.inputs, ...step.tests.map(test => test.path)])],
-    expect: brief.expectations[step.step],
-  };
-}
-
-/**
- * Build the approvable plan of one gate from a completed Plan RED report. Its `plan_tests` steps become step
- * checks; a closure-only report (`plan_tests: []`) becomes one manifest check from its `test_command`. The result
- * is a plan for `approve`, never an approval: it is validated here, and the coordinator reviews it before approve.
- */
-function buildPlan(reportBytes, brief) {
-  const problems = briefProblems(brief);
-  if (problems.length !== 0) throw new CheckError(`invalid build input: ${problems.join('; ')}`);
-  const verdict = validator.validateBytes(reportBytes, 'terminal', { command: 'implement', source: 'the report file' });
-  if (!verdict.ok) throw new CheckError(`invalid implement report: ${verdict.errors.join('; ')}`);
-  const report = verdict.payload;
-  if (report.status !== 'completed') throw new CheckError(`the report status is ${report.status}: only a completed Plan RED report builds a plan`);
-  if (!('plan_tests' in report)) throw new CheckError('the report has no plan_tests: send plan_tests [] for a closure-only plan, or the steps of the plan');
-  const steps = report.plan_tests.map(step => step.step);
-  const duplicated = steps.filter((step, index) => steps.indexOf(step) !== index);
-  if (duplicated.length !== 0) throw new CheckError(`the report plan_tests repeats step ${duplicated[0]}`);
-  const expectedSteps = new Set(steps.map(String));
-  for (const key of Object.keys(brief.expectations || {})) {
-    if (!expectedSteps.delete(key)) throw new CheckError(`invalid build input: expectations names unknown step ${key}`);
-  }
-  if (expectedSteps.size) throw new CheckError(`invalid build input: missing expectations for steps ${[...expectedSteps].join(', ')}`);
-  const checks = report.plan_tests.length === 0
-    ? [{ id: 'manifest-verify', stages: brief.stages, roles: brief.roles, command: ['bash', '-c', report.test_command], inputs: brief.inputs, expect: 'success' }]
-    : report.plan_tests.map(step => stepCheck(step, brief));
-  const plan = { version: VERSION, checks: [...(brief.companion_checks || []), ...checks] };
-  const errors = validatePlan(plan);
-  if (errors.length !== 0) throw new CheckError(`the built plan is invalid: ${errors.join('; ')}`);
-  return { plan, checks: plan.checks.map(check => check.id) };
-}
-
-/** Parse the coordinator input of `build`; a text that is not JSON is a usage error. */
-function parseBrief(text) {
-  try {
-    return JSON.parse(text);
-  } catch (error) {
-    throw new UsageError(`build requires a JSON input: ${error.message}`);
-  }
-}
-
 /** Approve one plan in a proof directory and return its digest. A second approval is refused. */
 function approve(dir, text, { io = fs, now = () => new Date().toISOString() } = {}) {
   const root = checkProofDir(dir, { io });
@@ -483,33 +413,7 @@ function approve(dir, text, { io = fs, now = () => new Date().toISOString() } = 
   const normalized = normalizePlan(plan);
   const planSha = sha256(canonical(normalized));
   io.writeFileSync(target, `${JSON.stringify({ version: VERSION, approved_at: now(), plan_sha256: planSha, plan: normalized }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-  const warnings = chainWarnings(normalized.checks);
-  return { dir: root, approval: planSha, checks: normalized.checks.map(check => check.id), ...(warnings.length ? { warnings } : {}) };
-}
-
-/** Segments of an `&&` chain that run tests; a `cd` segment is navigation, never a test run. */
-const TEST_RUN = /\b(test|tests|pytest|unittest|jest|vitest|mocha|rspec|phpunit|ctest|runtests)\b/i;
-
-/**
- * A warning, never a rejection, for an assertion-failure check whose shell script chains
- * several test runs with `&&`: the first expected failure stops the chain, so later tests never run.
- */
-function chainWarnings(checks) {
-  const warnings = [];
-  for (const check of checks) {
-    if (check.expect !== 'assertion-failure') continue;
-    const [executable, flag, script] = check.command;
-    if (SHELL_COMMANDS.get(path.basename(executable)) !== flag || typeof script !== 'string') continue;
-    if (script === null || !script.includes('&&')) continue;
-    const runs = script.split('&&').map(segment => segment.trim()).filter(segment => !/^cd\s/.test(segment) && TEST_RUN.test(segment));
-    if (runs.length >= 2) {
-      warnings.push({
-        check: check.id,
-        detail: `the expected assertion failure stops the && chain at its first failing test run, so the ${runs.length} chained test runs may not all run; give each test run its own check`,
-      });
-    }
-  }
-  return warnings;
+  return { dir: root, approval: planSha, checks: normalized.checks.map(check => check.id) };
 }
 
 /** Load the approval and compare it with the digest the coordinator holds. Any broken link is a CheckError. */
@@ -692,7 +596,7 @@ async function run(dir, approval, id, options = {}) {
 }
 
 /** The output files of a record, read back and compared with the digests the record carries. */
-function readOutput(proofRoot, check, record, io, streams = null) {
+function readOutput(proofRoot, check, record, io) {
   const output = {};
   for (const stream of ['stdout', 'stderr']) {
     const reference = record.output && record.output[stream];
@@ -709,16 +613,8 @@ function readOutput(proofRoot, check, record, io, streams = null) {
       return { error: `the ${stream} output file does not match the evidence record` };
     }
     output[stream] = { path: reference.path, sha256: reference.sha256, bytes: reference.bytes };
-    if (streams) streams.push({ stream, path: reference.path, text: bytes.toString('utf8') });
   }
   return { output };
-}
-
-function authenticatedStreams(root, result, io) {
-  const streams = [];
-  const { error } = readOutput(root, { id: result.check }, result, io, streams);
-  if (error) throw new CheckError(`${result.check}: ${error}`);
-  return streams;
 }
 
 /**
@@ -883,87 +779,6 @@ function declaredMatches(command, declared) {
   return direct !== null && declared === direct;
 }
 
-const IDENTIFIER_CHAR = /[\p{L}\p{N}_$]/u;
-
-function namePosition(line, name, declaredPath) {
-  if (!name) return -1;
-  const searchable = declaredPath ? line.replaceAll(declaredPath, ' '.repeat(declaredPath.length)) : line;
-  let at = searchable.indexOf(name);
-  while (at >= 0) {
-    const end = at + name.length;
-    if (!IDENTIFIER_CHAR.test(searchable[at - 1] || '') && !IDENTIFIER_CHAR.test(searchable[end] || '')) return at;
-    at = searchable.indexOf(name, at + 1);
-  }
-  return -1;
-}
-
-const ignoredLine = (line, name) => IGNORED_LINE.test(line.replaceAll(name, ' '));
-
-/**
- * The lines of one stream that name a test as a whole word. An ignored line, and a line on which
- * a longer plan test name also occurs, names no test unambiguously, so it is not a match.
- */
-function namedLines(text, name, longer, declaredPath) {
-  const lines = [];
-  text.split('\n').forEach((line, index) => {
-    const at = namePosition(line, name, declaredPath);
-    if (at < 0 || ignoredLine(line, name) || longer.some(other => line.includes(other))) return;
-    lines.push({ line: index + 1, text: clipAround(line, at, name.length) });
-  });
-  return lines;
-}
-
-/**
- * The evidence a completed report's plan_tests needs before acceptance. Each test runs under its
- * step command, which must be an approved check of the expected outcome (an assertion failure, or a
- * pass for an accepted regression guard), with an accepted result, and the test's name must name it
- * unambiguously in that check's authenticated output. Each match is labeled with the declared path.
- */
-function planTestEvidence(items, { plan, results, proofRoot, io }) {
-  const problems = [];
-  const labeled = [];
-  const list = Array.isArray(items) ? items : [];
-  const outputs = new Map();
-  const allNames = list.flatMap(item => (Array.isArray(item.tests) ? item.tests : []).map(test => test.name));
-  for (const item of list) {
-    for (const test of Array.isArray(item.tests) ? item.tests : []) {
-      const at = `${test.path}::${test.name}`;
-      const guard = test.regression_guard === true;
-      // One command can run both a passing guard and an expected failing test.
-      const expect = item.tests.every(entry => entry.regression_guard === true) ? 'success' : 'assertion-failure';
-      const candidates = plan.checks.filter(candidate => candidate.expect === expect && declaredMatches(candidate.command, item.test_command));
-      const check = candidates.find(candidate => results.some(result => result.check === candidate.id && result.status === 'ok' && !result.rerun)) || candidates[0];
-      if (!check) {
-        problems.push(`${at} has no approved ${expect} check for its step command`);
-        continue;
-      }
-      const result = results.find(candidate => candidate.check === check.id && candidate.rerun !== true);
-      if (!result || result.status !== 'ok') {
-        problems.push(`${at} has no accepted evidence in check ${check.id}`);
-        continue;
-      }
-      const accepted = expect === 'success' ? 'mechanical' : 'domain';
-      if (result.accepted !== accepted) {
-        problems.push(`${at} needs ${guard ? 'a pass' : 'an assertion failure'}, which check ${check.id} does not show`);
-        continue;
-      }
-      if (!outputs.has(check.id)) outputs.set(check.id, authenticatedStreams(proofRoot, result, io));
-      const streams = outputs.get(check.id);
-      const longer = allNames.filter(other => other !== test.name && other.includes(test.name));
-      const duplicate = list.some(step => step.test_command === item.test_command
-        && step.tests.some(other => other.name === test.name && other.path !== test.path));
-      const matches = streams.flatMap(({ stream, text }) => namedLines(text, test.name, longer, test.path)
-        .filter(found => !duplicate || found.text.includes(test.path)).map(found => ({ stream, ...found })));
-      if (matches.length === 0) {
-        problems.push(`${at} is not named unambiguously in the output of check ${check.id}`);
-        continue;
-      }
-      labeled.push({ path: test.path, name: test.name, check: check.id, outcome: guard ? 'pass' : 'assertion-failure', matches });
-    }
-  }
-  return { problems, labeled };
-}
-
 /**
  * Cross-check a closed worker report against the approved plan and its verified
  * checks. The report is verified as a transfer reference and validated through
@@ -972,7 +787,7 @@ function planTestEvidence(items, { plan, results, proofRoot, io }) {
  * the evidence the producer ran: each one must match the signed record the
  * coordinator verifies, and every selected tool check must be represented.
  */
-function evaluateReport(spec, { plan, results, io, proofRoot }) {
+function evaluateReport(spec, { plan, results, io }) {
   const transfer = require('./subagent-reports');
   const reportRoot = transfer.checkTransferDir(spec.dir, { io });
   const target = transfer.resolveReferencePath(reportRoot, spec.path);
@@ -1025,8 +840,6 @@ function evaluateReport(spec, { plan, results, io, proofRoot }) {
   if (uncovered.length !== 0) problems.push(`changed files outside the input surface of the verified checks: ${uncovered.join(', ')}`);
   if (unmatched.length !== 0) problems.push(`verification receipts that name no matching evidence: ${unmatched.map(item => `${item.check} (${item.reason})`).join('; ')}`);
   if (missing.length !== 0) problems.push(`selected tool checks with no verification receipt: ${missing.join(', ')}`);
-  const planEvidence = planTestEvidence(payload.plan_tests, { plan, results, proofRoot, io });
-  if (planEvidence.problems.length !== 0) problems.push(`plan tests without evidence: ${planEvidence.problems.join('; ')}`);
   return {
     ok: problems.length === 0,
     status: problems.length === 0 ? 'ok' : 'mismatch',
@@ -1038,7 +851,6 @@ function evaluateReport(spec, { plan, results, io, proofRoot }) {
     receipts,
     unmatched_receipts: unmatched,
     missing_receipts: missing,
-    plan_test_evidence: planEvidence.labeled,
     ...(problems.length === 0 ? {} : { errors: problems }),
   };
 }
@@ -1083,9 +895,6 @@ function verify(dir, approval, options = {}) {
   const root = checkProofDir(dir, { io });
   const { plan, plan_sha256 } = loadApproval(root, approval, io);
   const selected = selectChecks(plan, { stages, roles, checks });
-  if (options.readOnly && selected.some(check => check.origin === 'rerun')) {
-    throw new CheckError(`${selected[0].id} is a rerun check, which keeps no output file to read`);
-  }
   for (const id of accepts.keys()) {
     const check = plan.checks.find(candidate => candidate.id === id);
     if (!check) throw new CheckError(`not approved: ${id}`);
@@ -1114,7 +923,7 @@ function verify(dir, approval, options = {}) {
   let reportVerdict = null;
   if (report) {
     try {
-      reportVerdict = evaluateReport(report, { plan, results, io, proofRoot: root });
+      reportVerdict = evaluateReport(report, { plan, results, io });
     } catch (error) {
       // A missing, escaping, or mismatched report reference is a verdict of this verification, not a crash.
       reportVerdict = { ok: false, status: 'delivery-failed', command: report.command, detail: error.message };
@@ -1131,127 +940,6 @@ function verify(dir, approval, options = {}) {
     required: selected.map(check => check.id),
     checks: results,
     report: reportVerdict,
-  };
-}
-
-const RED_LINE_WIDTH = 240;
-const RED_DEFAULT_LIMIT = 1200;
-const IGNORED_LINE = /\b(ignored|skipped|skip|todo)\b/i;
-/** Verdict statuses whose output file is authenticated by the broker signature and the output digest. */
-const AUTHENTICATED = ['ok', 'domain-review', 'unexpected-result'];
-
-/** The line around a match, clipped to RED_LINE_WIDTH characters so that the match stays visible. */
-function clipAround(line, at, length, limit = RED_LINE_WIDTH) {
-  if (line.length <= limit) return line;
-  const marker = limit >= length + 6 ? '...' : '';
-  const width = limit - 2 * marker.length;
-  const start = Math.max(0, Math.min(at - Math.max(0, Math.floor((width - length) / 2)), line.length - width));
-  const end = start + width;
-  return `${start > 0 ? marker : ''}${line.slice(start, end)}${end < line.length ? marker : ''}`;
-}
-
-/**
- * The bounded view of one named test over the streams of a check: its matching lines,
- * kept within `limit` characters, the total, the ignored count, and where paging resumes.
- * A test name that matches nothing is `not-found`; a match on an ignored line is `ignored`.
- * Neither counts as RED evidence; the coordinator decides whether a `found` line is an assertion failure.
- */
-function testView(name, streams, { limit, offset, declaredPath }) {
-  const matches = [];
-  for (const { stream, text } of streams) {
-    text.split('\n').forEach((line, index) => {
-      const at = namePosition(line, name, declaredPath);
-      if (at < 0) return;
-      matches.push({
-        stream, line: index + 1, ignored: ignoredLine(line, name), clip: clipAround(line, at, name.length, Math.min(limit, RED_LINE_WIDTH)),
-      });
-    });
-  }
-  // Promote the first ignored match once, before paging, so no displaced match is lost.
-  const firstIgnored = matches.findIndex(match => match.ignored);
-  if (firstIgnored > 0) matches.unshift(...matches.splice(firstIgnored, 1));
-  const pool = matches.slice(offset);
-  const shown = [];
-  let size = 0;
-  for (const match of pool) {
-    if (size + match.clip.length > limit) break;
-    shown.push(match);
-    size += match.clip.length;
-  }
-  const next = offset + shown.length;
-  const ignoredCount = matches.filter(match => match.ignored).length;
-  return {
-    test: name,
-    ...(declaredPath ? { path: declaredPath } : {}),
-    status: matches.length === 0 ? 'not-found' : (ignoredCount > 0 ? 'ignored' : 'found'),
-    total: matches.length,
-    ignored: ignoredCount,
-    shown: shown.map(match => ({ stream: match.stream, line: match.line, text: match.clip })),
-    next_offset: next < matches.length ? next : null,
-  };
-}
-
-/**
- * Read the named tests of one verified check from its authenticated output: the broker
- * signature and the output digest must hold first, so the view never shows edited logs.
- */
-function evidence(dir, approval, options = {}) {
-  const {
-    checks = [], tests = [], limit = RED_DEFAULT_LIMIT, offset = 0, io = fs,
-  } = options;
-  if (checks.length !== 1) throw new UsageError('evidence reads exactly one --check');
-  if (tests.length === 0) throw new UsageError('evidence needs at least one --test');
-  if (!Number.isInteger(limit) || limit < 1) throw new UsageError('--limit must be a positive integer');
-  if (!Number.isInteger(offset) || offset < 0) throw new UsageError('--offset must be a non-negative integer');
-  const verdict = verify(dir, approval, {
-    root: options.root, key: options.key, checks, readOnly: true, io,
-  });
-  const result = verdict.checks[0];
-  if (!result || !AUTHENTICATED.includes(result.status)) {
-    throw new CheckError(`no authenticated output for ${checks[0]}: ${result ? result.status : 'not verified'}${result && result.detail ? ` (${result.detail})` : ''}`);
-  }
-  const streams = authenticatedStreams(verdict.dir, result, io);
-  return {
-    ok: true,
-    dir: verdict.dir,
-    approval: verdict.approval,
-    check: checks[0],
-    status: result.status,
-    output_digest: result.output_digest,
-    logs: Object.fromEntries(streams.map(({ stream, path: logPath }) => [stream, logPath])),
-    limit,
-    tests: tests.map(name => testView(name, streams, { limit, offset, declaredPath: options.testPath })),
-  };
-}
-
-/**
- * The compact answer of a verify call: the overall result, the report verdict, the failed
- * checks with their reasons, and the path of the full verdict, which is written to the proof directory.
- */
-function compactVerdict(verdict, io = fs) {
-  const detail = path.join(verdict.dir, VERIFICATION);
-  const temporary = `${detail}.${crypto.randomUUID()}`;
-  io.writeFileSync(temporary, `${JSON.stringify(verdict, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-  io.renameSync(temporary, detail);
-  const failed = verdict.checks
-    .filter(check => check.status !== 'ok')
-    .map(check => ({ check: check.check, status: check.status, detail: check.detail }));
-  const report = verdict.report === null ? null : {
-    ok: verdict.report.ok, status: verdict.report.status, command: verdict.report.command,
-    ...(verdict.report.detail ? { detail: verdict.report.detail.slice(0, RED_LINE_WIDTH) } : {}),
-  };
-  return {
-    ok: verdict.ok,
-    dir: verdict.dir,
-    approval: verdict.approval,
-    key: verdict.key,
-    project_root: verdict.project_root,
-    stages: verdict.stages,
-    roles: verdict.roles,
-    passed: verdict.checks.length - failed.length,
-    failed,
-    report,
-    detail,
   };
 }
 
@@ -1309,22 +997,6 @@ const PLAN_CONTENT = JSON.stringify({
   }],
 }, null, 2);
 
-const BRIEF_CONTENT = JSON.stringify({
-  version: 1,
-  stages: ['plan-red'],
-  roles: ['red'],
-  inputs: ['openspec/changes/demo', 'src/a.js'],
-  expectations: { 1: 'assertion-failure', 2: 'success' },
-  companion_checks: [{
-    id: 'openspec-validate',
-    stages: ['plan-red'],
-    roles: ['red'],
-    command: ['openspec', 'validate', 'demo'],
-    inputs: ['openspec/changes/demo'],
-    expect: 'success',
-  }],
-}, null, 2);
-
 const USAGE = {
   notes: [
     'One proof channel serves Plan producers, Implement fix RED and GREEN workers, and the Build expert: the coordinator approves the checks with its own stages and roles, the worker runs them, and the coordinator verifies the receipts of its report.',
@@ -1344,30 +1016,13 @@ const USAGE = {
     approve: {
       usage: [`${PP} approve --dir <dir> [--input-file <plan.json>] [--harness <claude|opencode>]`],
       notes: [
-        'The plan is closed: exactly {version, checks}; each check exactly {id, stages, roles, command, inputs, expect, cwd?, origin?}.',
+        'The plan is closed: exactly {version, checks}; each check exactly {id, stages, roles, command, inputs, expect, origin?}.',
         'expect is success or assertion-failure. The answer carries the approval digest the coordinator keeps.',
-        'inputs accepts files and directories; a directory is digested over its files, and its .git and node_modules entries are skipped.',
-        'stages and roles are non-empty lists of distinct names: lowercase letters, digits, and hyphens, starting with a letter or digit, up to 64 characters.',
-        'A check runs without a shell. For a shell line, use command ["bash", "-c", "<line>"] (or sh, dash, or zsh with -c), so the line runs as written.',
       ],
       examples: [`${PP} approve --dir /path/to/proof-dir --input-file plan.json`],
       content: [{ invocation: `${PP} approve --dir /path/to/proof-dir --input-file plan.json`, text: `${PLAN_CONTENT}\n` }],
       flags: { '--dir': ONCE, '--input-file': ONCE, '--harness': HARNESS },
       required: ['--dir'],
-    },
-    build: {
-      usage: [`${PP} build --report <report.json> --input-file <brief.json> --out <plan.json>`],
-      notes: [
-        'Builds the plan of one gate from a completed Plan RED report (command implement): one check per plan_tests step, its test_command wrapped as ["bash", "-c", <line>]. A step check takes its test paths and the shared inputs.',
-        'Supply expectations keyed by step number for exactly the reported steps: assertion-failure or success per the coordinator’s gate decision. Omit expectations for closure-only.',
-        'A closure-only report (plan_tests: []) builds one manifest-verify check from its test_command, which expects success.',
-        'The input names the gate: stages, roles, shared inputs (the artifacts and runner configuration the checks read), and companion_checks (closed plan checks such as openspec validate). The coordinator supplies it per its validation card.',
-        'The output is a plan file, not an approval: review it, then run approve on it. A missing or invalid report value is named in the error, and --out is never overwritten.',
-      ],
-      examples: [`${PP} build --report /path/to/report.json --input-file brief.json --out plan.json`],
-      content: [{ invocation: `${PP} build --report /path/to/report.json --input-file brief.json --out plan.json`, text: `${BRIEF_CONTENT}\n` }],
-      flags: { '--report': ONCE, '--input-file': ONCE, '--out': ONCE },
-      required: ['--report', '--input-file', '--out'],
     },
     broker: {
       usage: [
@@ -1407,7 +1062,7 @@ const USAGE = {
         '--cwd is the project root: the broker root for a tool check, else the caller cwd. An explicit --cwd overrides it.',
         '--stage and --role select the checks whose stages or roles name them; with neither and no --check, every check is required.',
         '--accept records the coordinator domain decision for an assertion-failure check. The four report flags verify a closed worker report: its verification_receipts must match the signed evidence and cover every selected tool check.',
-        'The answer is ok only when every selected check and the report cross-check pass. It lists the failed checks with their reasons and the path of the full verdict, verification.json in the proof directory.',
+        'The answer is ok only when every selected check and the report cross-check pass.',
       ],
       examples: [
         `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --stage final --cwd /path/to/project`,
@@ -1421,23 +1076,6 @@ const USAGE = {
         '--command': { values: Object.keys(validator.COMMAND_OUTCOMES), once: true },
       },
       required: ['--dir', '--approval'],
-    },
-    evidence: {
-      usage: [`${PP} evidence --dir <dir> --approval <digest> --key <fingerprint> --check <id> --test <name>... [--test-path <path>] [--limit <chars>] [--offset <n>] [--cwd <root>]`],
-      notes: [
-        'Reads the authenticated stdout and stderr of one verified check and shows, for each named test, its matching lines clipped to --limit characters (default 1200), with the total and next_offset: pass next_offset as --offset to page on.',
-        '--test-path labels each test with its declared path and excludes the path itself from name matches. Confirm the path and outcome before accepting <check>=<output_digest>.',
-        'status is not-found when no line names the test, and ignored when a matching line says the test was skipped or ignored. Neither counts as RED evidence; the coordinator decides whether a found line is an assertion failure.',
-        'A rerun check keeps no output file and cannot be read here; a check that did not verify is refused with its status.',
-      ],
-      examples: [`${PP} evidence --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --check step-2-red --test "adds the row" --cwd /path/to/project`],
-      flags: {
-        '--dir': ONCE, '--approval': HEX, '--key': HEX, '--check': true, '--test': true, '--cwd': ONCE,
-        '--limit': { pattern: /^[1-9][0-9]*$/, expect: 'a positive integer', once: true },
-        '--offset': { pattern: /^(0|[1-9][0-9]*)$/, expect: 'a non-negative integer', once: true },
-        '--test-path': ONCE,
-      },
-      required: ['--dir', '--approval', '--key', '--check', '--test'],
     },
     close: {
       usage: [`${PP} close --dir <dir>`],
@@ -1456,12 +1094,11 @@ const VALUE_FLAGS = {
   '--harness': 'harness', '--run-dir': 'runDir', '--dir': 'dir', '--input-file': 'inputFile', '--approval': 'approval',
   '--key': 'key', '--cwd': 'cwd', '--timeout': 'timeout', '--report-dir': 'reportDir',
   '--report-path': 'reportPath', '--report-sha256': 'reportSha', '--command': 'workerCommand',
-  '--limit': 'limit', '--offset': 'offset', '--test-path': 'testPath', '--report': 'report', '--out': 'out',
 };
-const MULTI_FLAGS = { '--check': 'checks', '--stage': 'stages', '--role': 'roles', '--accept': 'accepts', '--test': 'tests' };
+const MULTI_FLAGS = { '--check': 'checks', '--stage': 'stages', '--role': 'roles', '--accept': 'accepts' };
 
 function parseArgs(argv) {
-  const opts = { checks: [], stages: [], roles: [], accepts: [], tests: [], positionals: [] };
+  const opts = { checks: [], stages: [], roles: [], accepts: [], positionals: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     let value = null;
@@ -1572,7 +1209,7 @@ async function execute(opts) {
     }
     case 'verify':
       require_(opts, ['--dir', '--approval']);
-      return compactVerdict(verify(opts.dir, opts.approval, {
+      return verify(opts.dir, opts.approval, {
         root: opts.cwd,
         key: opts.key,
         stages: opts.stages,
@@ -1581,27 +1218,7 @@ async function execute(opts) {
         accepts: parseBindings(opts.accepts, '--accept'),
         timeoutMs: opts.timeout === undefined ? DEFAULT_TIMEOUT_MS : parseTimeout(opts.timeout),
         report: reportSpecOf(opts),
-      }));
-    case 'evidence':
-      require_(opts, ['--dir', '--approval', '--key']);
-      return evidence(opts.dir, opts.approval, {
-        root: opts.cwd,
-        key: opts.key,
-        checks: opts.checks,
-        tests: opts.tests,
-        testPath: opts.testPath,
-        limit: opts.limit === undefined ? RED_DEFAULT_LIMIT : Number(opts.limit),
-        offset: opts.offset === undefined ? 0 : Number(opts.offset),
       });
-    case 'build': {
-      require_(opts, ['--report', '--input-file', '--out']);
-      const brief = parseBrief(readInputBytes(opts.inputFile).toString('utf8'));
-      const built = buildPlan(readInputBytes(opts.report), brief);
-      const out = path.resolve(opts.out);
-      if (lstatOrNull(out, fs)) throw new UsageError(`--out already exists: ${out}`);
-      fs.writeFileSync(out, `${JSON.stringify(built.plan, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-      return { plan: out, checks: built.checks };
-    }
     case 'close':
       require_(opts, ['--dir']);
       return close(opts.dir);
@@ -1666,12 +1283,6 @@ module.exports = {
   close,
   validatePlan,
   normalizePlan,
-  buildPlan,
-  briefProblems,
-  chainWarnings,
-  testView,
-  evidence,
-  compactVerdict,
   surfaceOf,
   bindingOf,
   executeCheck,
