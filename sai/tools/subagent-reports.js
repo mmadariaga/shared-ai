@@ -122,12 +122,31 @@ function checkTransferDir(dir, { io = fs, uid = process.getuid?.() } = {}) {
   if (typeof dir !== 'string' || !path.isAbsolute(dir)) throw new CheckError('Transfer directory must be an absolute path');
   const resolved = path.resolve(dir);
   if (!DIR_NAME.test(path.basename(resolved))) throw new CheckError('Not a transfer directory: unexpected name');
+  return checkDirectory(resolved, { io, uid });
+}
+
+/** The directory, ownership, and marker checks of a transfer directory, whatever its name (the name is the caller's). */
+function checkDirectory(resolved, { io, uid }) {
   const stat = lstatOrNull(resolved, io);
   if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) throw new CheckError('Transfer directory must be an existing directory that is not a symbolic link');
   if (Number.isInteger(uid) && stat.uid !== uid) throw new CheckError('Transfer directory is not owned by the current user');
   const marker = lstatOrNull(path.join(resolved, MARKER), io);
   if (!marker || !marker.isFile()) throw new CheckError('Not a transfer directory: marker file missing');
   return resolved;
+}
+
+/**
+ * The source of `open --like`: the named run directory, or, when that original is gone, its `.retired` sibling that a
+ * dispose left. The original name is validated first; an existing original is checked alone, with no fallback. The
+ * retired copy gets the same checks and is only read for its owner records, never opened for worker operations.
+ */
+function checkLikeSource(like, { io = fs, uid = process.getuid?.() } = {}) {
+  if (typeof like !== 'string' || !path.isAbsolute(like)) throw new CheckError('Transfer directory must be an absolute path');
+  const resolved = path.resolve(like);
+  if (!DIR_NAME.test(path.basename(resolved))) throw new CheckError('Not a transfer directory: unexpected name');
+  const retired = `${resolved}${RETIRED_SUFFIX}`;
+  if (!lstatOrNull(resolved, io) && lstatOrNull(retired, io)) return checkDirectory(retired, { io, uid });
+  return checkDirectory(resolved, { io, uid });
 }
 
 /** Write the marker (and the Plan owner) of a new transfer directory; remove it again when that fails. */
@@ -159,7 +178,7 @@ function open(harness, options = {}) {
   const { io = fs, planRunDir, parent, like } = options;
   if (like !== undefined) {
     // A sibling of a run's report directory: the same owner records, so the run's open and close recognize it.
-    const sibling = checkTransferDir(like, { io });
+    const sibling = checkLikeSource(like, { io });
     const opened = open(harness, { ...options, like: undefined });
     for (const name of [PLAN_OWNER, IMPLEMENT_OWNER]) {
       const file = path.join(sibling, name);
@@ -655,7 +674,7 @@ const USAGE = {
         'Creates one private report directory (mode 0700) and prints its absolute path as dir. A coordinator opens one per worker, and one per replacement.',
         'With --agent, it also answers the route of that agent\'s creation, asked before the directory is created: route (claude or opencode), cause, and notice when the agent was set to run on the other harness but cannot. --harness is the caller\'s harness: claude asks opencode-dispatch.js route, opencode asks claude-dispatch.js route. --cwd is the project root whose agent files they read (default: the working directory).',
         'With --parent, the directory is created inside an existing report directory: a worker\'s helper directory, whose files count as the worker\'s activity for watch. --parent takes --agent only with --harness, the dispatcher\'s own harness, which then selects the route query and nothing else.',
-        'With --plan-run-dir, bind the new directory to the named private Plan run for later cleanup. With --like, copy the run owner records of an existing report directory of the same run (Plan, Implement), so the run\'s own open and close recognize the new one.',
+        'With --plan-run-dir, bind the new directory to the named private Plan run for later cleanup. With --like, copy the run owner records of an existing report directory of the same run (Plan, Implement), so the run\'s own open and close recognize the new one. When that directory was retired by a dispose, its <dir>.retired copy is the source.',
       ],
       examples: [
         `${TR} open --note "open the green report directory" --harness claude --agent sai-3-green-worker --cwd /path/to/project`,
