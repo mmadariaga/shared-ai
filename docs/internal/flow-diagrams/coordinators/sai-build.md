@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.2k; with every on-demand file: 214.2k. |
+| Size | Always loaded: 33.2k; with every on-demand file: 214.9k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -55,12 +55,12 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 15.2k; with every on-demand file: 74.8k.
+**Prompts:** Always loaded: 15.2k; with every on-demand file: 74.9k.
 
 ```mermaid
 flowchart TD
     subgraph SEGS["coordinator.md (15.2k) › § Segments"]
-        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (47.2k)<br/>conditional load · build-open before implementation"]]
+        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (47.3k)<br/>conditional load · build-open before implementation"]]
         S1 -->|"failed / stopped / blocked"| ENDB["status: stopped, cause, overrides and warnings · Next step: recovery"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>answer auto / ask, checkpoint absent or expert?"}
     end
@@ -203,12 +203,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 214.2k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 214.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 214.3k chars
+graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 215.0k chars
 sai/commands/build/coordinator.md  (15.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -220,7 +220,7 @@ sai/commands/build/coordinator.md  (15.2k)
   ? sai/policies/publication-answer.md  (2.9k)
   ? sai/policies/expert.md  (9.7k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
-      ? sai/policies/subagent-coordinator.md  (8.5k)
+      ? sai/policies/subagent-coordinator.md  (9.1k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -228,7 +228,7 @@ sai/commands/build/coordinator.md  (15.2k)
   ? sai/policies/question-context.md  (2.0k)
   ? sai/policies/remember.md  (2.8k)
     ? [skill] token-efficient-languages
-  ? sai/commands/implement/coordinator.md  (47.2k)
+  ? sai/commands/implement/coordinator.md  (47.3k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -265,7 +265,7 @@ flowchart LR
         N8["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N9["policies/expert.md (9.7k)<br/>expert checkpoint"]
         N10["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
-        N11["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N11["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
         N12["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N13["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N14["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
@@ -273,7 +273,7 @@ flowchart LR
         N16["policies/question-context.md (2.0k)<br/>question shape"]
         N17["policies/remember.md (2.8k)<br/>standing session rules"]
         N18["🔗 token-efficient-languages skill"]
-        N19["🔗 commands/implement/coordinator.md (47.2k)<br/>implement segment"]
+        N19["🔗 commands/implement/coordinator.md (47.3k)<br/>implement segment"]
         N20["🔗 budget-executor skill"]
         N21["🔗 budget-explorer skill"]
         N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]

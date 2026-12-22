@@ -15,9 +15,9 @@ const root = path.join(__dirname, '..');
 // before any conditional first-dispatch loads.
 const cards = [
   ['build/coordinator.md', null, { claude: 39769, opencode: 39769 }],
-  ['implement/coordinator.md', null, { claude: 135933, opencode: 136606 }],
-  ['deep-review/coordinator.md', null, { claude: 88893, opencode: 89477 }],
-  ['direct-build/run.md', null, { claude: 80087, opencode: 81269 }],
+  ['implement/coordinator.md', null, { claude: 136608, opencode: 137281 }],
+  ['deep-review/coordinator.md', null, { claude: 89502, opencode: 90086 }],
+  ['direct-build/run.md', null, { claude: 80696, opencode: 81878 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 28119, opencode: 28176 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 26526, opencode: 26583 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 31337, opencode: 31372 }],
