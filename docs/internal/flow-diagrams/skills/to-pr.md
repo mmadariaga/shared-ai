@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-pr`) |
-| Size | Always loaded: 17.6k; with every on-demand file: 39.2k. |
+| Size | Always loaded: 17.0k; with every on-demand file: 38.6k. |
 | Sources | `skills/universal/to-pr/SKILL.md`, `unattended.md`, `risk-overflow.md`, `providers/` |
 | Tool | `sai/tools/to-pr.js` (`collect`, `resolve`, `destination`, `query`, `push-query`, `push`, `publish`, `recover`, `resume`, `plan-query`, `plan-commit`, `target`, `authorization-target`); the `<registry.json>` argument is optional: without it the tool reads its own installation's registry |
 | Wrappers | `commands/{claude,opencode}/to-pr.md` |
@@ -19,14 +19,14 @@ holds a recorded publication answer loads.
 
 ## Interactive flow (§ 1–4)
 
-**Prompts:** Always loaded: 17.6k; with every on-demand file: 24.4k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 23.7k.
 
 ```mermaid
 flowchart TD
-    subgraph SK["skills/universal/to-pr/SKILL.md (17.6k)"]
+    subgraph SK["skills/universal/to-pr/SKILL.md (17.0k)"]
         C>"<b>§ 1. Resolve the destination</b><br/>resolve (pending files announced) → destination"]
         C -->|needs_input / ambiguous| CQ(["Ask provider, remote or target"]) --> C
-        C --> P2>"<b>§ 2. Prepare the title and description</b><br/>collect, committed diff read whole or by path, description format inline, ratings block → query"]
+        C --> P2>"<b>§ 2. Prepare the title and description</b><br/>collect, description format inline, ratings block → query"]
         P2 -.->|"stored ratings stale or absent"| RISK["sai/policies/inherent-risk.md (5.2k)"]
         P2 -.->|"description over the provider limit"| OVF["risk-overflow.md (1.6k)"]
         P2 --> P3>"<b>§ 3. Review and authorize</b><br/>push-query"]
@@ -91,12 +91,12 @@ backlog publication), or by the `pr.publishAfterRun` setting.
 
 ## Load tree
 
-Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 17.6k; with every on-demand file: 39.2k.
+Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 17.0k; with every on-demand file: 38.6k.
 
 Raw `fetch.js` output:
 
 ```text
-skills/to-pr/SKILL.md  (17.6k)
+skills/to-pr/SKILL.md  (17.0k)
   ? skills/to-pr/unattended.md  (1.3k)
   ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/tool-resolution.md  (7.8k)
@@ -107,7 +107,7 @@ skills/to-pr/SKILL.md  (17.6k)
 
 ```mermaid
 flowchart LR
-    N0["skills/to-pr/SKILL.md (17.6k)"]
+    N0["skills/to-pr/SKILL.md (17.0k)"]
     subgraph ONDEMAND["On demand (Fetch?)"]
         N1["skills/to-pr/unattended.md (1.3k)<br/>unattended publication overlay"]
         N2["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
