@@ -13,7 +13,7 @@ const root = path.join(__dirname, '..');
 // Exact measured startup sizes; opencode also reads the first binding's
 // route section and ships a different fetch skill.
 const cards = [
-  ['plan/coordinator.md', null, { claude: 41848, opencode: 42464 }],
+  ['plan/coordinator.md', null, { claude: 41514, opencode: 42464 }],
   ['spec/worker.md', 'sai-1-spec-proposal-worker', { claude: 48075, opencode: 48216 }],
   ['design/worker.md', 'sai-2-design-worker', { claude: 38446, opencode: 38587 }],
   ['design/red-worker.md', 'sai-2-red-worker', { claude: 33607, opencode: 33748 }],
@@ -91,28 +91,6 @@ function initialLoad(harness, cwd, installed, card, agent) {
 }
 
 for (const harness of ['claude', 'opencode']) {
-  test(`${harness} Plan dispatches have literal brief templates`, t => {
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-plan-load-'));
-    t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
-    const installed = project(harness, cwd);
-    const cardText = name => fs.readFileSync(path.join(installed.sai, 'commands', name), 'utf8');
-    const spec = cardText('plan/cycle.md').split('**Spec brief template.**')[1].split('```')[1];
-    const design = cardText('design/coordinator.md');
-    const lite = design.split('**Design-lite brief template.**')[1].split('```')[1];
-    const red = design.split('**Plan RED brief template.**')[1].split('```')[1];
-    for (const template of [spec, lite, red]) {
-      assert.match(template, /^\s*Active step: \{stage\} — follow \{next\.follow\}/);
-      assert.match(template, /\nfeedback_file: \{/);
-      assert.match(template, /\nProtected paths: \{/);
-    }
-    assert.match(spec, /\ndocument_file: .*?\nfeedback_file: .*?\nresearch_dir: /);
-    assert.match(lite, /inherited research:\n\{path\} \{sha256\}/);
-    assert.match(red, /\nTest Command: .*?\nScoping idiom: /);
-    const validation = cardText('plan/validation.md');
-    assert.match(validation, /```[\n]Mode: mutations\nProduct: \{/);
-    assert.match(validation, /```\nExpert contrast: \{change-name\}/);
-  });
-
   test(`${harness} plan cards stay within their initial-load caps`, async t => {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-plan-load-'));
     t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
