@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 24.0k; with every on-demand file: 38.6k. |
+| Size | Always loaded: 23.4k; with every on-demand file: 38.0k. |
 | Card | `sai/commands/review/coordinator.md` |
 | Invoked by | [`/sai-deep-review` coordinator](sai-deep-review.md) § Segments 1 (Start step 5). `/sai-build` does not run it: its review stage dispatches the worker directly in patch mode |
 | Worker | [`sai-4-review-worker`](../workers/sai-4-review-worker.md), review mode |
@@ -72,16 +72,16 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/review/coordinator.md`, installed as `sai/commands/review/coordinator.md`. Always loaded: 24.0k; with every on-demand file: 38.6k.
+Root: `sai/commands/review/coordinator.md`, installed as `sai/commands/review/coordinator.md`. Always loaded: 23.4k; with every on-demand file: 38.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 3 conditional, 0 skills, 0 unresolved, 38.5k chars
+graph: 1 entries, 8 nodes, 3 conditional, 0 skills, 0 unresolved, 37.9k chars
 sai/commands/review/coordinator.md  (4.1k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/orchestration/workers/bindings/review-worker.md  (1.7k)
-    sai/policies/subagent-coordinator.md  (9.1k)
+    sai/policies/subagent-coordinator.md  (8.5k)
       sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/stage-machine-steps.md  (3.6k)
         ? sai/policies/stage-machine.md  (5.9k)
@@ -94,7 +94,7 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N2["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
-        N3["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
+        N3["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
