@@ -32,7 +32,9 @@ Every message you print about a wait names the role it waits on, the same `<role
 
 On the worker's handback, stop its running watch (the grace watch included) in the same response and, before reading any field, run `node <transfer-path> receive --note "receive the <role> report" --dir <dir> --path <expected file> --command <command>`. `<command>` is the one the card names for that worker (the validator's `--help` lists them). When the tool cannot be resolved, stop on that obstacle: a report is never interpreted by reading it.
 
-- `accepted` with `kind: terminal`: act on `validation.payload`, never on the file again. Never correct or rewrite a report yourself: corrections come from its author.
+Act on what `receive` prints. Above 8,000 serialized characters, it keeps the verdict, kind, `status`, `summary`, `event`, and a needs_input `question` and `options`. For each omitted field, `validation.summarized.omitted` gives its size and exact `field` call. Read only the fields you need with those calls, following `next` until null. Never rerun `receive` or read the report directly to fetch an omitted field. Pass the report path directly to validating tools without fetching fields first. For `changed_files` claims use `plan-git.js scope --changes-report <report> --report-command <command>`.
+
+- `accepted` with `kind: terminal`: act on `validation.payload` and any needed `field` results. Never correct or rewrite a report yourself: corrections come from its author.
 - `accepted` with `kind: progress`: run `node <sai-state-path> emit --note "advance the step machine" <id> <machine> --progress --report-dir <dir> --report-file <expected file>`, then send the next `Active step` pointer.
 - `report-invalid`, a missing file included: § Invalid reports and hung workers.
 - A `needs_input` report keeps the worker alive: its answer reaches it as a continuation.
