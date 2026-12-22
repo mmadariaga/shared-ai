@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 54.3k; with every on-demand file: 102.8k. |
+| Size | Always loaded: 54.3k; with every on-demand file: 102.2k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Worker | [`sai-merge-worker`](../workers/sai-merge-worker.md) (`merge/worker.md` → `steps/*.md`), created at the first judgment step (resolve, reuse, final-tree or test correction), one per run |
@@ -217,12 +217,12 @@ the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 54.3k; with every on-demand file: 102.8k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 54.3k; with every on-demand file: 102.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 8 conditional, 3 skills, 0 unresolved, 102.8k chars
+graph: 1 entries, 16 nodes, 8 conditional, 3 skills, 0 unresolved, 102.2k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (26.4k)
@@ -236,7 +236,7 @@ commands/sai-merge.md  (0.7k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/tool-results.md  (3.0k)
     ? sai/orchestration/workers/bindings/merge-worker.md  (1.7k)
-      ? sai/policies/subagent-coordinator.md  (9.1k)
+      ? sai/policies/subagent-coordinator.md  (8.5k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -262,7 +262,7 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N11["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N12["🔗 orchestration/workers/bindings/merge-worker.md (1.7k)<br/>binding: creates sai-merge-worker"]
-        N13["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
+        N13["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N16["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

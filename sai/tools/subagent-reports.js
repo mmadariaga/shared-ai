@@ -42,8 +42,6 @@ const RETIRED_SUFFIX = '.retired';
 const DEFAULT_WINDOW_MS = 20 * 60 * 1000;
 const GRACE_WINDOW_MS = 5 * 60 * 1000;
 const DEFAULT_POLL_MS = 5 * 1000;
-/** The serialized size, in characters, above which `receive` summarizes an accepted report; a field above it is read in parts of this size. */
-const PAYLOAD_THRESHOLD = 8000;
 const DIR_PREFIX = 'sai-transfer-';
 const DIR_NAME = /^sai-transfer-[A-Za-z0-9]{6}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -373,7 +371,7 @@ function readReport(dir, target, { io = fs } = {}) {
  * content names neither or both), `outcome` (`accepted` or `report-invalid`), and `validation`, the validator's verdict
  * with the parsed `payload` of an accepted report.
  */
-function validateReport(dir, target, { command, io = fs } = {}) {
+function receive(dir, target, { command, io = fs } = {}) {
   const root = checkTransferDir(dir, { io });
   // Loaded here, never at the top: the validator loads this module back to read a report.
   const validator = require('./worker-report-validator');
@@ -392,84 +390,6 @@ function validateReport(dir, target, { command, io = fs } = {}) {
   const validation = validator.validateBytes(read.bytes, 'auto', { command, source: 'the report file' });
   const kind = validation.kind === 'auto' ? null : validation.kind;
   return { ok: validation.ok, path: read.path, kind, outcome: validation.outcome, validation };
-}
-
-/** The text a field's value stands for: a string as it is, any other value as its JSON. Its length is the field's size. */
-function fieldText(value) {
-  return typeof value === 'string' ? value : JSON.stringify(value);
-}
-
-/** The fields `receive` keeps when it summarizes: the terminal status and summary, the progress event, and a needs_input question and options. */
-const SUMMARY_KEEP = ['status', 'summary', 'event', 'question', 'options'];
-
-/** The exact call that reads one field of a report, the first part by default. */
-function fieldCall(dir, reportPath, command, name, part = null) {
-  const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
-  return `node ${quote(__filename)} field --dir ${quote(dir)} --path ${quote(reportPath)} --command ${command} --name ${name}${part === null ? '' : ` --part ${part}`}`;
-}
-
-/**
- * Print an accepted report whole when its serialized payload is at or below the threshold; above it, keep the verdict, the
- * kind, and the kept fields whole, and list each other field with its size and the call that reads it.
- */
-function summarizeAccepted(received, dir, command) {
-  const payload = received.validation.payload;
-  const size = JSON.stringify(payload).length;
-  if (size <= PAYLOAD_THRESHOLD) return received;
-  const retained = {};
-  const omitted = [];
-  for (const [name, value] of Object.entries(payload)) {
-    if (SUMMARY_KEEP.includes(name)) retained[name] = value;
-    else omitted.push({ field: name, size: fieldText(value).length, read: fieldCall(dir, received.path, command, name) });
-  }
-  const verdict = { ...received.validation, payload: retained, summarized: { threshold: PAYLOAD_THRESHOLD, size, omitted } };
-  return { ...received, validation: verdict };
-}
-
-/**
- * Receive the report file a coordinator named for one message, in one call: read it once inside the directory, read its
- * kind from its content, and validate it (`worker-report-validator.js`, the closed shape of `command` for a terminal
- * report). A missing or unreadable file, a file outside the directory, and a payload that fails the schema all answer
- * `outcome: report-invalid` with every validation error. The answer carries `ok`, `path`, `kind` (`terminal`, `progress`,
- * or `null` when the content names neither or both), `outcome` (`accepted` or `report-invalid`), and `validation`, the
- * validator's verdict with the parsed `payload` of an accepted report. An accepted payload above `PAYLOAD_THRESHOLD`
- * answers with the kept fields only and `validation.summarized`, which lists each omitted field's size and read call.
- */
-function receive(dir, target, { command, io = fs } = {}) {
-  const received = validateReport(dir, target, { command, io });
-  return received.ok ? summarizeAccepted(received, checkTransferDir(dir, { io }), command) : received;
-}
-
-/**
- * Read one field of an accepted report, validating the report again first. A text field is delivered as its characters
- * and any other field as its JSON; a value above the threshold is delivered in parts of `PAYLOAD_THRESHOLD` characters,
- * and `next` names the call of the following part. The parts concatenate to the field's text.
- */
-function field(dir, target, { command, name, part = 1, io = fs } = {}) {
-  const received = validateReport(dir, target, { command, io });
-  if (!received.ok) return received;
-  if (!name || !Object.hasOwn(received.validation.payload, name)) {
-    return { ok: false, path: received.path, field: name || null, error: `the report has no field "${name}"` };
-  }
-  const text = fieldText(received.validation.payload[name]);
-  const parts = Math.max(1, Math.ceil(text.length / PAYLOAD_THRESHOLD));
-  const index = Number(part);
-  if (!Number.isInteger(index) || index < 1 || index > parts) {
-    return { ok: false, path: received.path, field: name, error: `--part must be a whole number from 1 to ${parts}` };
-  }
-  const chunk = text.slice((index - 1) * PAYLOAD_THRESHOLD, index * PAYLOAD_THRESHOLD);
-  const dirPath = checkTransferDir(dir, { io });
-  return {
-    ok: true,
-    path: received.path,
-    field: name,
-    encoding: typeof received.validation.payload[name] === 'string' ? 'text' : 'json',
-    size: text.length,
-    part: index,
-    parts,
-    text: chunk,
-    next: index < parts ? fieldCall(dirPath, received.path, command, name, index + 1) : null,
-  };
 }
 
 /** The absolute path and sha256 of one file inside a transfer directory, for a hashed shared artifact. */
@@ -690,21 +610,10 @@ const USAGE = {
       notes: [
         'Reads the file the coordinator named for the message (relative to --dir, or absolute inside it) once, reads its kind from its content, and validates it as worker-report-validator.js does (--command names the command of a terminal report).',
         'Answers ok, path, kind (terminal, progress, or null), outcome (accepted or report-invalid), and validation with the parsed payload of an accepted report. A missing file is report-invalid. Exit 1 when the report is not usable.',
-        'An accepted report whose serialized payload exceeds 8,000 characters answers with validation.payload holding only status, summary, event, question, and options, and validation.summarized listing each other field with its size and its read call (field). Read those fields with that call, never with receive again.',
       ],
       examples: [`${TR} receive --note "receive the worker report" --dir /path/to/report-dir --path implement-1.json --command implement`],
       flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--command': ONCE },
       required: ['--dir', '--path', '--command'],
-    },
-    field: {
-      usage: [`${TR} field [--note <text>] --dir <dir> --path <expected> --command <name> --name <field> [--part <n>]`],
-      notes: [
-        'Reads one field of an accepted report: validates the report as receive does, then prints the field. A text field arrives as its characters, any other field as its JSON; the parts of a field above 8,000 characters concatenate to its text.',
-        'Answers ok, path, field, encoding (text or json), size, part, parts, text, and next (the call of the following part, or null). Exit 1 when the report is not usable or has no such field.',
-      ],
-      examples: [`${TR} field --note "read the changed files" --dir /path/to/report-dir --path implement-1.json --command implement --name changed_files`],
-      flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--command': ONCE, '--name': ONCE, '--part': ONCE },
-      required: ['--dir', '--path', '--command', '--name'],
     },
     watch: {
       usage: [`${TR} watch [--note <text>] --dir <dir> [--grace] [--window <duration>] [--poll <duration>]`],
@@ -770,7 +679,7 @@ function usageResponse(found) {
     : { ok: false, command: null, error: found.cause, usage: found.usage, examples: found.examples, ...content };
 }
 
-const FLAGS = { '--harness': 'harness', '--dir': 'dir', '--path': 'path', '--sha256': 'sha256', '--destination': 'destination', '--cwd': 'cwd', '--input-file': 'inputFile', '--window': 'window', '--poll': 'poll', '--command': 'workerCommand', '--since': 'since', '--role': 'role', '--note': 'note', '--plan-run-dir': 'planRunDir', '--parent': 'parent', '--like': 'like', '--agent': 'agent', '--name': 'name', '--part': 'part' };
+const FLAGS = { '--harness': 'harness', '--dir': 'dir', '--path': 'path', '--sha256': 'sha256', '--destination': 'destination', '--cwd': 'cwd', '--input-file': 'inputFile', '--window': 'window', '--poll': 'poll', '--command': 'workerCommand', '--since': 'since', '--role': 'role', '--note': 'note', '--plan-run-dir': 'planRunDir', '--parent': 'parent', '--like': 'like', '--agent': 'agent' };
 const SWITCHES = { '--exclusive': 'exclusive', '--grace': 'grace' };
 
 function parseArgs(argv) {
@@ -824,9 +733,6 @@ function execute(opts) {
     case 'receive':
       require_(opts, ['dir', 'path']);
       return receive(opts.dir, opts.path, { command: opts.workerCommand });
-    case 'field':
-      require_(opts, ['dir', 'path', 'name']);
-      return field(opts.dir, opts.path, { command: opts.workerCommand, name: opts.name, part: opts.part === undefined ? 1 : opts.part });
     case 'status':
       require_(opts, ['dir']);
       return status(opts.dir, { since: parseInstant(opts.since), role: opts.role || null });
@@ -899,6 +805,6 @@ async function run(argv) {
   }
 }
 
-module.exports = { MARKER, HEARTBEAT, MESSAGE_FILE, RETIRED_SUFFIX, IMPLEMENT_OWNER, DEFAULT_WINDOW_MS, GRACE_WINDOW_MS, PAYLOAD_THRESHOLD, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, openFor, routeFor, put, verify, readReport, hash, resolveReferencePath, receive, field, status, live, watch, parseDuration, checkDestination, materialize, close, parseArgs, main, run, USAGE };
+module.exports = { MARKER, HEARTBEAT, MESSAGE_FILE, RETIRED_SUFFIX, IMPLEMENT_OWNER, DEFAULT_WINDOW_MS, GRACE_WINDOW_MS, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, openFor, routeFor, put, verify, readReport, hash, resolveReferencePath, receive, status, live, watch, parseDuration, checkDestination, materialize, close, parseArgs, main, run, USAGE };
 
 if (require.main === module) run(process.argv.slice(2)).then(code => { process.exitCode = code; });
