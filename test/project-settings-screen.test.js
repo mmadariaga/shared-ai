@@ -642,8 +642,7 @@ const EXPERT_AGENT = { title: 'Expert agent:', ids: screen.EXPERT_IDS };
 
 function warmingRoots() {
   const roots = Object.fromEntries(['claudeAgents', 'claudeCommands', 'opencodeAgents', 'opencodeCommands'].map(name => [name, fs.mkdtempSync(path.join(os.tmpdir(), `warming-${name}-`))]));
-  // A utility seeds the Claude Code warming pair: a coordinator runs on the session model and declares none.
-  fs.writeFileSync(path.join(roots.claudeCommands, 'sai-status.md'), '---\nname: sai-status\nmodel: opus\neffort: medium\n---\n\nbody\n');
+  fs.writeFileSync(path.join(roots.claudeCommands, 'sai-explore.md'), '---\nname: sai-explore\nmodel: opus\neffort: high\n---\n\nbody\n');
   return {
     claudeGlobalAgentRoot: roots.claudeAgents, claudeGlobalCommandRoot: roots.claudeCommands,
     opencodeGlobalAgentRoot: roots.opencodeAgents, opencodeGlobalCommandRoot: roots.opencodeCommands,

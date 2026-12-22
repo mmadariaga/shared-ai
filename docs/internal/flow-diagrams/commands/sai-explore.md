@@ -394,7 +394,7 @@ Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 22 nodes, 12 conditional, 4 skills, 0 unresolved, 85.0k chars
+graph: 1 entries, 22 nodes, 12 conditional, 4 skills, 0 unresolved, 85.1k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.2k)

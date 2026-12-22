@@ -25,7 +25,7 @@ intent and writes resolution text through `merge.js write`. Nothing is pushed.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 27.0k; with every on-demand file: 27.0k.
+**Prompts:** Always loaded: 27.1k; with every on-demand file: 27.1k.
 
 ```mermaid
 flowchart TD

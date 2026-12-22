@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 48.2k; with every on-demand file: 71.0k. |
+| Size | Always loaded: 48.3k; with every on-demand file: 71.1k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md`) |
@@ -25,7 +25,7 @@ never stages, unstages, pushes, or bypasses hooks, and needs no OpenSpec.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-commit.md (0.5k)"]
+    subgraph WR["commands/{harness}/sai-commit.md (0.6k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name commit, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
@@ -100,13 +100,13 @@ The worker is disposed before the closing text, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 48.2k; with every on-demand file: 71.0k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 48.3k; with every on-demand file: 71.1k.
 
 Raw `fetch.js` output:
 
 ```text
 graph: 1 entries, 15 nodes, 5 conditional, 3 skills, 0 unresolved, 71.1k chars
-commands/sai-commit.md  (0.5k)
+commands/sai-commit.md  (0.6k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (5.1k)
     sai/policies/public-chat.md  (4.4k)
@@ -128,7 +128,7 @@ commands/sai-commit.md  (0.5k)
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-commit.md (0.5k)"]
+    N0["commands/sai-commit.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["commands/commit/coordinator.md (5.1k)<br/>commit card"]

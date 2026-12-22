@@ -14,10 +14,8 @@ Each query has a 30-second limit. While it runs, **Esc** goes back and **q** or
 no model settings and retains the selected targets for an explicit retry. Cleanup
 targets only the query's own process tree and has a one-second wait limit.
 Time spent choosing a provider, model, or variant does not count toward a query's
-limit. On Claude Code, the nine coordinator commands run on your session model and
-show `session inherited`, so you cannot select them; the other model and effort
-selections are unchanged. Claude Code agent rows also offer **OpenCode passthrough**
-(see [below](#run-a-claude-code-agent-on-an-opencode-model)).
+limit. Claude Code's model and effort selection is unchanged; its agent rows also
+offer **OpenCode passthrough** (see [below](#run-a-claude-code-agent-on-an-opencode-model)).
 
 The opencode defaults below balance cost and reasoning demand. The command
 coordinates the run; its worker does the technical work. Configure these roles
@@ -29,11 +27,11 @@ delegated tasks.
 - **DIFFICULTY:** reasoning demand, from `↑` to `↑↑↑`.
 - **SETTING:** provider/model and reasoning variant.
 
-On opencode, choose the `/sai-plan` and design-worker models for planning quality and the
+Choose the `/sai-plan` and design-worker models for planning quality and the
 `/sai-build` coordinator for orchestration, test arbitration, and evidence-based
 corrections to the plan. GREEN needs to follow the resulting contracts. These
-roles do not imply a strict capability ranking: on Claude Code, `/sai-plan` and
-`/sai-build` inherit the session model. The defaults use Haiku/high for the design worker and Opus/medium
+roles do not imply a strict capability ranking: Claude Code's defaults use
+Haiku/high for `/sai-plan`, `/sai-build`, and the design worker, and Opus/medium
 for the expert worker, `/sai-retire-docs`, and `/sai-retrospective`. Validate a
 model mix on your project rather than treating model families and effort levels
 as one ordered scale.
@@ -89,13 +87,8 @@ stronger model for the two utilities named above.
 Claude Code's shipped defaults match the `[sai-default]-Claude.json` preset.
 The expert worker, `/sai-retire-docs`, and `/sai-retrospective` use Opus at
 medium effort. The other preset roles use Haiku: medium effort for the
-budget agents, the build RED worker, the commit and archive workers, and status
-and worktree utilities; high effort otherwise. The nine Claude Code coordinator
-commands (`sai-explore`, `sai-plan`, `sai-build`, `sai-direct-build`,
-`sai-deep-review`, `sai-merge`, `sai-commit`, `sai-archive`, `sai-backfill`) are
-not in the preset: they run on the session model. Saving a personal preset also
-omits these commands. Loading an older preset ignores their entries and applies
-the remaining settings.
+budget agents, the build RED worker, commit and archive commands and workers,
+and status and worktree utilities; high effort otherwise.
 These are starting points, not a guarantee for every project; test alternatives
 on your own work before switching the whole pipeline.
 
@@ -106,9 +99,8 @@ reserved: distributed presets are refreshed on installation, but personal
 presets and project model selections stay unchanged until you apply a preset.
 
 Command and agent instructions remain managed even after you select a different
-model. Installation preserves the selected `model` and `effort` (Claude Code, except on
-the nine coordinators, whose `model` and `effort` lines it removes), or `model` and
-`variant` (opencode), the `harness: opencode` line of a Claude Code
+model. Installation preserves the selected `model` and `effort` (Claude Code),
+or `model` and `variant` (opencode), the `harness: opencode` line of a Claude Code
 agent file and the `harness: claude` line of an opencode worker file, whether you
 chose the passthrough option in setup or added the line by hand (see below), and
 the exact text after

@@ -13,27 +13,35 @@ const preset = {
   'agent:budget-executor': { model: 'haiku', effort: 'medium' },
   'agent:budget-explorer': { model: 'haiku', effort: 'medium' },
   'agent:budget-subagent': { model: 'haiku', effort: 'medium' },
+  'command:sai-explore': { model: 'haiku', effort: 'high' },
   'worker:sai-direct-build-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-1-spec-proposal-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-plan': { model: 'haiku', effort: 'high' },
   'worker:sai-2-design-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-2-red-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-expert-worker': { model: 'opus', effort: 'medium' },
+  'command:sai-build': { model: 'haiku', effort: 'high' },
+  'command:sai-direct-build': { model: 'haiku', effort: 'high' },
   'worker:sai-3-red-worker': { model: 'haiku', effort: 'medium' },
   'worker:sai-3-green-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-deep-review': { model: 'haiku', effort: 'high' },
   'worker:sai-4-review-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-5-security-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-6-performance-worker': { model: 'haiku', effort: 'high' },
   'worker:sai-7-accessibility-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-backfill': { model: 'haiku', effort: 'high' },
   'worker:sai-backfill-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-archive': { model: 'haiku', effort: 'medium' },
   'worker:sai-archive-worker': { model: 'haiku', effort: 'medium' },
+  'command:sai-merge': { model: 'haiku', effort: 'high' },
   'worker:sai-merge-worker': { model: 'haiku', effort: 'high' },
+  'command:sai-commit': { model: 'haiku', effort: 'medium' },
   'worker:sai-commit-worker': { model: 'haiku', effort: 'medium' },
   'utility:sai-retire-docs': { model: 'opus', effort: 'medium' },
   'utility:sai-retrospective': { model: 'opus', effort: 'medium' },
   'utility:sai-status': { model: 'haiku', effort: 'medium' },
   'utility:sai-worktree': { model: 'haiku', effort: 'medium' },
 };
-const { CLAUDE_SESSION_COORDINATORS } = require('../bin/claude-coordinators.js');
 const manifest = require('../sai/install-manifest.json');
 const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 
@@ -75,7 +83,7 @@ function projections(harness) {
   return { base, entries: asLinux(() => expandInstallManifest(manifest, { harness, repoRoot, destinationRoot, installRoot: harness === 'claude' ? '/home/test/.claude' : '/home/test/.config/opencode', projectScope: true })) };
 }
 
-test('all 22 pinned Claude shipped roles carry their default model and effort', () => {
+test('all 31 pinned Claude shipped roles carry their default model and effort', () => {
   const counts = {};
   const { base, entries } = projections('claude');
   for (const [role, expected] of Object.entries(preset)) {
@@ -93,7 +101,7 @@ test('all 22 pinned Claude shipped roles carry their default model and effort', 
     assert.ok(generated, `${role} must be projected`);
     assert.deepEqual(settings(generated.sourceText ?? fs.readFileSync(generated.sourcePath, 'utf8')), expected, role);
   }
-  assert.deepEqual(counts, { agent: 3, worker: 15, utility: 4 });
+  assert.deepEqual(counts, { agent: 3, command: 9, worker: 15, utility: 4 });
   for (const name of ['to-pr', 'to-backlog', 'from-backlog', 'from-next-backlog-item']) {
     assert.ok(!Object.hasOwn(preset, `command:${name}`));
   }
@@ -103,23 +111,6 @@ test('the distributed Claude preset matches the pinned defaults for retire-docs 
   const distributed = require('../sai/presets/claude/[sai-default]-Claude.json');
   for (const role of ['utility:sai-retire-docs', 'utility:sai-retrospective']) {
     assert.deepEqual(distributed[role], preset[role], role);
-  }
-});
-
-test('Claude Code coordinators run on the session model: no model or effort, and no preset entry', () => {
-  const distributed = require('../sai/presets/claude/[sai-default]-Claude.json');
-  const { base, entries } = projections('claude');
-  assert.equal(CLAUDE_SESSION_COORDINATORS.length, 9);
-  for (const name of CLAUDE_SESSION_COORDINATORS) {
-    assert.ok(!Object.hasOwn(distributed, `command:${name}`), `${name} must not be in the factory preset`);
-    assert.ok(!Object.hasOwn(preset, `command:${name}`), `${name} must not be pinned`);
-    const source = fs.readFileSync(path.join(repoRoot, 'commands', 'claude', `${name}.md`), 'utf8');
-    const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-    assert.ok(frontmatter, `${name} frontmatter must exist`);
-    assert.doesNotMatch(frontmatter[1], /^(model|effort):/m, `${name} must declare no model or effort`);
-    const generated = entries.find(entry => entry.destinationPath === path.join(base, 'commands', `${name}.md`));
-    assert.ok(generated, `${name} must be projected`);
-    assert.doesNotMatch(generated.sourceText ?? fs.readFileSync(generated.sourcePath, 'utf8'), /^(model|effort):/m, name);
   }
 });
 
