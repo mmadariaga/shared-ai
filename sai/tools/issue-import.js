@@ -92,6 +92,15 @@ function issueMarkdown(item) {
   return `# ${item.title}\n\n${body}`;
 }
 
+// The item whose text the intake reads and composes from: a Description that holds a change document (recognized by
+// its Maturity section) stands alone, without the Repro Steps a titled description adds.
+function intakeItemOf(item) {
+  const own = item.description_field;
+  return own && changeDocument.parseIssueSections(changeDocument.issueToMarkdown(own.text), { lenient: true }).first('maturity')
+    ? { ...item, description: own.text, description_format: own.format }
+    : item;
+}
+
 // The stored text of one source: its title and description as Markdown, then every comment with its author, unchanged.
 function sourceText(source) {
   const parts = [issueMarkdown(source.item)];
@@ -181,14 +190,14 @@ async function explore(request, registry, io) {
     title: source.item.title,
     state: source.item.state ?? null,
     closed: CLOSED_STATES.includes(source.item.state),
-    description_missing: !(source.item.description ?? '').trim(),
+    description_missing: source.item.description_missing ?? !(source.item.description ?? '').trim(),
     parent: source.item.parent ?? null,
     children: source.item.children ?? [],
     files: writeParts(io.dir, `issue-${index + 1}`, sourceText(source)),
   }));
 
   // The intake file: the selected issue's title and description alone, the input of the intake's precheck and compose.
-  const intakeText = issueMarkdown(selected.item);
+  const intakeText = issueMarkdown(intakeItemOf(selected.item));
   const intakeFile = path.join(io.dir, 'intake.md');
   fs.writeFileSync(intakeFile, intakeText, 'utf8');
 
@@ -245,7 +254,7 @@ async function plan(request, registry, io) {
     return refusal('refused', 'parent', `Cannot start /sai-plan: issue ${item.url} is a parent issue. Child issues: ${children.join(', ')}. Each slice is planned on its own.`, { children, warnings, notices });
   }
 
-  const text = issueMarkdown(item);
+  const text = issueMarkdown(intakeItemOf(item));
   const dir = io.dir || io.openDir();
   fs.writeFileSync(path.join(dir, 'issue.md'), text, 'utf8');
 
