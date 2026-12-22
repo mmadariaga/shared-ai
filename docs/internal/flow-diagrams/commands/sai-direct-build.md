@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 97.9k; with every on-demand file: 180.0k. |
+| Size | Always loaded: 97.9k; with every on-demand file: 179.8k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -129,12 +129,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 97.9k; with every on-demand file: 180.0k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 97.9k; with every on-demand file: 179.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 180.2k chars
+graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 180.1k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (7.7k)
@@ -165,7 +165,7 @@ commands/sai-direct-build.md  (0.8k)
       ? sai/commands/direct-build/expert-stage.md  (6.4k)
       ? sai/policies/obstacle-escalation.md  (6.4k)
       ? sai/policies/autonomy-audit-log.md  (0.9k)
-    ? sai/policies/tool-results.md  (3.2k)
+    ? sai/policies/tool-results.md  (3.0k)
     ? sai/commands/plan/issue-import.md  (3.7k)
     ? sai/policies/block-hygiene-judgment.md  (3.4k)
       ? sai/policies/stage-machine-documents.md  (4.3k)
@@ -210,7 +210,7 @@ flowchart LR
         N27["commands/direct-build/expert-stage.md (6.4k)<br/>Step 6c expert stage"]
         N28["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N29["policies/autonomy-audit-log.md (0.9k)"]
-        N30["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N30["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N31["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N32["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N33["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]

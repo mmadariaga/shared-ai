@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 15.3k; with every on-demand file: 81.0k. |
+| Size | Always loaded: 15.3k; with every on-demand file: 80.8k. |
 | Card | `sai/commands/backfill/worker.md` (router) → `instructions.md`, `steps/delta-header-fix.md`, or `steps/direct-build-execute.md` |
 | Binding | `sai/orchestration/workers/bindings/backfill-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/direct-build-run.md) Steps 3 and 6; [`/sai-backfill`](../commands/sai-backfill.md) (ordinary route); [`/sai-archive`](../commands/sai-archive.md) (`--fix-delta-headers`, once per run) |
@@ -58,12 +58,12 @@ and the helper's diff file.
 
 ## Load tree
 
-Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 15.3k; with every on-demand file: 81.0k.
+Root: `sai/commands/backfill/worker.md`, installed as `sai/commands/backfill/worker.md`. Always loaded: 15.3k; with every on-demand file: 80.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 11 conditional, 2 skills, 0 unresolved, 81.0k chars
+graph: 1 entries, 15 nodes, 11 conditional, 2 skills, 0 unresolved, 80.9k chars
 sai/commands/backfill/worker.md  (6.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/bounded-dispatch-retry.md  (1.8k)
@@ -72,7 +72,7 @@ sai/commands/backfill/worker.md  (6.3k)
     [skill] token-efficient-languages
   ? sai/policies/verified-precondition-handback.md  (1.8k)
   ? sai/commands/backfill/instructions.md  (27.3k)
-    ? sai/policies/tool-results.md  (3.2k)
+    ? sai/policies/tool-results.md  (3.0k)
     ? sai/policies/change-document-format.md  (7.9k)
       ? sai/policies/block-hygiene-judgment.md  (3.4k)
         ? sai/policies/stage-machine-documents.md  (4.3k)
@@ -96,7 +96,7 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N7["commands/backfill/instructions.md (27.3k)<br/>backfill phases"]
-        N8["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N8["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N9["policies/change-document-format.md (7.9k)<br/>change document format"]
         N10["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N11["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
