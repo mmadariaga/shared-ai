@@ -75,7 +75,7 @@ For user-confirmed lists, agreement SHALL be accepted only when the latest compl
 
 ### Requirement: The implementation-details list wording uses writing-for-agents when available
 
-Before drafting the `I` list, the implementation-details stage SHALL load the `writing-for-agents` skill through the harness-native skill mechanism: the `Skill` tool on Claude Code, the `skill` tool on opencode. It SHALL reuse a copy already loaded in the chat. The list SHALL follow the shared sequence in `sai/commands/explore/list-writing.md`: draft the list with the skill, run the review pass, then display. The review pass SHALL be a second pass of the skill over the complete list, run inline in the same Explore session with the already-loaded skill, and it SHALL be silent: the user sees only the reviewed list, with no change marks and no review notes. After every user adjustment, the review pass SHALL run again over the complete updated list before it is displayed. When the skill is absent, cannot be loaded, or its load is denied, `sai-explore` SHALL print `Warning: the writing-for-agents skill is unavailable, so the list is shown without its review.` at most once per `/sai-explore` invocation, counting a warning already printed by the edge-case stage, skip the review pass, and display the list under the existing rules. The draft and the review pass SHALL change phrasing only: the item set, each item's meaning, and the `I` numbering SHALL stay as drafted, and neither pass SHALL add an item, a technical decision, or a behavior. Scope, numbering, agreement, and the `- None` rule SHALL stay as the stage defines them.
+Before drafting the `I` list, the implementation-details stage SHALL load the `writing-for-agents` skill through the harness-native skill mechanism: the `Skill` tool on Claude Code, the `skill` tool on opencode. It SHALL reuse a copy already loaded in the chat. The list SHALL follow the shared sequence in `sai/commands/explore/list-writing.md`: draft the list with the skill, run the path check on non-empty lists, run the review pass, then display. The path check SHALL follow `abbreviated-path-resolution` even without the skill, changing only paths and placing notices immediately before the list. The review pass SHALL be a second pass of the skill over the complete list, run inline in the same Explore session with the already-loaded skill, and it SHALL be silent: the user sees only the reviewed list, with no change marks and no review notes. After every user adjustment, the path check on non-empty lists and then the review pass SHALL run again over the complete updated list before it is displayed. When the skill is absent, cannot be loaded, or its load is denied, `sai-explore` SHALL print `Warning: the writing-for-agents skill is unavailable, so the list is shown without its review.` at most once per `/sai-explore` invocation, counting a warning already printed by the edge-case stage, skip the review pass, and display the list under the existing rules. The draft and the review pass SHALL change phrasing only: the item set, each item's meaning, and the `I` numbering SHALL stay as drafted, and neither pass SHALL add an item, a technical decision, or a behavior. Scope, numbering, agreement, and the `- None` rule SHALL stay as the stage defines them.
 
 #### Scenario: Skill available
 
@@ -91,6 +91,11 @@ Before drafting the `I` list, the implementation-details stage SHALL load the `w
 
 - **WHEN** the edge-case stage already printed the unavailable-skill warning and the implementation-details list is drafted without the skill
 - **THEN** `sai-explore` prints no second warning, skips the review pass, and displays the list under the existing rules
+
+#### Scenario: Revised I list contains a new abbreviation
+
+- **WHEN** a revision introduces a uniquely matching abbreviated path to an existing file
+- **THEN** Explore expands it before display and shows the original and full path immediately before the revised list
 
 ### Requirement: Every Ready to Propose block carries both Implementation Details sections
 
