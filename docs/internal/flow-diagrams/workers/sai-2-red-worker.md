@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 10.0k; with every on-demand file: 36.2k. |
+| Size | Always loaded: 10.2k; with every on-demand file: 36.4k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Plan brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
@@ -18,13 +18,13 @@ reviewer's view of the plan.
 
 ## Flow
 
-**Prompts:** Always loaded: 20.4k; with every on-demand file: 20.4k.
+**Prompts:** Always loaded: 20.6k; with every on-demand file: 20.6k.
 
 ```mermaid
 flowchart TD
     T["Creation message: one brief for the whole change, with the verified Test Command"]
     T --> AF
-    subgraph RW["design/red-worker.md (5.2k)"]
+    subgraph RW["design/red-worker.md (5.4k)"]
         AF["§ Allowed files<br/>the one source of the test bound and the stub rule<br/>§ Decisions: owns design.md"]
         AF --> W["Decide interfaces, write stubs and one test per scenario<br/>(name per red-step.md (2.5k) § Plan brief)"]
         W --> RUN["§ Report<br/>run each step's test command"]
@@ -53,13 +53,13 @@ first `plan_tests` entry, or the approved manifest verification for closure-only
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 10.0k; with every on-demand file: 36.2k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 10.2k; with every on-demand file: 36.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 4 conditional, 1 skills, 0 unresolved, 36.2k chars
-sai/commands/design/red-worker.md  (5.2k)
+graph: 1 entries, 7 nodes, 4 conditional, 1 skills, 0 unresolved, 36.4k chars
+sai/commands/design/red-worker.md  (5.4k)
   sai/commands/implement/worker-common.md  (3.1k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
@@ -71,7 +71,7 @@ sai/commands/design/red-worker.md  (5.2k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/red-worker.md (5.2k)"]
+    N0["commands/design/red-worker.md (5.4k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (3.1k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]

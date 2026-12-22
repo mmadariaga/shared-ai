@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 42.3k; with every on-demand file: 156.8k. |
+| Size | Always loaded: 42.3k; with every on-demand file: 157.1k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -118,7 +118,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 123.2k; with every on-demand file: 123.2k.
+**Prompts:** Always loaded: 123.6k; with every on-demand file: 123.6k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -132,7 +132,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (6.1k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.5k)
-        participant R as sai-2-red-worker<br/>design/red-worker.md (5.2k)
+        participant R as sai-2-red-worker<br/>design/red-worker.md (5.4k)
         participant X as sai-expert-worker<br/>expert/worker.md (9.8k)
     end
     U->>C: /sai-plan <document | name | URL>
@@ -143,7 +143,7 @@ sequenceDiagram
     C->>C: spec segment validates the document
     C->>U: expert and publication questions (only unresolved ones)
     U-->>C: answers
-    Note over C: proof: plan/validation.md (4.4k)
+    Note over C: proof: plan/validation.md (4.7k)
     C->>S: spec segment (pointers, reports)
     S-->>C: Spec artifacts and proof, then dispose Spec
     Note over C: Design: design/coordinator.md (10.5k), bindings/design-worker.md (1.7k)
@@ -204,12 +204,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.3k; with every on-demand file: 156.8k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.3k; with every on-demand file: 157.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 156.8k chars
+graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 157.1k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.9k)
@@ -218,7 +218,7 @@ commands/sai-plan.md  (0.8k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/commands/plan/cycle.md  (10.2k)
       sai/policies/obstacle-escalation.md  (6.4k)
-      ? sai/commands/plan/validation.md  (4.4k)
+      ? sai/commands/plan/validation.md  (4.7k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/commands/plan/issue-import.md  (3.7k)
       ? [skill] safe-operations
@@ -262,7 +262,7 @@ flowchart LR
         N9["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N8["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
+        N8["commands/plan/validation.md (4.7k)<br/>validation ownership and proof"]
         N10["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N11["🔗 safe-operations skill"]
         N12["policies/expert.md (9.7k)<br/>expert checkpoint"]
