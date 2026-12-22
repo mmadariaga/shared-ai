@@ -251,3 +251,19 @@ Every run of a command line SHALL return, per line, its exit code, its summary l
 
 - **WHEN** a test run's process is killed before its runner prints a summary
 - **THEN** its report states that the summary is missing, gives the exit code, and reports no counts
+
+### Requirement: Main-agent test runs return a short result and keep the full log outside the repository
+
+Every test command line that the main agent runs SHALL use the short-result option of `sai/tools/run-logged.js`, with its full output written to a log outside the repository. The short result SHALL carry the exit code, the summary line, the log path, and a bounded tail; on failure it SHALL also name the failing tests found in the full log. A missing summary SHALL be marked missing, with the exit code and the log path, and SHALL NOT be replaced by an invented figure. Command order, conditional execution, and the original exit status used for verification SHALL stay unchanged. Test runs that subagents execute SHALL stay as they are.
+
+#### Scenario: A passing run returns a short result
+- **WHEN** the main agent runs a test command line that passes
+- **THEN** the result carries the exit code, the summary line, and the log path, and not the full output
+
+#### Scenario: A failing run names its failing tests from the full log
+- **WHEN** a test command line fails and its runner prints failing test names
+- **THEN** the result names those tests, read from the full log, even when they precede the bounded tail
+
+#### Scenario: An interrupted run reports a missing summary
+- **WHEN** the process is interrupted or prints no summary
+- **THEN** the result says the summary is missing and gives the exit code and the log path, with no invented figure

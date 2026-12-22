@@ -236,6 +236,29 @@ function figuresOf(requests, wakes) {
   };
 }
 
+// The peak context of the main agent: the largest of its requests in the run, counted as input plus cache read plus cache
+// write. A single unknown request could be the largest, so a lower bound is not a run peak.
+function peakOf(requests) {
+  let peak = 0;
+  for (const { input, cacheRead, cacheWrite } of requests) {
+    if (![input, cacheRead, cacheWrite].every(Number.isFinite)) return { value: null, partial: true };
+    peak = Math.max(peak, input + cacheRead + cacheWrite);
+  }
+  return { value: peak || null, partial: false };
+}
+
+// The peak of a change: the largest execution peak. A section that records no peak (written before the figure existed,
+// or unavailable) makes the change peak partial; with no known peak it is unavailable.
+function peakOfSection(section) {
+  try { return JSON.parse(section.match(/<!-- telemetry-peak (\{.*\}) -->/)[1]); } catch { return null; }
+}
+
+function changePeak(sections) {
+  const peaks = sections.map(peakOfSection);
+  const known = peaks.filter(peak => peak && peak.value !== null);
+  return { value: known.length ? Math.max(...known.map(peak => peak.value)) : null, partial: peaks.some(peak => !peak || peak.partial || peak.value === null) };
+}
+
 // The requests of the wake turns of one agent. An agent with no wake request has zero of each figure its
 // requests record, and no figure for one they never record (Claude Code records no cost or reasoning).
 function wakeFiguresOf(requests) {
@@ -479,7 +502,33 @@ function findExecution(source, options) {
     const all = source.invocations(root.id);
     return all.map((inv, index) => ({ root, inv, end: all[index + 1]?.time ?? OPEN_END })).filter(candidate => candidate.inv.name === COMMANDS[command].envelope);
   }).sort((a, b) => b.inv.time - a.inv.time);
-  return candidates.find(candidate => changeOf(source, candidate) === change) ?? null;
+  const index = candidates.findIndex(candidate => changeOf(source, candidate) === change);
+  if (index < 0) return null;
+  return { ...candidates[index], earlier: candidates.slice(index + 1) };
+}
+
+// A recoverable Plan or Build reuses its Git record directory. Never join invocations
+// by change name alone: a fresh run of the same command can target the same change.
+function gitRun(requests) {
+  for (const request of requests) for (const item of request.items) {
+    const command = item.state?.input?.command;
+    if (!/^(bash|shell)$/i.test(item.name) || typeof command !== 'string') continue;
+    const match = command.match(/\bplan-git\.js["']?\s+[^\n]*?--(?:run|build)-dir\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/);
+    const dir = match && (match[1] || match[2] || match[3]);
+    if (dir && path.isAbsolute(dir) && !dir.includes('$')) return path.normalize(dir);
+  }
+  return null;
+}
+
+function runPeak(source, execution, requests) {
+  const dir = gitRun(requests);
+  if (!dir) return peakOf(requests);
+  const all = [...requests];
+  for (const prior of execution.earlier ?? []) {
+    const earlier = source.requests(prior.root.id, prior.inv.time, prior.end);
+    if (gitRun(earlier) === dir) all.push(...earlier);
+  }
+  return peakOf(all);
 }
 
 // Where each segment starts: the creation time of its first worker, in creation order.
@@ -613,7 +662,7 @@ function measure(source, options, execution) {
     .map(key => ({ key, ran: marks.some(mark => mark.segment === key), rows: rows.get(key), findings: findingsOf(source, { ...options, segment: key, reviewers }) }));
   const all = [coordinator, ...segments.flatMap(segment => segment.rows)];
   const completed = [...requestsOf.values()].flat().map(request => request.completed).filter(value => value !== null);
-  return { start: inv.time, wallMs: completed.length ? Math.max(...completed) - inv.time : null, coordinator, segments, totals: combine(all.map(row => row.figures)), wakeTotals: combine(all.map(row => row.wake), WAKE_METRICS) };
+  return { start: inv.time, wallMs: completed.length ? Math.max(...completed) - inv.time : null, coordinator, segments, totals: combine(all.map(row => row.figures)), wakeTotals: combine(all.map(row => row.wake), WAKE_METRICS), peak: runPeak(source, execution, requests) };
 }
 
 // ---------------------------------------------------------------------------
@@ -739,11 +788,14 @@ const DERIVED_COLUMNS = { cacheWrite: ['Cache hit', cacheHit], cacheMisses: ['Ov
 const COLUMNS = METRICS.flatMap(([key, name]) => [[name, figures => show(figures[key], key)], ...(DERIVED_COLUMNS[key] ? [DERIVED_COLUMNS[key]] : [])]);
 const metricCells = figures => COLUMNS.map(([, cellOf]) => cellOf(figures));
 const TABLE_HEAD = ['Agent', 'Model', 'Variant', ...COLUMNS.map(([name]) => name), 'Tools'];
-const tableLines = rows => [
-  `| ${TABLE_HEAD.join(' | ')} |`,
-  `|${TABLE_HEAD.map(() => '---').join('|')}|`,
-  ...rows.map(row => `| ${[row.name, row.model, row.variant, ...metricCells(row.figures), row.tools].map(cell).join(' | ')} |`),
-];
+function tableLines(rows, peak) {
+  const head = peak ? [...TABLE_HEAD, 'Peak context'] : TABLE_HEAD;
+  return [
+    `| ${head.join(' | ')} |`,
+    `|${head.map(() => '---').join('|')}|`,
+    ...rows.map(row => `| ${[row.name, row.model, row.variant, ...metricCells(row.figures), row.tools, ...(peak ? [show(peak, 'peak')] : [])].map(cell).join(' | ')} |`),
+  ];
+}
 
 // The wake-cost table: for each agent, its wakes and the requests of its wake turns, then the total of the table.
 const WAKE_HEAD = ['Agent', 'Wakes', ...WAKE_METRICS.map(([, name]) => name)];
@@ -773,6 +825,7 @@ function sectionText(number, options, execution, measured, source) {
     '',
     `<!-- telemetry-execution ${execution.inv.id} -->`,
     `<!-- telemetry-totals ${JSON.stringify(measured.totals)} -->`,
+    `<!-- telemetry-peak ${JSON.stringify(measured.peak)} -->`,
     `- Started: ${new Date(measured.start).toISOString()} · Session: ${execution.root.id} · Harness: ${source.name}`,
     `- Wall time: ${measured.wallMs === null ? UNAVAILABLE : duration(measured.wallMs)}`,
     '- Note: the coordinator row leaves out its own closing turn, the model request that was still running when this section was written.',
@@ -783,7 +836,7 @@ function sectionText(number, options, execution, measured, source) {
     '',
     '### Coordinator',
     '',
-    ...tableLines([measured.coordinator]),
+    ...tableLines([measured.coordinator], measured.peak),
   ];
   for (const segment of measured.segments) {
     out.push('', `### ${SEGMENT_LABELS[segment.key]}`, '');
@@ -869,6 +922,7 @@ function headerText(change, count, totals, sections, exploration) {
     '## Change total',
     '',
     `Executions: ${count}`,
+    `Peak main-agent context: ${show(changePeak(sections), 'peak')} tokens (the largest execution peak)`,
     '',
     metricsList(totals),
     '',
@@ -1121,4 +1175,4 @@ if (require.main === module) {
   process.exitCode = status;
 }
 
-module.exports = { collect, exploreOrigin, resolveExploreSession, telemetryEnabled, main, USAGE };
+module.exports = { collect, exploreOrigin, resolveExploreSession, telemetryEnabled, peakOf, changePeak, main, USAGE };
