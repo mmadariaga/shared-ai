@@ -620,3 +620,19 @@ The collector SHALL end every `telemetry.md` it writes with a digest line over t
 #### Scenario: a note added to a collected file is never overwritten or committed
 - **WHEN** a user edits `telemetry.md` after a collection
 - **THEN** the next collection skips with the edit as its reason, and no caller commits the edited bytes
+
+### Requirement: The telemetry records the peak context of the main agent
+
+The change telemetry SHALL record, for each execution and for the change total, the peak context of the main agent: the largest single main-agent request of the run, counted as input plus cache read plus cache write, with the three components summed once per request. The peak SHALL be taken across all segments of the run, including before a resumption, and SHALL exclude worker requests and other runs. A run whose data cannot establish the peak, or that lacks any of the three components, SHALL mark the peak unavailable and SHALL NOT show it as zero.
+
+#### Scenario: The peak is the largest main-agent request
+- **WHEN** a run has main-agent requests of different sizes across two segments
+- **THEN** the telemetry shows the largest of their sums, not the first or the average
+
+#### Scenario: A missing component makes the peak unavailable
+- **WHEN** the session data for a main-agent request lacks cache write
+- **THEN** the peak is shown as unavailable, not as zero
+
+#### Scenario: A worker request is not part of the main-agent peak
+- **WHEN** a worker request is larger than every main-agent request
+- **THEN** the peak excludes it

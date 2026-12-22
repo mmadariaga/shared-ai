@@ -13,7 +13,7 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const reports = require('../sai/tools/subagent-reports');
-const { runLogged, parseArguments: parseRunLogged } = require('../sai/tools/run-logged');
+const { runLogged, parseArguments: parseRunLogged, shortResult, SHORT } = require('../sai/tools/run-logged');
 const disposeTool = require('../sai/tools/dispose');
 const wait = require('../skills/universal/sai-cache-warmer/wait');
 
@@ -356,6 +356,97 @@ test('run-logged on Windows passes several arguments through cmd.exe quoted and 
 test('run-logged refuses a reserved log name and a missing command', () => {
   assert.throws(() => parseRunLogged(['--dir', '/x', '--log', 'heartbeat', '--', 'true']), /plain file name/);
   assert.throws(() => parseRunLogged(['--dir', '/x', '--log', 'a.log']), /after --/);
+});
+
+test('run-logged --short parses once and keeps the full log path', () => {
+  assert.equal(parseRunLogged(['--dir', '/x', '--log', 'a.log', '--short', '--', 'true']).short, true);
+  assert.equal(parseRunLogged(['--dir', '/x', '--log', 'a.log', '--', 'true']).short, false);
+  assert.throws(() => parseRunLogged(['--dir', '/x', '--log', 'a.log', '--short', '--short', '--', 'true']), /given once/);
+});
+
+test('run-logged --short reports the summary of the whole log, the failing names, and a bounded tail', () => {
+  const log = ['start', 'not ok 1 - alpha breaks', '# tests 4', '# pass 3', '# fail 1', 'cleanup'].join('\n') + '\n';
+  const result = shortResult({ exit_code: 1, log: '/r/a.log' }, log);
+  assert.deepEqual(result, { exit_code: 1, log: '/r/a.log', summary: '# tests 4 | # pass 3 | # fail 1', failures: ['not ok 1 - alpha breaks'], tail: 'start\nnot ok 1 - alpha breaks\n# tests 4\n# pass 3\n# fail 1\ncleanup' });
+});
+
+test('run-logged --short: a missing summary is null, a passing run has no failures, a failing run with no names is null', () => {
+  assert.equal(shortResult({ exit_code: 0, log: 'l' }, 'built\n').summary, null);
+  assert.deepEqual(shortResult({ exit_code: 0, log: 'l' }, 'built\n').failures, []);
+  assert.equal(shortResult({ exit_code: 137, log: 'l' }, 'killed\n').failures, null);
+  assert.equal(shortResult({ exit_code: 137, log: 'l' }, 'killed\n').summary, null);
+});
+
+test('run-logged --short bounds the tail by its line count and its total width, and cuts one oversized line only in the excerpt', () => {
+  const many = Array.from({ length: SHORT.tailLines + 20 }, (_, index) => `line ${index}`).join('\n');
+  const tail = shortResult({ exit_code: 0, log: 'l' }, many).tail.split('\n');
+  assert.equal(tail.length, SHORT.tailLines);
+  assert.equal(tail.at(-1), `line ${SHORT.tailLines + 19}`);
+  const wide = Array.from({ length: SHORT.tailLines }, () => 'w'.repeat(SHORT.lineChars - 1)).join('\n');
+  const wideTail = shortResult({ exit_code: 0, log: 'l' }, wide).tail;
+  assert.ok(wideTail.length <= SHORT.tailChars, 'the tail never exceeds its width');
+  assert.ok(wideTail.startsWith('[cut]\n'));
+  const oversized = shortResult({ exit_code: 0, log: 'l' }, `${'x'.repeat(SHORT.lineChars * 4)}\nend\n`).tail;
+  assert.equal(oversized, `${'x'.repeat(SHORT.lineChars)} [cut]\nend`);
+});
+
+test('main-agent diagnostic searches limit lines and single oversized matches independently', { skip: process.platform === 'win32' }, () => {
+  const policy = fs.readFileSync(path.join(ROOT, 'sai/policies/test-execution.md'), 'utf8');
+  const command = policy.match(/`(grep -nFm [^`]+)`/)[1];
+  const log = path.join(transferDir(), 'diagnostic.log');
+  const search = text => {
+    fs.writeFileSync(log, text);
+    const result = spawnSync('sh', ['-c', command], { encoding: 'utf8', env: { ...process.env, log, name: 'case' } });
+    assert.equal(result.status, 0);
+    assert.equal(fs.readFileSync(log, 'utf8'), text);
+    return result.stdout.trimEnd().split('\n');
+  };
+  assert.equal(search('case\n'.repeat(50)).length, 20);
+  assert.deepEqual(search(`case${'x'.repeat(10000)}`).map(line => line.length), [150]);
+});
+
+test('run-logged --short caps the failing names and says that more followed', () => {
+  const names = Array.from({ length: SHORT.failures + 5 }, (_, index) => `not ok ${index} - case`);
+  const result = shortResult({ exit_code: 1, log: 'l' }, `${names.join('\n')}\n`);
+  assert.equal(result.failures.length, SHORT.failures);
+  assert.equal(result.failures_truncated, true);
+  const long = shortResult({ exit_code: 1, log: 'l' }, `not ok 1 - ${'n'.repeat(SHORT.nameChars * 2)}\n`).failures[0];
+  assert.equal(long, `${`not ok 1 - ${'n'.repeat(SHORT.nameChars * 2)}`.slice(0, SHORT.nameChars)} [cut]`);
+});
+
+test('run-logged --short prints the bounded result and the command exit code, and keeps the full log', () => {
+  const dir = transferDir();
+  const script = path.join(ROOT, 'sai', 'tools', 'run-logged.js');
+  const run = spawnSync(process.execPath, [script, '--dir', dir, '--log', 'tests-1.log', '--short', '--', process.execPath, '-e', "console.log('# fail 1'); console.log('not ok 1 - beta'); process.exitCode = 4"], { encoding: 'utf8' });
+  assert.equal(run.status, 4);
+  const printed = JSON.parse(run.stdout);
+  assert.equal(printed.exit_code, 4);
+  assert.equal(printed.summary, '# fail 1');
+  assert.deepEqual(printed.failures, ['not ok 1 - beta']);
+  assert.match(fs.readFileSync(path.join(dir, 'tests-1.log'), 'utf8'), /not ok 1 - beta/);
+});
+
+test('run-logged --short discards a summary printed before a signal without inventing a numeric exit', { skip: process.platform === 'win32' }, () => {
+  const dir = transferDir();
+  const run = spawnSync(process.execPath, ['sai/tools/run-logged.js', '--dir', dir, '--log', 'signal.log', '--short', '--', 'echo "2 passed"; kill -TERM $$'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(run.status, 143);
+  const result = JSON.parse(run.stdout);
+  assert.deepEqual([result.exit_code, result.signal, result.summary], [null, 'SIGTERM', null]);
+  assert.equal(fs.readFileSync(result.log, 'utf8'), '2 passed\n');
+});
+
+test('run-logged --short finds colored failures and counts before cleanup across log chunks', () => {
+  const dir = transferDir();
+  const command = `console.log('\\x1b[31mFAILED test_alpha\\x1b[0m\\n1 failed\\n' + 'cleanup\\n'.repeat(20000)); process.exitCode = 1`;
+  const run = spawnSync(process.execPath, ['sai/tools/run-logged.js', '--dir', dir, '--log', 'chunks.log', '--short', '--', process.execPath, '-e', command], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(run.status, 1);
+  const result = JSON.parse(run.stdout);
+  assert.deepEqual(result.failures, ['FAILED test_alpha']);
+  assert.equal(result.summary, '1 failed');
+  assert.doesNotMatch(result.tail, /failed/);
+  assert.deepEqual(shortResult({ exit_code: 0 }, '✖ example\nℹ pass 1\nℹ fail 0').failures, []);
+  assert.equal(shortResult({ exit_code: 0 }, 'ℹ pass 1\nℹ fail 0').summary, 'ℹ pass 1 | ℹ fail 0');
+  assert.equal(shortResult({ exit_code: 0 }, '2 passed\ncleanup: 0 errors').summary, '2 passed');
 });
 
 test('dispose renames each directory, closes chains by session with no running shell, and stops routed turns by session', () => {
