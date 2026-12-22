@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 80.6k; with every on-demand file: 249.1k. |
+| Size | Always loaded: 81.2k; with every on-demand file: 249.8k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 80.6k; with every on-demand file: 249.1k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 81.2k; with every on-demand file: 249.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 249.2k chars
+graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 249.8k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.2k)
@@ -171,7 +171,7 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/finding-state.md  (3.4k)
     sai/policies/stage-machine-steps.md  (3.6k)
       sai/policies/stage-machine.md  (5.9k)
-    sai/policies/subagent-coordinator.md  (8.5k)
+    sai/policies/subagent-coordinator.md  (9.1k)
     sai/policies/chat-language.md  (3.1k)
     sai/commands/review/coordinator.md  (4.1k)
       sai/policies/obstacle-escalation.md  (6.4k)
@@ -181,7 +181,7 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/commands/audit/coordinator.md  (4.6k)
-    ? sai/commands/implement/coordinator.md  (47.2k)
+    ? sai/commands/implement/coordinator.md  (47.3k)
       ? [skill] budget-executor
       ? [skill] budget-explorer
       ? sai/policies/test-execution.md  (15.6k)
@@ -219,7 +219,7 @@ flowchart LR
         N9["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
         N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N12["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N12["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
         N13["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N14["🔗 commands/review/coordinator.md (4.1k)<br/>review segment"]
         N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -231,7 +231,7 @@ flowchart LR
         N19["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N20["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N21["🔗 commands/audit/coordinator.md (4.6k)<br/>audit cycle"]
-        N22["🔗 commands/implement/coordinator.md (47.2k)<br/>implement segment"]
+        N22["🔗 commands/implement/coordinator.md (47.3k)<br/>implement segment"]
         N23["🔗 budget-executor skill"]
         N24["🔗 budget-explorer skill"]
         N25["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
