@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 42.7k; with every on-demand file: 160.1k. |
+| Size | Always loaded: 42.7k; with every on-demand file: 160.3k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -207,12 +207,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.7k; with every on-demand file: 160.1k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.7k; with every on-demand file: 160.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 160.1k chars
+graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 160.3k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.9k)
@@ -237,7 +237,7 @@ commands/sai-plan.md  (0.8k)
         ? [skill] token-efficient-languages
       ? [skill] budget
       ? sai/policies/issue-format.md  (11.5k)
-        ? sai/policies/tool-results.md  (3.0k)
+        ? sai/policies/tool-results.md  (3.2k)
         ? sai/policies/change-document-format.md  (7.9k)
           ? sai/policies/block-hygiene-judgment.md  (3.4k)
             ? sai/policies/stage-machine-documents.md  (4.3k)
@@ -280,7 +280,7 @@ flowchart LR
         N21["🔗 token-efficient-languages skill"]
         N22["🔗 budget skill"]
         N23["policies/issue-format.md (11.5k)<br/>backlog issue format"]
-        N24["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N24["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N25["policies/change-document-format.md (7.9k)<br/>change document format"]
         N26["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N27["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]

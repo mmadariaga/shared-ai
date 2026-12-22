@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 33.9k; with every on-demand file: 216.5k. |
+| Size | Always loaded: 33.9k; with every on-demand file: 216.7k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 31.1k; with every on-demand file: 52.7k.
+**Prompts:** Always loaded: 31.1k; with every on-demand file: 52.8k.
 
 ```mermaid
 flowchart TD
@@ -35,7 +35,7 @@ flowchart TD
     PRE["<b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.8k) ·<br/>policies/chat-language.md (3.1k)"] --> S
     subgraph ST["build/coordinator.md (15.2k) › § Start"]
         S>"invocation.js build --cwd <project-root><br/>parse flags · refuse unknown options · resolve one change · startable check"]
-        S --> TR["policies/tool-results.md (3.0k)<br/>before reading the result"]
+        S --> TR["policies/tool-results.md (3.2k)<br/>before reading the result"]
         TR --> BAD{"ok?"}
         BAD -->|"ok: false"| END1["message (end, before state, questions, writes, or workers)"]
         BAD -->|"ok: true"| NAME["change_name · publish · expert · parent_branch"]
@@ -208,12 +208,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 216.5k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 216.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 216.6k chars
+graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 216.8k chars
 commands/sai-build.md  (0.7k)
   [skill] fetch
   sai/commands/build/coordinator.md  (15.2k)
@@ -221,7 +221,7 @@ commands/sai-build.md  (0.7k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/chat-language.md  (3.1k)
-    ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/tool-results.md  (3.2k)
     ? sai/policies/implement-ownership.md  (1.1k)
       ? [skill] safe-operations
     ? sai/policies/publication-answer.md  (2.9k)
@@ -268,7 +268,7 @@ flowchart LR
         N6["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N7["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N7["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N8["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N9["🔗 safe-operations skill"]
         N10["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]

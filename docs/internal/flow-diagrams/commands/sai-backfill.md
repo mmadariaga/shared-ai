@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 59.7k; with every on-demand file: 79.1k. |
+| Size | Always loaded: 59.7k; with every on-demand file: 79.3k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` router → `instructions.md` on this route) |
@@ -129,12 +129,12 @@ references, and the symptom.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 59.7k; with every on-demand file: 79.1k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 59.7k; with every on-demand file: 79.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 79.2k chars
+graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 79.3k chars
 commands/sai-backfill.md  (0.5k)
   [skill] fetch
   sai/commands/backfill/coordinator.md  (6.5k)
@@ -153,7 +153,7 @@ commands/sai-backfill.md  (0.5k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/backfill-draft-validation.md  (3.7k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
-    ? sai/policies/tool-results.md  (3.0k)
+    ? sai/policies/tool-results.md  (3.2k)
 ```
 
 ```mermaid
@@ -179,7 +179,7 @@ flowchart LR
         N13["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N14["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N17["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N18["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2
