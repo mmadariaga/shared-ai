@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared coordinator procedure (not a command, not a subagent) |
-| Size | Always loaded: 16.6k; with every on-demand file: 21.3k. |
+| Size | Always loaded: 16.6k; with every on-demand file: 21.0k. |
 | Card | `sai/commands/plan/cycle.md` |
 | Used by | [spec segment](plan-spec-segment.md), [design segment](plan-design-segment.md), and through them the [`/sai-plan` coordinator](sai-plan.md) |
 | State machine | `plan-run@1` (identifiers and paths only), plus the segment's step machine (`spec-steps@1`, `design-steps@1`, `red-steps@1`) |
@@ -106,15 +106,15 @@ Its `segment-start` clears stale completion and the expert checkpoint in
 
 ## Load tree
 
-Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 16.6k; with every on-demand file: 21.3k.
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 16.6k; with every on-demand file: 21.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 3 nodes, 1 conditional, 0 skills, 0 unresolved, 21.3k chars
+graph: 1 entries, 3 nodes, 1 conditional, 0 skills, 0 unresolved, 21.0k chars
 sai/commands/plan/cycle.md  (10.2k)
   sai/policies/obstacle-escalation.md  (6.4k)
-  ? sai/commands/plan/validation.md  (4.7k)
+  ? sai/commands/plan/validation.md  (4.4k)
 ```
 
 ```mermaid
@@ -124,7 +124,7 @@ flowchart LR
         N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N2["commands/plan/validation.md (4.7k)<br/>validation ownership and proof"]
+        N2["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
     end
     N0 --> N1
     N0 -.->|"prepare or accept Plan proof"| N2
