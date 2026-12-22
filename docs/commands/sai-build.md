@@ -16,6 +16,8 @@ Runs a change's build in one invocation. At Start it parses the arguments, resol
 
 The command runs the implementation segment, the expert stage, the review stage, and the final verification in the same session, with no approval between them. The implementation segment turns the plan tests that the design segment left red green, step by step: GREEN only, with the fix RED used only for findings that need a new test.
 
+At the start of each plan cycle, the build announces `starting step 1 of 8`, for example, in the chat language. The numbers come from `tasks.md`: the current step and the highest step number. A resumed build keeps the plan's numbers. If one step spans several cycles, each repeats its number. A cycle covering several steps announces a range such as `steps 2-3 of 8`. A fix cycle for a review or audit finding announces no counter.
+
 At Start the command refuses, before anything is written and before any question, when:
 
 - the change has no `proposal.md`, no `tasks.md`, or no specs (a change marked `skip_specs: true` needs none);
