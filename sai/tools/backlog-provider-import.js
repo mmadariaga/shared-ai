@@ -15,7 +15,8 @@ function bind(platform, load) {
         const item = result.item;
         let value;
         // A marker that cannot be read leaves this source incomplete, never complete.
-        try { value = identity.decode(item.description, item.url); } catch (error) { failedSource = { url, result }; throw error; }
+        // A titled description (Azure DevOps Bug with Repro Steps) keeps its own Description text in `description_field`.
+        try { value = identity.decode(item.description_field ? item.description_field.text : item.description, item.url); } catch (error) { failedSource = { url, result }; throw error; }
         if (value && (value.platform !== platform || (value.role === 'parent' ? value.parent : identity.slicesOf(value, item.url).find(slice => slice.change_name === value.change_name)?.issue) !== item.url)) throw new Error('Correspondence does not identify its containing issue');
         const upper = identity.upper(value);
         const parent = upper ? upper.parent : null;

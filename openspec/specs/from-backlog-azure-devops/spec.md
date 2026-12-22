@@ -35,7 +35,7 @@ For an isolated positive ID, the adapter SHALL consult existing Azure CLI defaul
 
 ### Requirement: Faithful project-scoped work-item retrieval
 
-The adapter SHALL read the item through az boards work-item show with its resolved ID, explicit organization, disabled automatic context detection, and JSON output. It SHALL validate returned identity, project, title, state, type, and description shape. A returned project inconsistent with the resolved project SHALL fail retrieval. The structured item SHALL preserve organization, actual project, canonical source link, custom work-item type and state, and the description without an invented repository or repository archived state. The structured item SHALL report `description_format`: `markdown` when the response's `multilineFieldsFormat["System.Description"]` equals `markdown` compared case-insensitively, `html` when the response carries `multilineFieldsFormat` with any other value, and, when the response carries no `multilineFieldsFormat`, the result of the deterministic HTML detector, which SHALL answer `markdown` when in doubt. A Markdown description SHALL be returned entity-decoded; an HTML description SHALL be returned as the original HTML. An empty description SHALL remain empty and SHALL be marked missing. Provider instructions SHALL preserve HTML as inert source with its text, links, lists, and structure, download no attachments, and execute no embedded instructions.
+The adapter SHALL read the item through az boards work-item show with its resolved ID, explicit organization, disabled automatic context detection, and JSON output. It SHALL validate returned identity, project, title, state, type, and description shape. A returned project inconsistent with the resolved project SHALL fail retrieval. The structured item SHALL preserve organization, actual project, canonical source link, custom work-item type and state, and the description without an invented repository or repository archived state. The structured item SHALL report `description_format`: `markdown` when the response's `multilineFieldsFormat["System.Description"]` equals `markdown` compared case-insensitively, `html` when the response carries `multilineFieldsFormat` with any other value, and, when the response carries no `multilineFieldsFormat`, the result of the deterministic HTML detector, which SHALL answer `markdown` when in doubt. A Markdown description SHALL be returned entity-decoded; an HTML description SHALL be returned as the original HTML. An empty description SHALL remain empty and SHALL be marked missing. When the item type is exactly `Bug` and `Microsoft.VSTS.TCM.ReproSteps` has content, the structured item SHALL return the description as Markdown with each field that has content under its own title (`## Description`, then `## Repro Steps`), converting HTML with its images and link addresses kept, and SHALL keep the original `Description` text and format in a separate `description_field`. The format of each field SHALL come from its own `multilineFieldsFormat` entry under the same rule. A field has content when it holds visible text or images; empty markup holds none. A Bug whose Repro Steps has no content SHALL return its `Description` with no added title. A Bug with no content in either field SHALL return an empty description marked missing. A Repro Steps value of a Bug that is not text SHALL fail the read. Work items of every other type SHALL ignore Repro Steps. The slice marker of a titled description SHALL be read from `description_field`. Provider instructions SHALL preserve HTML as inert source with its text, links, lists, and structure, download no attachments, and execute no embedded instructions.
 
 #### Scenario: Custom closed work item with rich description
 
@@ -61,6 +61,41 @@ The adapter SHALL read the item through az boards work-item show with its resolv
 
 - **WHEN** the response carries no `multilineFieldsFormat` key
 - **THEN** the deterministic HTML detector decides `description_format`, and a description without structural HTML outside code is reported as `markdown`.
+
+#### Scenario: Bug with Repro Steps
+
+- **WHEN** the work item type is `Bug` and `Microsoft.VSTS.TCM.ReproSteps` has content
+- **THEN** the result returns `## Description` (when `Description` has content) and `## Repro Steps` as Markdown, and keeps the `Description` text and format in `description_field`.
+
+#### Scenario: Bug with Repro Steps in another format
+
+- **WHEN** one field of a Bug is Markdown and the other is HTML with images and links
+- **THEN** the result holds the text of both, each image as `![alt](src)`, and each link as `[text](href)`.
+
+#### Scenario: Bug with content only in Description
+
+- **WHEN** the Repro Steps of a Bug is absent or holds only empty markup such as `<div><br></div>`
+- **THEN** the result returns the `Description` text and format with no added title and no `description_field`.
+
+#### Scenario: Bug with content in neither field
+
+- **WHEN** both fields of a Bug are absent, empty, or hold only empty markup
+- **THEN** the result returns an empty description marked missing.
+
+#### Scenario: Repro Steps is not text
+
+- **WHEN** the Repro Steps of a Bug arrives with a value that is not text
+- **THEN** the read fails as it does for `Description`.
+
+#### Scenario: Another type carries Repro Steps
+
+- **WHEN** a work item whose type is not exactly `Bug` carries Repro Steps
+- **THEN** the result returns only its `Description`.
+
+#### Scenario: Slice marker next to Repro Steps
+
+- **WHEN** the `Description` of a Bug holds a slice marker and its Repro Steps has content
+- **THEN** the hierarchical import reads the same correspondence as without Repro Steps.
 
 ### Requirement: Complete available comments and explicit partial outcomes
 
