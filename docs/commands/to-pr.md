@@ -40,10 +40,7 @@ and target branch. Ambiguities require your choice; a provider's default branch
 is only a suggestion, particularly for stacked branches.
 
 The title and description come from the committed log and diff against the
-target. The skill reads the committed diff before it drafts: it requests the whole
-diff when that is small enough, and otherwise only the diff of the files it needs,
-so the collection stays small. The diff of one very large file can still arrive
-clipped. Pending staged, unstaged, and untracked files stay out of the request.
+target. Pending staged, unstaged, and untracked files stay out of the request.
 Relevant OpenSpec documents are optional context, never a substitute for Git
 evidence. An existing open request for the same source and target is updated
 instead of duplicated; multiple matches require clarification. Updates change
