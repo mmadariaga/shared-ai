@@ -6,7 +6,6 @@ const path = require('path');
 const crypto = require('crypto');
 const childProcess = require('child_process');
 const { loadInstallManifest } = require('./install-manifest.js');
-const { isClaudeSessionCoordinator, SESSION_INHERITED_LABEL } = require('./claude-coordinators.js');
 const { resolveGlobalRoot } = require('../skills/universal/fetch/harness-root');
 const { createSettingsEditor, LANGUAGE_IDS, BACKLOG_PR_IDS, EXPERT_IDS, TELEMETRY_ID } = require('./project-settings-screen.js');
 const { runWarmingSetup, HARNESS_OPTIONS } = require('./warming-setup.js');
@@ -210,7 +209,7 @@ function sortedByName(entries) {
   });
 }
 
-function buildBaseChecklistTargets(scope, families) {
+function buildChecklistTargets(scope, families) {
   if (scope === 'All') {
     const agents = sortedByName(families.agent || []).map(entry => toTarget('agent', entry));
     const workerByName = new Map();
@@ -279,23 +278,6 @@ function buildBaseChecklistTargets(scope, families) {
   const selectedFamilies = ({ Workers: ['worker'], Agents: ['agent'], Commands: ['command'], Orchestrators: ['command'], Utilities: ['utility'] }[scope] || []);
   return selectedFamilies.flatMap(family => (families[family] || []).slice().sort()
     .map(entry => typeof entry === 'string' ? target(family, entry) : entry));
-}
-
-// A Claude Code coordinator row is fixed: it shows as inherited and the navigator never selects it.
-function isClaudeCoordinatorTarget(entry) {
-  return Boolean(entry) && entry.family === 'command' && isClaudeSessionCoordinator(entry.name);
-}
-
-function buildChecklistTargets(scope, families, { harness = 'claude' } = {}) {
-  const entries = buildBaseChecklistTargets(scope, families);
-  if (harness !== 'claude') return entries;
-  return entries.map(entry => (isClaudeCoordinatorTarget(entry) ? { ...entry, fixed: true } : entry));
-}
-
-const isSelectableTarget = entry => !entry.separator && !entry.fixed;
-
-function fixedTargetValues(entries) {
-  return entries.filter(entry => entry.fixed).map(entry => entry.value);
 }
 
 function parseTarget(value) {
@@ -727,8 +709,6 @@ function guidedWarmingPairs({ projectPath, packageRoot, loadManifest = loadInsta
     for (const [role, roleFamilies] of Object.entries(sources)) {
       for (const family of roleFamilies) {
         for (const name of families[family]) {
-          // Claude Code coordinators run on the session model and declare no model, so only utilities seed the warming pair.
-          if (harness === 'claude' && family === 'command') continue;
           const pair = warmingPairFromSetting(effectiveSetting(target(family, name), projectPath, agentRoot, commandRoot, harness));
           if (pair) byRole[role].set(`${pair.provider}/${pair.model}`, pair);
         }
@@ -1397,16 +1377,12 @@ function createClaudeAdapter({
     enumerateWorkers: () => enumerateWorkers(packageRoot, loadManifestOverride, 'claude'),
     enumerateCommands: () => enumerateCommands(packageRoot, loadManifestOverride, 'claude'),
     enumerateTargets: () => enumerateProjectionTargets(packageRoot, loadManifestOverride, 'claude'),
-    effectiveSetting: (targetEntry) => (isClaudeCoordinatorTarget(targetEntry)
-      ? SESSION_INHERITED_LABEL
-      : effectiveSetting(targetEntry, projectPath, globalAgentRoot, globalCommandRoot, 'claude', opencodeAgentRoot)),
+    effectiveSetting: (targetEntry) => effectiveSetting(targetEntry, projectPath, globalAgentRoot, globalCommandRoot, 'claude', opencodeAgentRoot),
     // Whether the agent file of an eligible row routes through opencode today; the preset save records it.
     isPassthrough: (targetEntry) => isPassthroughRow(targetEntry, projectPath, globalAgentRoot),
     // One opencode probe for every named agent: `{ [agent]: cause | null }` (see `opencode-dispatch.js` `checkAgents`).
     checkPassthrough: (agentNames) => checkOpencodeAgents(agentNames, { cwd: projectPath }),
-    factorySetting: (targetEntry) => (isClaudeCoordinatorTarget(targetEntry)
-      ? SESSION_INHERITED_LABEL
-      : factorySetting(targetEntry, projectPath, globalAgentRoot, globalCommandRoot, 'claude')),
+    factorySetting: (targetEntry) => factorySetting(targetEntry, projectPath, globalAgentRoot, globalCommandRoot, 'claude'),
     localOverrideExists: (targetEntry) => localOverrideExists(targetEntry, projectPath, 'claude'),
     resetLocalOverride: (target) => {
       const family = typeof target === 'string' ? 'worker' : (target.family || 'worker');
@@ -1829,8 +1805,8 @@ async function runPostSetupMenuInternal({
             command: typeof adapter.enumerateCommands === 'function' ? adapter.enumerateCommands() : [],
             utility: [],
           };
-        const presetAllEntries = buildChecklistTargets('All', presetFamilies, { harness: harnessKey });
-        const presetSelectable = presetAllEntries.filter(isSelectableTarget);
+        const presetAllEntries = buildChecklistTargets('All', presetFamilies);
+        const presetSelectable = presetAllEntries.filter(entry => !entry.separator);
         if (presetSelectable.length === 0) {
           console.log('No customization targets are available for the selected scope.');
           screen = 'harness';
@@ -1854,7 +1830,7 @@ async function runPostSetupMenuInternal({
           screen = 'harness';
           continue;
         }
-        const presetNameWidth = Math.max(...presetAllEntries.map(entry => entry.name.length));
+        const presetNameWidth = Math.max(...presetSelectable.map(entry => entry.name.length));
         if (/^\[sai-default\]-/i.test(path.basename(resolved.path))) {
           console.error('The prefix "[sai-default]-" is reserved for SAI defaults, which are replaced on every installation. Enter another name for your personal preset.');
           continue;
@@ -2013,9 +1989,8 @@ async function runPostSetupMenuInternal({
             command: typeof adapter.enumerateCommands === 'function' ? adapter.enumerateCommands() : [],
             utility: [],
           };
-        const loadAllEntries = buildChecklistTargets('All', loadFamilies, { harness: harnessKey });
-        // Fixed Claude Code coordinator keys are not known values: an older preset's entries for them are ignored.
-        const loadSelectable = loadAllEntries.filter(isSelectableTarget);
+        const loadAllEntries = buildChecklistTargets('All', loadFamilies);
+        const loadSelectable = loadAllEntries.filter(entry => !entry.separator);
         if (loadSelectable.length === 0) {
           console.log('No customization targets are available for the selected scope.');
           screen = 'harness';
@@ -2060,11 +2035,10 @@ async function runPostSetupMenuInternal({
             presetKnown[key] = filtered;
           }
         }
-        const loadNameWidth = Math.max(...loadAllEntries.map(entry => entry.name.length));
+        const loadNameWidth = Math.max(...loadSelectable.map(entry => entry.name.length));
         const loadHeader = allTableHeader(loadNameWidth);
         const loadLabels = loadAllEntries.map((entry) => {
           if (entry.separator) return '';
-          if (entry.fixed) return modelTableRow(entry, loadNameWidth, SESSION_INHERITED_LABEL);
           let raw = presetKnown[entry.value] || null;
           if (!raw) {
             try {
@@ -2180,12 +2154,12 @@ async function runPostSetupMenuInternal({
             command: typeof adapter.enumerateCommands === 'function' ? adapter.enumerateCommands() : [],
             utility: [],
           };
-        const allResetEntries = buildChecklistTargets('All', resetFamilies, { harness: harness === 'OpenCode' ? 'opencode' : 'claude' });
+        const allResetEntries = buildChecklistTargets('All', resetFamilies);
         let resetEntries = allResetEntries;
         if (typeof adapter.localOverrideExists === 'function') {
           const kept = [];
           for (const entry of allResetEntries) {
-            if (entry.separator || entry.fixed) {
+            if (entry.separator) {
               kept.push(entry);
               continue;
             }
@@ -2210,13 +2184,13 @@ async function runPostSetupMenuInternal({
           while (pruned.length > 0 && pruned[pruned.length - 1].separator) pruned.pop();
           resetEntries = pruned;
         }
-        const selectableReset = resetEntries.filter(isSelectableTarget);
+        const selectableReset = resetEntries.filter(entry => !entry.separator);
         if (selectableReset.length === 0) {
           console.log('No project-local model overrides exist for the selected harness.');
           screen = 'harness';
           continue;
         }
-        const resetNameWidth = Math.max(...resetEntries.map(entry => entry.name.length));
+        const resetNameWidth = Math.max(...selectableReset.map(entry => entry.name.length));
         const resetHeader = allTableHeader(resetNameWidth);
         const resetLabels = resetEntries.map((entry) => {
           if (entry.separator) return '';
@@ -2239,7 +2213,7 @@ async function runPostSetupMenuInternal({
           selectableReset.map(entry => entry.value),
           undefined,
           MODEL_CHECKLIST_LEGEND,
-          { preventEmptyConfirm: true, displayOptions: resetLabels, header: resetHeader, toggleAll: true, groupHeaders: fixedTargetValues(resetEntries) },
+          { preventEmptyConfirm: true, displayOptions: resetLabels, header: resetHeader, toggleAll: true },
         );
         if (!resetSelection || resetSelection.status === 'cancelled') return skippedOutcome('cancelled');
         if (resetSelection.status === 'non-interactive') return skippedOutcome('non-tty');
@@ -2283,15 +2257,15 @@ async function runPostSetupMenuInternal({
             command: typeof adapter.enumerateCommands === 'function' ? adapter.enumerateCommands() : [],
             utility: [],
           };
-        const targetEntries = buildChecklistTargets(scope, families, { harness: harness === 'OpenCode' ? 'opencode' : 'claude' });
+        const targetEntries = buildChecklistTargets(scope, families);
         const targets = targetEntries.map(entry => entry.value);
         if (targets.length === 0) {
           console.log('No customization targets are available for the selected scope.');
           screen = 'scope';
           continue;
         }
-        const selectableEntries = targetEntries.filter(isSelectableTarget);
-        const nameWidth = Math.max(...targetEntries.map(entry => entry.name.length));
+        const selectableEntries = targetEntries.filter(entry => !entry.separator);
+        const nameWidth = Math.max(...selectableEntries.map(entry => entry.name.length));
         const header = allTableHeader(nameWidth);
         const labels = targetEntries.map((entry) => {
           if (entry.separator) return '';
@@ -2305,8 +2279,8 @@ async function runPostSetupMenuInternal({
           targets,
           retainedTargets.get(`${harness}:${scope}`) || selectableEntries.map(entry => entry.value),
           undefined,
-          selectableEntries.length ? MODEL_CHECKLIST_LEGEND : '←/Esc back · q/Ctrl-C cancel',
-          { preventEmptyConfirm: true, displayOptions: labels, header, toggleAll: true, groupHeaders: fixedTargetValues(targetEntries) },
+          MODEL_CHECKLIST_LEGEND,
+          { preventEmptyConfirm: true, displayOptions: labels, header, toggleAll: true },
         );
         if (!selection || selection.status === 'cancelled') return skippedOutcome('cancelled');
         if (selection.status === 'non-interactive') return skippedOutcome('non-tty');

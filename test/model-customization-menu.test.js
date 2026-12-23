@@ -10,7 +10,6 @@ const childProcess = require('child_process');
 const modelCustomization = require('../bin/model-customization.js');
 const { main } = require('../bin/setup.js');
 const { BACK, INPUT_CLOSED } = require('../bin/install-flow.js');
-const { CLAUDE_SESSION_COORDINATORS } = require('../bin/claude-coordinators.js');
 
 const {
   runPostSetupMenu,
@@ -1118,16 +1117,14 @@ test('the implement and review workers follow their commands in All and stay alp
         promptChecklist: recordChecklist(checklistCalls),
       });
       assert.equal(result.reason, 'cancelled');
-      // Claude Code coordinators are fixed rows (session inherited), so only opencode selects them by default.
-      const expectedDefaults = [
+      assert.deepEqual(checklistCalls[0][1], [
         'command:sai-build',
         'worker:sai-3-red-worker',
         'worker:sai-3-green-worker',
         'worker:sai-4-review-worker',
         'command:sai-deep-review',
         'worker:sai-5-security-worker',
-      ].filter(value => harness === 'OpenCode' || !value.startsWith('command:'));
-      assert.deepEqual(checklistCalls[0][1], expectedDefaults,
+      ],
         `${harness}: All shows the RED, GREEN, and review workers after sai-build and the security worker after sai-deep-review`);
     } finally {
       restore();
@@ -1170,9 +1167,7 @@ test('the implement and review workers follow their commands in All and stay alp
           promptChoice: async () => answers.shift() ?? '<model>',
           promptChecklist: recordChecklist(checklistCalls),
         });
-        const expectedDefaults = ['command:sai-build', `worker:${present}`, 'command:sai-deep-review']
-          .filter(value => harness === 'OpenCode' || !value.startsWith('command:'));
-        assert.deepEqual(checklistCalls[0][1], expectedDefaults,
+        assert.deepEqual(checklistCalls[0][1], ['command:sai-build', `worker:${present}`, 'command:sai-deep-review'],
           `${harness}: missing ${missing} shows only available workers without empty or duplicate rows`);
       } finally {
         restore();
@@ -1202,10 +1197,10 @@ test('injected checklist seam renders context before difficulty in both harnesse
         'command:sai-build', '', 'worker:sai-worker', '', 'utility:sai-status',
       ],
         'the All scope checklist items carry a blank separator between the orchestrator-worker block and utilities');
-      assert.deepEqual(checklistCalls[0][1], harness === 'OpenCode'
-        ? ['command:sai-build', 'worker:sai-worker', 'utility:sai-status']
-        : ['worker:sai-worker', 'utility:sai-status'],
-        'selection defaults use stable values without the blank separator, not display labels; a Claude Code coordinator is fixed');
+      assert.deepEqual(checklistCalls[0][1], [
+        'command:sai-build', 'worker:sai-worker', 'utility:sai-status',
+      ],
+        'selection defaults use stable values without the blank separator, not display labels');
       assert.deepEqual(checklistCalls[0][4].header, [
         '      TYPE          TARGET      CONTEXT  DIFFICULTY  SETTING',
         `      ${'─'.repeat(12)}  ${'─'.repeat(10)}  ${'─'.repeat(7)}  ${'─'.repeat(10)}  ${'─'.repeat(7)}`,
@@ -1219,9 +1214,7 @@ test('injected checklist seam renders context before difficulty in both harnesse
         `UTILITY       sai-status  Small    ↑${' '.repeat(9)}  opencode-go/test-model (high)`,
       ],
         'display labels are left-aligned type/target/context/difficulty/setting columns with a blank separator row and no ANSI wrappers');
-      assert.deepEqual(ops.select, [harness === 'OpenCode'
-        ? 'command:sai-build, worker:sai-worker, utility:sai-status'
-        : 'worker:sai-worker, utility:sai-status'],
+      assert.deepEqual(ops.select, ['command:sai-build, worker:sai-worker, utility:sai-status'],
         'the injected seam returns stable identities independently of labels');
     } finally {
       restore();
@@ -1522,8 +1515,6 @@ test('both harnesses exclude non-SAI wrappers in Orchestrators and All without h
           assert.ok(!defaults.includes(`command:${name}`));
         }
         for (const name of SHIPPED_COMMANDS.filter(name => !UTILITY_COMMANDS.includes(name) && !SKILL_LAUNCHER_COMMANDS.includes(name))) {
-          // Claude Code coordinators are fixed rows: they are shown, never default-selected.
-          if (harness === 'claude' && CLAUDE_SESSION_COORDINATORS.includes(name)) continue;
           assert.ok(defaults.includes(`command:${name}`), `${harness}/${scope}: retains ${name}`);
         }
         const unknownRow = items.indexOf('command:sai-unmapped');
@@ -4165,8 +4156,7 @@ test('flow: command targets with no source or invalid frontmatter are reported i
   const restoreOpencode = patchFactory('createOpencodeAdapter', () =>
     makeFakeAdapter([], { select: [], create: [] }));
   try {
-    // A Claude Code coordinator is a fixed row, so the valid target is a non-coordinator command.
-    const valid = 'sai-retire-docs';
+    const valid = 'sai-backfill';
     const missing = 'sai-worktree';
     const invalid = 'sai-status';
     const commandSourceDir = path.join(fixture.packageRoot, 'commands', 'claude');
@@ -4794,9 +4784,9 @@ test('guided warming pairs are grouped per harness and list each installed (prov
     });
     assert.deepEqual(pairs, {
       claude: {
-        // The stale opus of sai-explore and sai-build is ignored: coordinators run on the session model.
         agent: [
           { provider: 'anthropic', model: 'haiku' },
+          { provider: 'anthropic', model: 'opus' },
         ],
         subagent: [
           { provider: 'anthropic', model: 'haiku' },

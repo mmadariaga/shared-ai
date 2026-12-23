@@ -33,9 +33,8 @@ explore → spec(1) → design(2) → implement(3) → review(4) → audits(5-7)
 ```
 
 - One source of truth per change: `openspec/changes/{change-name}/`.
-- A wrapper (`commands/{harness}/sai-*.md`) carries the capability profile,
-  a fetch of one card, and a model unless it inherits the Claude Code session
-  model (see **Model default**). The card
+- A wrapper (`commands/{harness}/sai-*.md`) carries the model, the capability
+  profile, and a fetch of one card. The card
   (`sai/commands/{name}/coordinator.md` or `body.md`) loads the policies and step
   files it needs. Routed workers do the technical work and report by file
   reference.
@@ -123,9 +122,6 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 - **Model default:** edit the wrapper frontmatter and the manifest
   `worker-matrix`, then the pinned Claude Code table in
   `test/claude-default-preset-alignment.test.js`; no other file pins models.
-  The nine Claude Code coordinators declare no `model` or `effort` (ADR 0366):
-  their list lives in `bin/claude-coordinators.js`, and their opencode wrappers
-  keep their models.
 - **README audience:** `README.md` is a presentation and usage guide for users.
   Keep internals (worker names, step files, rounds, retirement and path-resolution
   rules, test-selection mechanics) in the `docs/` page it links, not in the README.
@@ -142,8 +138,7 @@ project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
 ## Installation
 
 Installed files are managed by the manifest, with the tunable lines owned by the
-user: `model`, `effort`, and the hand-set `harness` line on Claude Code (the nine
-Claude Code coordinators have no `model` or `effort`); `model`,
+user: `model`, `effort`, and the hand-set `harness` line on Claude Code; `model`,
 optional `variant`, and `harness` on opencode; plus everything after
 `<!-- User customizations below this line -->`. Routed workers are materialized
 from `agents/{harness}/worker-template.md` plus the matrix. Restart the harness
