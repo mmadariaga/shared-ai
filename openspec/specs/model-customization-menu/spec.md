@@ -662,3 +662,41 @@ The shared target profile mapping SHALL hold one row for every routed worker in 
 
 - **WHEN** the checklist displays `worker:sai-expert-worker`
 - **THEN** its row shows `Medium` under `CONTEXT` and `↑↑↑` under `DIFFICULTY`.
+
+### Requirement: Fixed rows show an unchecked checkbox
+
+A fixed row is a non-selectable model row, currently one of the nine Claude Code `ORCHESTRATOR` rows. The Claude Code model checklist and the reset checklist SHALL render each fixed row as `  [ ] ` followed by its plain-text label. A fixed row SHALL never carry the cursor and SHALL never be marked.
+
+#### Scenario: Selection skips fixed rows
+
+- **WHEN** the user toggles a selectable row with Space or toggles all with Ctrl+A and confirms with Enter
+- **THEN** fixed rows retain `[ ]` and are excluded from the confirmed selection
+
+#### Scenario: Only fixed rows are visible
+
+- **WHEN** the user opens the Orchestrators scope on Claude Code
+- **THEN** every row shows `[ ]`, no row carries `>`, and only back and cancel are available
+
+#### Scenario: Customize models shows the blank checkbox
+
+- **WHEN** the user opens the Customize models checklist on Claude Code
+- **THEN** each fixed row shows `  [ ] ` aligned with the other checkboxes, and no fixed row carries the cursor
+
+#### Scenario: Reset checklist shows the blank checkbox
+
+- **WHEN** the user opens the Reset to default models checklist on Claude Code
+- **THEN** each fixed row shows `  [ ] ` aligned with the other checkboxes
+
+### Requirement: Fixed rows are grey and italic only with the style switch on
+
+A fixed row SHALL render in grey and italic, and the style SHALL end on that row, only when the output is a TTY and `NO_COLOR` is unset or empty. Selectable rows SHALL keep the default terminal colour.
+
+#### Scenario: Style switch on
+
+- **WHEN** a fixed row is shown on a TTY with `NO_COLOR` unset or empty
+- **THEN** the whole row is grey and italic, the style ends at the end of that row, and selectable rows keep the default colour
+
+#### Scenario: Style switch off
+
+- **WHEN** a fixed row is shown with a non-empty `NO_COLOR`, or on a non-TTY output
+- **THEN** the row shows `[ ]` with neither grey nor italic
