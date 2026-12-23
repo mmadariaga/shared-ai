@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 39.3k; with every on-demand file: 47.4k. |
+| Size | Always loaded: 38.0k; with every on-demand file: 46.1k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -21,11 +21,11 @@ segment shares Plan's open session and makes no commit or review round of its ow
 
 ## Flow
 
-**Prompts:** Always loaded: 15.3k; with every on-demand file: 15.3k.
+**Prompts:** Always loaded: 14.0k; with every on-demand file: 14.0k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (11.8k) › § Start"]
+    subgraph ST["design/coordinator.md (10.5k) › § Start"]
         S4[("1. In Plan's open session: segment-start design<br/>reset design-steps@1<br/>first draft or rerun, feedback.md when given")]
     end
     S4 --> P1
@@ -39,8 +39,7 @@ flowchart TD
     MC1 -->|dispose design-lite| P2
     subgraph PH2["§ Phase 2: the plan tests and `tasks.md`"]
         P2["🔗 Binding design-red-worker.md (1.7k)<br/>sai-2-red-worker · reset red-steps@1"]
-        P2 --> BP["Fill Plan RED brief template<br/>receive report → build plan with gate expectations → review → approve"]
-        BP --> ACC>"¶ Acceptance (E3)<br/>verify RED evidence: assertion or guard?"]
+        P2 --> ACC>"¶ Acceptance (E3)<br/>verify RED evidence: assertion or guard?"]
         ACC --> MOD{"¶ Modified tests (E5)<br/>plan-git.js snapshot → scope<br/>reason names a changed signature<br/>or MODIFIED/REMOVED scenario?"}
         MOD --> COV>"¶ Scenario coverage (E6)<br/>scenario-coverage.js change"]
         COV --> WB>"¶ Write-back<br/>file-manifest.js writeback"]
@@ -71,13 +70,13 @@ close, after final proof; the expert contrast uses a fresh design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 39.3k; with every on-demand file: 47.4k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 38.0k; with every on-demand file: 46.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 47.4k chars
-sai/commands/design/coordinator.md  (11.8k)
+graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 46.1k chars
+sai/commands/design/coordinator.md  (10.5k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -94,7 +93,7 @@ sai/commands/design/coordinator.md  (11.8k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (11.8k)<br/>design segment"]
+    N0["commands/design/coordinator.md (10.5k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/remember.md (2.8k)<br/>standing session rules"]
         N2["🔗 token-efficient-languages skill"]
