@@ -62,7 +62,10 @@ transport.
    to fix in that file. The tool, not the model, decides the `amend_kind`
    from those verdicts, so a typographic fix never reopens a route.
 3. **Print.** After acceptance, print the document exactly as the machine
-   stores it; the origin transport's metadata-only write-back prints nothing.
+   stores it, unless the explore expert checkpoint is pending: then it prints
+   nothing, and the checkpoint prints the final stored documents on completion
+   (`sai/commands/explore/steps/expert-checkpoint.md` § Output). The origin
+   transport's metadata-only write-back prints nothing.
 
 The effects of `amend_kind` on the slice and the route gate are those of
 `node <sai-state-path> --help explore-slice@1`.

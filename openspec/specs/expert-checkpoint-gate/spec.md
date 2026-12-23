@@ -8,11 +8,11 @@ Gate the crystallized change documents through the expert checkpoint before any 
 
 ### Requirement: Expert checkpoint precedes the shared batch
 
-The route selector SHALL run the expert checkpoint once per crystallized set, after the documents print and before the shared batch, on every route.
+The route selector SHALL run the expert checkpoint once per crystallized set, after the document emit and before the shared batch, on every route, and its completion SHALL print the stored documents before the backlog question.
 
 #### Scenario: Checkpoint before the shared batch
 
-- **WHEN** a crystallized set's documents have printed and the route selector runs
+- **WHEN** a crystallized set's documents have been registered and the route selector runs
 - **THEN** the expert checkpoint runs before the shared batch and before the route question is presented
 
 #### Scenario: Another slice or another crystallization
@@ -38,7 +38,7 @@ The checkpoint SHALL reuse a mode already resolved in the conversation, and othe
 #### Scenario: Setting answers nothing
 
 - **WHEN** no mode was resolved and `expert.explore` is absent, invalid, or unreadable
-- **THEN** the checkpoint asks the canonical Start question as the first interaction after the documents print, whatever the eventual route
+- **THEN** the checkpoint asks the canonical Start question as the first interaction after the document emit, whatever the eventual route
 
 ### Requirement: Checkpoint completion gates the shared batch
 

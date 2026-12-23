@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 99.7k; with every on-demand file: 183.3k. |
+| Size | Always loaded: 99.7k; with every on-demand file: 183.5k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -129,12 +129,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 99.7k; with every on-demand file: 183.3k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 99.7k; with every on-demand file: 183.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 183.4k chars
+graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 183.7k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (7.7k)
@@ -168,7 +168,7 @@ commands/sai-direct-build.md  (0.8k)
     ? sai/policies/tool-results.md  (3.2k)
     ? sai/commands/plan/issue-import.md  (3.7k)
     ? sai/policies/block-hygiene-judgment.md  (3.4k)
-      ? sai/policies/stage-machine-documents.md  (4.3k)
+      ? sai/policies/stage-machine-documents.md  (4.5k)
         ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/publication-answer.md  (2.9k)
     ? sai/commands/build/publication.md  (5.3k)
@@ -213,7 +213,7 @@ flowchart LR
         N30["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N31["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N32["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
-        N33["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
+        N33["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N34["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N35["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N36["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]

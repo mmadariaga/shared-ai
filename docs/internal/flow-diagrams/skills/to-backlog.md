@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-backlog`) |
-| Size | Always loaded: 7.6k; with every on-demand file: 66.3k. |
+| Size | Always loaded: 7.6k; with every on-demand file: 66.5k. |
 | Sources | `skills/universal/to-backlog/SKILL.md`, `create.md`, `update.md`, `slice-set.md`, `draft.md`, `caller.md`, `publication-recovery.md`, `providers/` |
 | Tool | `sai/tools/to-backlog.js` (proposal, publish, recover with `auto_continue`, `inspect-assignment`, `inspect-assignment-set`, `propose-assignment`, …); it reads its own installation's `providers/registry.json` |
 | Wrappers | `commands/{claude,opencode}/to-backlog.md` |
@@ -85,7 +85,7 @@ flowchart TD
 
 ## Load tree
 
-Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 7.6k; with every on-demand file: 66.3k.
+Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 7.6k; with every on-demand file: 66.5k.
 
 Raw `fetch.js` output:
 
@@ -100,7 +100,7 @@ skills/to-backlog/SKILL.md  (7.6k)
       ? sai/policies/tool-results.md  (3.2k)
       ? sai/policies/change-document-format.md  (7.9k)
         ? sai/policies/block-hygiene-judgment.md  (3.4k)
-          ? sai/policies/stage-machine-documents.md  (4.3k)
+          ? sai/policies/stage-machine-documents.md  (4.5k)
             ? sai/policies/stage-machine.md  (5.9k)
               ? sai/policies/tool-call-notes.md  (2.7k)
   ? skills/to-backlog/publication-recovery.md  (1.9k)
@@ -119,7 +119,7 @@ flowchart LR
         N7["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N8["policies/change-document-format.md (7.9k)<br/>change document format"]
         N9["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
-        N10["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
+        N10["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N12["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N13["skills/to-backlog/publication-recovery.md (1.9k)<br/>verify and retry once"]

@@ -83,7 +83,7 @@ the latest `/sai-explore` invocation. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 23.1k; with every on-demand file: 23.8k.
+**Prompts:** Always loaded: 23.1k; with every on-demand file: 23.9k.
 
 ```mermaid
 flowchart TD
@@ -157,7 +157,7 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 
 ### 3.2 Decisions per stage
 
-**Prompts:** Always loaded: 27.2k; with every on-demand file: 37.0k.
+**Prompts:** Always loaded: 27.3k; with every on-demand file: 37.0k.
 
 ```mermaid
 flowchart TD
@@ -229,7 +229,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 31.3k; with every on-demand file: 37.2k.
+**Prompts:** Always loaded: 31.5k; with every on-demand file: 37.3k.
 
 ```mermaid
 flowchart TD
@@ -243,7 +243,7 @@ flowchart TD
         FNS --> CMP>"change-document.js compose"]
     end
     FSA -->|yes| OD
-    subgraph CP["steps/crystallization-protocol.md (9.3k)"]
+    subgraph CP["steps/crystallization-protocol.md (9.4k)"]
         OD{"<b>¶ Open decisions first</b><br/>undefined behaviors left?"}
         NS(["<b>¶ No-specs question</b><br/>only when no specs is recommended"])
         EO>"<b>¶ Explore origin</b><br/>change-telemetry.js explore-origin"]
@@ -255,8 +255,7 @@ flowchart TD
         HY{"check-set result"}
         PRE["<b>¶ Reference precheck</b><br/>Creates: first; paths → resolved / context / ask with candidates; recheck"]
         EM[("<b>2. Emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
-        PRINT["<b>3. Print</b>"]
-        ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (12.4k)"]
+        ROUTE["<b>3. Route</b><br/>next.follow → route-selector.md (12.5k)"]
     end
     FP -->|no| OD
     OD -->|yes| ODQ
@@ -286,7 +285,7 @@ flowchart TD
     HY -->|"missing references"| PRE --> CHK
     HY -->|"violation / invalid (≤ 2 retries)"| CHK
     HY -->|"ok"| EM
-    EM --> PRINT --> ROUTE --> RS[["🔗 Route selection (section 5)"]]
+    EM --> ROUTE --> RS[["🔗 Route selection (section 5)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class HJ lazy
     style ODF stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -298,11 +297,11 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 12.4k; with every on-demand file: 19.5k.
+**Prompts:** Always loaded: 12.5k; with every on-demand file: 20.7k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (12.4k) (0k)"]
+    subgraph RSF["steps/route-selector.md (12.5k) (0k)"]
         XC["<b>§ Expert checkpoint</b><br/>pending?"]
         XC -.->|pending| XCF
         XC -->|complete| BQ(["<b>§ Backlog question</b><br/>Publish and continue · Publish and stop · Do not publish and continue · Do not publish and stop"])
@@ -326,15 +325,18 @@ flowchart TD
         PSC --> TC["<b>§ Terminal close</b><br/>dispose explorers · subagent-reports.js close · retire chain"]
         HO --> TC
     end
-    subgraph XCF["steps/expert-checkpoint.md (7.1k) (0k)"]
+    subgraph XCF["steps/expert-checkpoint.md (8.2k) (0k)"]
         X{"<b>1. The answer</b><br/>reuse mode or read expert.explore"}
         X -->|"unset / invalid / unreadable"| XQ(["<b>2. The question</b><br/>canonical Start set; repeat on cancel"])
         X -->|"auto / ask"| XR
         XQ -->|"auto / ask"| XR["🔗 <b>3. The product · 4. The pass</b><br/>sai-expert-worker"]
         XR -->|"unusable report"| XF(["Retry or decline"])
         XF -->|retry| XR
+        XF -->|decline| XO
         XR --> XD{"<b>5. The decision</b><br/>auto decides · ask asks once if there is a correction"}
         XD --> XA["<b>6. The amendment · 7. Close</b><br/>§ Document amend procedure per kept correction"]
+        XA --> XO["<b>Output</b><br/>closing report, then each stored document prints"]
+        X & XQ -->|"no"| XO
     end
     HO -.->|Stored documents| HAND[["🔗 section 6"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -345,8 +347,8 @@ flowchart TD
 
 How the questions drive the skills and tools:
 
-- **Expert checkpoint:** loaded on demand while pending, before the backlog question, on
-  every route; the [sai-expert-worker](../workers/sai-expert-worker.md) reads the
+- **Expert checkpoint:** loaded on demand while pending, on every route; its completion prints
+  the stored documents, before the backlog question; the [sai-expert-worker](../workers/sai-expert-worker.md) reads the
   stored documents and returns corrected copies, amended through
   `stage-machine-documents.md` § Document amend procedure.
 - **Publication approval:** after the backlog answer for `publish-stop` and
@@ -364,7 +366,7 @@ How the questions drive the skills and tools:
 
 ## 6. Hand-off
 
-**Prompts:** Always loaded: 12.4k; with every on-demand file: 12.4k.
+**Prompts:** Always loaded: 12.5k; with every on-demand file: 12.5k.
 
 `steps/route-selector.md` § Hand-off. After `route-choice` is accepted (it rejects `BLOCKS_STALE`
 while a stored document may be stale), Explore prints one `/sai-direct-build` or `/sai-plan`
@@ -374,7 +376,7 @@ No worker, no branch, no wait. With several slices the user repeats it per slice
 
 ```mermaid
 sequenceDiagram
-    participant E as explore session<br/>steps/route-selector.md (12.4k) (0k) § Hand-off
+    participant E as explore session<br/>steps/route-selector.md (12.5k) (0k) § Hand-off
     participant U as user
     Note over E: emit route-choice, export the first pending slice,<br/>run change-document.js plan-handoff --target<br/>Direct Build: add --placeholder if stale or unverified
     alt form: url

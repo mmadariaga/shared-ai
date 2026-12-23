@@ -39,8 +39,7 @@ Fetch `@sai/policies/stage-machine-documents.md` for the document emit and its d
 
    Done when `check-set` returns `ok: true`, every document is dispatchable, and the reference precheck is complete.
 2. **Emit.** Send the checked files and their verdicts files in display order through the document emit of `stage-machine-documents.md` § Verbs. Use the existing session; reset neither machine. A delivery failure follows that policy; any other error or rejection prints the document set, stops this close, and waits for instructions.
-3. **Print.** Only after a valid emit, print each document exactly as sent, one after the other, with no pause between them.
-4. **Route.** Follow the returned `next.follow` in this turn.
+3. **Route.** Follow the returned `next.follow` in this turn; the expert checkpoint it reaches prints the documents (`expert-checkpoint.md` § Output). When it cannot be loaded, print the document set, exactly as sent, and stop this close.
 
 **Reference precheck.** Read each document's `references` from `check-set`:
 
@@ -50,4 +49,4 @@ Fetch `@sai/policies/stage-machine-documents.md` for the document emit and its d
 - **Questions.** Ask once per unresolved reference through the harness-native picker (`AskUserQuestion` on Claude Code, `question` on opencode). Name the reference and section, show all candidates as choices when present, and allow an existing replacement as free text or confirmation that the change creates it. Apply the answer or add the creation to `Creates:`. Emit and show no document until every answer is in.
 - **Not checked.** An `unchecked` count above zero, or a `references.error`: say how many references, or that the document's references, were not checked, never call them missing, and continue.
 
-Run `check-set` again after corrections, including candidate selections with line numbers. Complete when every successful check has an empty `missing` list and the user knows about all unchecked counts and errors. Show each replacement in one line with the displayed document: section, old reference, new reference.
+Run `check-set` again after corrections, including candidate selections with line numbers. Complete when every successful check has an empty `missing` list and the user knows about all unchecked counts and errors. Keep each replacement in one line, to print next to its document wherever that document first prints, error paths included: section, old reference, new reference.

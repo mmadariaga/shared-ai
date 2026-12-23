@@ -17,7 +17,7 @@ The deferred route choice SHALL present exactly three options in one native sing
 
 ### Requirement: Emit the crystallization-close selector
 
-`sai-explore` SHALL display the complete change document or documents, successfully record `recordedList`, and then follow the returned selector pointer so the expert checkpoint can start at the end of that assistant turn. It SHALL not emit `route-choice`, select a route, or print a hand-off in that turn. On a later turn, after a valid picker answer that maps to `Direct build` or `Plan`, Explore SHALL emit `{intent: route-choice}` to `explore-slice@1`, follow the returned pointer, and interpret only the recorded picker identity to print the matching hand-off.
+`sai-explore` SHALL successfully record `recordedList` for the complete change document or documents, and then follow the returned selector pointer so the expert checkpoint can start in that assistant turn and display the documents when it completes. It SHALL not emit `route-choice`, select a route, or print a hand-off in that turn. On a later turn, after a valid picker answer that maps to `Direct build` or `Plan`, Explore SHALL emit `{intent: route-choice}` to `explore-slice@1`, follow the returned pointer, and interpret only the recorded picker identity to print the matching hand-off.
 
 #### Scenario: the split selector closes crystallization
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 80.9k; with every on-demand file: 149.2k. |
+| Size | Always loaded: 80.9k; with every on-demand file: 149.4k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -185,12 +185,12 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 80.9k; with every on-demand file: 149.2k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 80.9k; with every on-demand file: 149.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 149.3k chars
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 149.5k chars
 sai/commands/direct-build/run.md  (21.4k)
   [skill] safe-operations
   sai/policies/test-execution.md  (16.3k)
@@ -210,7 +210,7 @@ sai/commands/direct-build/run.md  (21.4k)
   ? sai/policies/backfill-draft-validation.md  (3.7k)
   ? sai/policies/issue-origin-preservation.md  (3.7k)
     ? sai/policies/tool-results.md  (3.2k)
-    ? sai/policies/stage-machine-documents.md  (4.3k)
+    ? sai/policies/stage-machine-documents.md  (4.5k)
       ? sai/policies/stage-machine.md  (5.9k)
   ? sai/policies/adr-ddr-criteria.md  (1.9k)
   ? sai/policies/decision-record-creation.md  (5.1k)
@@ -244,7 +244,7 @@ flowchart LR
         N16["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
         N17["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N18["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N19["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
+        N19["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N20["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N21["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
         N22["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]

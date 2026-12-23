@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 41.9k; with every on-demand file: 163.3k. |
+| Size | Always loaded: 41.9k; with every on-demand file: 163.5k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -168,12 +168,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.9k; with every on-demand file: 163.3k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.9k; with every on-demand file: 163.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 163.3k chars
+graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 163.6k chars
 sai/commands/plan/coordinator.md  (6.9k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -199,7 +199,7 @@ sai/commands/plan/coordinator.md  (6.9k)
       ? sai/policies/tool-results.md  (3.2k)
       ? sai/policies/change-document-format.md  (7.9k)
         ? sai/policies/block-hygiene-judgment.md  (3.4k)
-          ? sai/policies/stage-machine-documents.md  (4.3k)
+          ? sai/policies/stage-machine-documents.md  (4.5k)
     ? sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
   ? sai/commands/design/coordinator.md  (12.4k)
     ? sai/orchestration/workers/bindings/design-worker.md  (1.8k)
@@ -240,7 +240,7 @@ flowchart LR
         N22["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N23["policies/change-document-format.md (7.9k)<br/>change document format"]
         N24["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
-        N25["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
+        N25["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N26["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N27["🔗 commands/design/coordinator.md (12.4k)<br/>design segment"]
         N28["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
