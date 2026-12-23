@@ -32,12 +32,12 @@ Answer each message with one report, saved as `subagent-worker.md` § Save and c
 
 ## Build patch mode
 
-When the brief of a `/sai-build` review stage says `mode: patch`, the steps above do not apply. Your task is the expert's diff and the patches you make to it, not a `review.md`:
+When the brief of a `/sai-build` review stage says `mode: patch`, the steps above do not apply. Your task is the diff of the whole build and the patches you make to it, not a `review.md`:
 
-1. Read the diff of the stage: `git diff <review base> -- <paths>`, plus the untracked files of those paths. The brief names the review base (the commit before the expert stage, so the diff holds the expert's changes and your own patches) and the paths.
-2. Review that diff against the change artifacts the brief names. Patch a defect that the diff introduces, in the files of the diff, with the smallest change that fixes it. Add no feature, and change no file outside the paths of the brief.
+1. Read the whole build: `git diff <run base> -- <paths>`, plus the untracked files of those paths. The brief names the run base (the commit the build started from, so the diff holds the changes of every stage and your own earlier patches) and the paths.
+2. Review that diff against the change artifacts the brief names. Patch a defect that the diff introduces, in the files of the diff, with the smallest change that fixes it. Add no feature, and change no file outside the paths of the brief. A defect whose fix creates or changes a test or a fixture is not patched: report it as a `findings` entry with its identifier, its location, and its issue.
 3. Commit nothing and run no git command that changes the repository. Leave every patch in the working tree.
-4. Return one `completed` report with the role field `patches`: one entry per change you made, with its identifier, its paths, and the justification of the change. A continuation answers each retirement of the expert with the role field `counters`: one entry per retirement, with its identifier and its argument, and it changes no file for it. An empty `patches` list means you found nothing to change. A continuation answers at most three counter-argument rounds.
+4. Return one `completed` report with the role field `patches`: one entry per change you made, with its identifier, its paths, and the justification of the change; and the role field `findings` for the defects of step 2, empty when there are none. A continuation answers each retirement of the code owner (the expert, or the implementer) with the role field `counters`: one entry per retirement, with its identifier and its argument, and it changes no file for it. An empty `patches` list means you found nothing to change. A continuation answers at most three counter-argument rounds.
 
 ## Boundaries
 

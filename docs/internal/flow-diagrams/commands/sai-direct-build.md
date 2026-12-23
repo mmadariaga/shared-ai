@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 99.1k; with every on-demand file: 181.6k. |
+| Size | Always loaded: 99.1k; with every on-demand file: 181.8k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -129,12 +129,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 99.1k; with every on-demand file: 181.6k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 99.1k; with every on-demand file: 181.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 181.8k chars
+graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 182.0k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (7.7k)
@@ -154,7 +154,7 @@ commands/sai-direct-build.md  (0.8k)
       sai/orchestration/workers/bindings/direct-build-worker.md  (1.8k)
       sai/policies/slice-path-scope.md  (3.9k)
       sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
-      ? sai/policies/expert.md  (9.7k)
+      ? sai/policies/expert.md  (9.9k)
         ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
           ? sai/policies/opencode-dispatch.md  (5.1k)
       ? sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
@@ -199,7 +199,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N19["policies/expert.md (9.7k)<br/>expert checkpoint"]
+        N19["policies/expert.md (9.9k)<br/>expert checkpoint"]
         N20["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N21["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N22["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]

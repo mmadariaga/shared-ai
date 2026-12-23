@@ -341,7 +341,7 @@ test('implement-run@1 records the composing command that owns the build fields, 
   assert.match(machine.transition(stopped.state, { kind: 'build_owner', value: 'review' }).rejected, /build_owner must be build or deep-review/);
 });
 
-test('/sai-build records the review base and the closed expert stage across a fresh run, and build_reset drops the review base', () => {
+test('/sai-build records the closed review or expert stage and the code owner across a fresh run, and build_reset drops them', () => {
   const base = 'a'.repeat(40);
   const head = 'b'.repeat(40);
   const recorded = run(
@@ -349,37 +349,32 @@ test('/sai-build records the review base and the closed expert stage across a fr
     { kind: 'build_base', commit: base },
     { kind: 'close', outcome: 'completed' },
     { kind: 'build_head', commit: head },
-    { kind: 'review_base', commit: head },
     { kind: 'expert_checkpoint', value: 'expert' },
+    { kind: 'code_owner', value: 'implementer' },
     { kind: 'start', dir: '/tmp/claude-1000/sai/implement-demo-3c4d' },
   );
   assert.equal(recorded.rejected, undefined);
-  assert.equal(recorded.run.review_base, head, 'the review base survives the retried run');
   assert.equal(recorded.run.expert_checkpoint, 'expert');
+  assert.equal(recorded.run.code_owner, 'implementer', 'the code owner survives the retried run');
   const done = machine.transition(recorded.state, { kind: 'expert_checkpoint', value: 'done' });
-  assert.equal(done.run.review_base, head, 'the review base is kept until build_reset');
+  assert.equal(done.run.code_owner, 'implementer', 'the code owner is kept until build_reset');
   const reset = machine.transition(done.state, { kind: 'build_reset' });
-  assert.equal(reset.run.review_base, '');
+  assert.equal(reset.run.code_owner, '');
   assert.equal(reset.run.expert_checkpoint, '');
-  assert.match(run(start, { kind: 'review_base', commit: 'abc123' }).rejected, /full hexadecimal commit id/);
 });
 
-test('review_base is immutable until build_reset: a same-value replay succeeds, another value is rejected without mutation', () => {
-  const first = 'a'.repeat(40);
-  const later = 'b'.repeat(40);
-  const recorded = run(start, { kind: 'build_head', commit: first }, { kind: 'review_base', commit: first });
-  const advanced = machine.transition(recorded.state, { kind: 'build_head', commit: later });
-  assert.equal(advanced.run.build_head, later, 'build_head still advances');
-  const conflicting = machine.transition(advanced.state, { kind: 'review_base', commit: later });
-  assert.match(conflicting.rejected, /review_base is already recorded/);
-  assert.equal(machine.transition(advanced.state, { kind: 'status' }).run.review_base, first, 'the rejected emit leaves the base unchanged');
-  const replay = machine.transition(advanced.state, { kind: 'review_base', commit: first });
-  assert.equal(replay.rejected, undefined, 'a same-value replay succeeds');
-  assert.equal(replay.run.review_base, first);
-  const reset = machine.transition(advanced.state, { kind: 'build_reset' });
-  const reassigned = machine.transition(reset.state, { kind: 'review_base', commit: later });
-  assert.equal(reassigned.rejected, undefined, 'build_reset allows a new assignment');
-  assert.equal(reassigned.run.review_base, later);
+test('expert_checkpoint takes review for a closed review stage whose expert never ran, and code_owner takes expert or implementer only', () => {
+  const recorded = run(start, { kind: 'expert_checkpoint', value: 'review' });
+  assert.equal(recorded.rejected, undefined);
+  assert.equal(recorded.run.expert_checkpoint, 'review');
+  assert.match(run(start, { kind: 'code_owner', value: 'review' }).rejected, /code_owner must be expert or implementer/);
+  assert.equal(run(start, { kind: 'code_owner', value: 'expert' }).run.code_owner, 'expert');
+});
+
+test('the build head is recorded without a review base field', () => {
+  const recorded = run(start, { kind: 'build_head', commit: 'a'.repeat(40) });
+  assert.equal(recorded.run.build_head, 'a'.repeat(40));
+  assert.equal(Object.prototype.hasOwnProperty.call(recorded.run, 'review_base'), false, 'the review base is gone: the review stage reads from build_base');
 });
 
 test('the build commit fields take only a full commit id', () => {
