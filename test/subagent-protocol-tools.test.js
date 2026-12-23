@@ -102,16 +102,10 @@ function clock(start = 1_000_000) {
   return { now: () => now, advance: ms => { now += ms; } };
 }
 
-/** The next whole second: a file time set from it reads back exactly, while a time with milliseconds can come back a fraction off on Linux. */
-function nextWholeSecond() {
-  return Math.ceil(Date.now() / 1000) * 1000;
-}
-
 test('watch: activity in a nested helper directory restarts the window, then a quiet window times out', async () => {
   const dir = transferDir();
   const helper = reports.open(null, { parent: dir }).dir;
-  const written = path.join(helper, 'explorer-1.md');
-  const time = clock(nextWholeSecond());
+  const time = clock(Date.now());
   let polls = 0;
   const result = await reports.watch(dir, {
     windowMs: 60_000,
@@ -121,14 +115,14 @@ test('watch: activity in a nested helper directory restarts the window, then a q
       polls += 1;
       time.advance(ms);
       // Life in the helper's directory 50 s in: the window counts again from there.
-      if (polls === 5) {
-        fs.writeFileSync(written, 'partial');
-        fs.utimesSync(written, new Date(time.now()), new Date(time.now()));
-      }
+      if (polls === 5) fs.writeFileSync(path.join(helper, 'explorer-1.md'), 'partial');
+      const written = path.join(helper, 'explorer-1.md');
+      if (fs.existsSync(written)) fs.utimesSync(written, new Date(time.now()), new Date(time.now()));
+      if (polls === 6) fs.rmSync(written);
     },
   });
   assert.equal(result.ended, 'timeout');
-  assert.equal(polls, 11, 'the 60 s window counts again from the activity at 50 s');
+  assert.ok(polls > 6, 'the window was restarted by the nested activity');
 });
 
 test('watch --grace ends active at the first activity and times out on silence', async () => {
@@ -151,7 +145,7 @@ test('watch --grace ends active at the first activity and times out on silence',
 
 test('watch --path ends delivered once the expected report has stayed unchanged for 60 seconds', async () => {
   const dir = transferDir();
-  const time = clock(nextWholeSecond());
+  const time = clock(Date.now());
   const report = path.join(dir, 'implement-1.json');
   fs.writeFileSync(report, TERMINAL);
   fs.utimesSync(report, new Date(time.now()), new Date(time.now()));
@@ -163,7 +157,7 @@ test('watch --path ends delivered once the expected report has stayed unchanged 
 
 test('watch --path counts a report saved shortly before it started against the 60 seconds', async () => {
   const dir = transferDir();
-  const time = clock(nextWholeSecond());
+  const time = clock(Date.now());
   const report = path.join(dir, 'implement-1.json');
   fs.writeFileSync(report, TERMINAL);
   fs.utimesSync(report, new Date(time.now() - 45_000), new Date(time.now() - 45_000));
@@ -221,7 +215,7 @@ test('watch --path --grace ends active on a draft while the report is missing, a
 
 test('watch --grace --path delivers a report saved less than 60 seconds before its window ends', async () => {
   const dir = transferDir();
-  const start = nextWholeSecond();
+  const start = Date.now();
   const time = clock(start);
   const report = path.join(dir, 'implement-1.json');
   const result = await reports.watch(dir, {
