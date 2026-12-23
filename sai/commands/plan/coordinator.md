@@ -23,23 +23,29 @@ Produce and verify a change's full plan in one session, stopping before implemen
 3. **Issue import.** For `form: url`, Fetch? `@sai/commands/plan/issue-import.md` and follow it; its § Result gives this run's document reference.
 4. **The run's input.** The change is `change_name`, a valid name whether or not `openspec/changes/{name}/` exists. The input is the document (the pasted text, or `document_file` and `hash`) when one came, the feedback when there is any, and what the change already holds. A name alone is valid input: the spec worker judges whether the inputs suffice and asks through the cycle's Questions when they do not.
 5. **Open the run** per the cycle's Opening the run. On an opening failure, release the owned import as § Close directs. Write this invocation's feedback verbatim to `feedback.md`, replacing or removing the earlier file. Resolve any pending escalation per the cycle before entering Spec. For a new invocation, start a new stage cursor and review-round record set.
-6. **Start-up questions.** After a successful URL-origin import and a `fresh` opening, ask `issue-import.md` § Start-up questions before the publication answer and before dispatch.
+6. **Start round.** Under § Start round, after the spec segment's Start step 3 has passed and before its step 4 and the first worker. A resumed run follows the round's resumed-run rules.
+
+## Start round
+
+Fetch `@sai/policies/start-round.md` and run its round for `/sai-plan`, with the wording `planning` and `Every plan commit`. For the URL form it carries the branch, base, type, assignment (`issue-import.md`), expert, and publication questions; for the pasted and file forms, the branch, base, type, expert, and publication questions. A flag, a project setting, or a recorded answer settles its question, and then it is not asked.
+
+- **Store.** Keep the branch and assignment answers in `start-round.json` in the run directory before the round's branch step acts on them.
 
 ## Expert agent answer
 
-Fetch? `@sai/policies/expert.md` and follow § The answer with the parsed `expert` value and the open Plan session.
+Fetch? `@sai/policies/expert.md` and follow § The answer with the parsed `expert` value and the open Plan session. The answer is recorded in `plan-run@1`'s `expert_answer` with `emit <id> plan-run@1 --set kind=expert_answer --set value=<no|auto|ask>` as soon as the run exists. The Start round asks it only when no argument, recorded answer, or setting settles it.
 
 ## Publication answer
 
-Fetch? `@sai/policies/publication-answer.md` and follow § Resolve the answer with the parsed `publish` value and `plan-run@1`'s `publication` field. Plan accepts `yes` or `no`. Record the resolved choice with `emit <id> plan-run@1 --set kind=publication --set value=<yes|no>` and keep its authorization evidence in `publication-target.json` in the run directory.
+Fetch? `@sai/policies/publication-answer.md` and follow § Resolve the answer with the parsed `publish` value and `plan-run@1`'s `publication` field. Plan accepts `yes` or `no`. Record the resolved choice with `emit <id> plan-run@1 --set kind=publication --set value=<yes|no>` and keep its authorization evidence in `publication-target.json` in the run directory, held after the round's branch step (`start-round.md` § After the round).
 
-**The question.** Use the harness-native picker (Claude Code `AskUserQuestion`, opencode `question`): `Publish a draft PR/MR of the plan for {name} when this run ends? The plan documents are committed, the branch is pushed without force, and a new request is created as a draft or an open request is updated without changing its state.` Give the target context in § Resolve the answer. Options: `Publish draft plan` (`yes`), `Do not publish` (`no`).
+**The question.** Use the harness-native picker (Claude Code `AskUserQuestion`, opencode `question`): `Publish a draft PR/MR of the plan for {name} when this run ends? The plan documents are committed, the branch is pushed without force, and a new request is created as a draft or an open request is updated without changing its state.` Give the target context in § Resolve the answer, and when the round carries the branch question, name both possible sources (`publication-answer.md` step 4). Options: `Publish draft plan` (`yes`), `Do not publish` (`no`).
 
 ## Segments
 
 Every invocation enters Spec, then Design, then § Plan stage; advance only on completion. Stay in this session: invocation approves the specs without another picker. Both segments receive the original unfiltered `feedback.md`; preserve the source issue and stored document.
 
-1. Fetch? `@sai/commands/spec/coordinator.md` for Spec. Resolve § Expert agent answer and § Publication answer after its Start step 4, before creating any worker.
+1. Fetch? `@sai/commands/spec/coordinator.md` for Spec. Its Start steps 1 to 3 run, then § Start round (step 6 above) runs, then Spec's step 4, before creating any worker.
 2. Fetch? `@sai/commands/design/coordinator.md` for Design.
 
 ## Plan stage

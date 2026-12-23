@@ -258,6 +258,7 @@ when:
 ### Shared
 - [build publication](shared/build-publication.md)
 - [publication answer](shared/publication-answer.md)
+- [start round](shared/start-round.md)
 - [shared Implement ownership conflict](shared/implement-ownership.md)
 
 A budget agent and its binding skill (`skills/{harness}/budget-*/SKILL.md`) share

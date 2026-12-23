@@ -57,7 +57,7 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   assert.match(planAnswer, /Fetch\? `@sai\/policies\/publication-answer.md`/);
   assert.match(planAnswer, /AskUserQuestion.*`question`/);
   const segments = plan.split('## Segments')[1].split('\n## ')[0];
-  assert.match(segments, /Fetch\? `@sai\/commands\/spec\/coordinator.md` for Spec\. Resolve § Expert agent answer and § Publication answer after its Start step 4, before creating any worker\./);
+  assert.match(segments, /Fetch\? `@sai\/commands\/spec\/coordinator.md` for Spec\. Its Start steps 1 to 3 run, then § Start round \(step 6 above\) runs, then Spec's step 4, before creating any worker\./);
   assert.match(plan, /--set kind=publication --set value=<yes\|no>/);
   assert.doesNotMatch(plan, /ignored for this run/);
   assert.match(plan, /AskUserQuestion.*question|`question`/);

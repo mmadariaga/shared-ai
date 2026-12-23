@@ -351,6 +351,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0362 — Plan RED owns the design decisions once it starts](./0362-plan-red-owns-the-design-decisions.md) — Refs 0227a
 - [0363 — The design worker is disposed on delivery](./0363-design-worker-is-disposed-on-delivery.md) — **Amends** 0202
 - [0364 — Design delivers a verified Test Command](./0364-design-delivers-a-verified-test-command.md) — **Amends** 0070
+- [0371 — Ask every start-up question of Plan and Direct Build in one round](./0371-start-questions-in-one-round.md) — **Amends** 0282
 
 ### `/sai-deep-review`, `/sai-5-security`, `/sai-6-performance`, and `/sai-7-accessibility`
 

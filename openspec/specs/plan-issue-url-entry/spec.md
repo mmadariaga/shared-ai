@@ -79,26 +79,26 @@ After a successful import, `/sai-plan` SHALL continue with the `change_name`, `d
 
 ### Requirement: The URL path asks the branch and assignment questions before planning
 
-After a successful URL import and opening in `fresh` mode, `/sai-plan` SHALL offer separate branch and assignment choices before the spec segment's full document validation, the publication answer, and any worker dispatch. The URL origin SHALL remain eligible when followed by feedback. An invocation with other input or opening in `recovered` mode SHALL ask neither question. Each question SHALL use Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options on both.
+After a successful URL import and full spec document validation, `/sai-plan` SHALL include eligible branch and assignment choices in the same Start round as pending expert and publication questions before any worker dispatch. The URL origin SHALL remain eligible when followed by feedback. Only the assignment offer requires a URL; the branch offer follows `start-branch-offer`. Recovery SHALL reuse recorded answers. Each question SHALL use Claude Code's `AskUserQuestion` or opencode's `question` with the same text and options on both.
 
-On an attached branch, a `yes` branch answer SHALL create and switch to a local change branch through the installed `new-change-branch` skill. On success, the skill SHALL return the verified `sha` from `create`, which Plan SHALL write to `base.txt` without querying Git again. The plan stage SHALL use that base and the publication question SHALL name the new branch. A detached HEAD SHALL skip the branch question. A `no`, cancelled, or missing answer SHALL keep the current branch and recorded base. A branch creation failure SHALL be reported in one line and planning SHALL continue without changing the recorded base.
+On an attached branch, a `yes` branch answer with a valid base and type SHALL create and switch to a local change branch through the installed `new-change-branch` skill. On success, the skill SHALL return the verified `sha` from `create`, which Plan SHALL write to `base.txt` without querying Git again. The plan stage SHALL use that base and publication SHALL bind to the resulting branch. A detached HEAD SHALL skip the branch question. A `no`, cancelled, or missing answer SHALL keep the current branch and recorded base. A branch creation failure SHALL be reported and planning SHALL stop before assignment, dispatch or publication.
 
 Plan SHALL use single-issue `inspect-assignment` and ask one contextual yes/no assignment question naming the issue, authenticated actor, and current assignees. A `yes` SHALL authorize assigning the actor when the issue is unassigned or explicitly replacing the displayed assignees otherwise. A `no`, cancelled, or missing answer SHALL skip assignment. Yes SHALL run `to-backlog.js apply-assignment` with `assign` (no assignees) or `replace` (the displayed assignees) and the displayed actor as the expected values, which rechecks the issue, actor, and assignees, writes only on a match, and verifies; Plan SHALL load no assignment policy. An `ask` outcome, a change to the identity or assignee set, SHALL re-ask Plan's own question with the current assignees before any write. When the actor is already the sole assignee, Plan SHALL silently keep the assignment without asking or writing remotely. An inspection failure SHALL omit the assignment question, report the cause in one line, and make no assignment. An assignment failure SHALL be reported in one line, and Plan SHALL continue with the assignment left as the provider reports it.
 
 #### Scenario: Direct URL run asks both questions
 
-- **WHEN** the user runs `/sai-plan <url>` and the import succeeds, and the issue is assigned to another user
-- **THEN** the branch question and the assignment question are asked before the spec segment starts, and the publication question names the branch answered `yes`
+- **WHEN** the user runs `/sai-plan <url>` and the new change is eligible for a branch, validation succeeds, and the issue is assigned to another user
+- **THEN** the branch question and the assignment question are asked in one round after validation, and any publication question names both possible branches
 
 #### Scenario: Issue already assigned only to the authenticated user
 
 - **WHEN** the import succeeds and the issue is assigned only to the authenticated user
-- **THEN** no assignment question is asked, `keep` is recorded, and the branch question is still asked
+- **THEN** no assignment question is asked, `keep` is recorded, and an eligible branch question is still asked
 
 #### Scenario: A document or change name does not ask URL start-up questions
 
 - **WHEN** the user starts `/sai-plan` with a `--document-file` and `--document-hash`, or with a change name, including when following the Plan hand-off from `/sai-explore`
-- **THEN** neither the branch question nor the assignment question is asked
+- **THEN** no assignment question is asked; only the document can trigger a branch offer
 
 #### Scenario: Refused import asks nothing
 
@@ -122,9 +122,9 @@ Plan SHALL use single-issue `inspect-assignment` and ask one contextual yes/no a
 
 ### Requirement: The issue start-up source is shared with Direct Build
 
-The branch and assignment start-up questions of the URL path SHALL come from one source, `sai/commands/plan/issue-import.md`, which `/sai-direct-build` also uses. The Plan-specific parts SHALL be parameterized, and the caller-specific wording SHALL be supplied by each caller. The behavior of `/sai-plan` for an issue URL SHALL be unchanged.
+The branch and assignment start-up questions of the URL path SHALL come from one source, `sai/policies/start-round.md`, which `/sai-direct-build` also uses. The Plan-specific parts SHALL be parameterized, and the caller-specific wording SHALL be supplied by each caller.
 
 #### Scenario: Plan keeps its questions for an issue URL
 
 - **WHEN** `/sai-plan` receives an issue URL
-- **THEN** it asks the branch and assignment questions as before, with the `/sai-plan` wording
+- **THEN** it asks eligible questions in one Start round, with the `/sai-plan` wording
