@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 33.9k; with every on-demand file: 218.4k. |
+| Size | Always loaded: 33.9k; with every on-demand file: 219.8k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -113,7 +113,7 @@ unanswered escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 50.4k; with every on-demand file: 50.4k.
+**Prompts:** Always loaded: 50.9k; with every on-demand file: 50.9k.
 
 Starts at the successful `build-open` of section 2; the start-up questions are drawn there.
 
@@ -125,7 +125,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant G as sai-3-green-worker<br/>implement/green-worker.md (2.6k)
         participant R as sai-3-red-worker<br/>implement/red-worker.md (2.3k)
-        participant X as sai-expert-worker<br/>expert/worker.md (9.8k)
+        participant X as sai-expert-worker<br/>expert/worker.md (10.2k)
         participant V as sai-4-review-worker<br/>review/worker.md (4.6k)
     end
     Note over C: build-open succeeded and rewrote answers.txt with this invocation's flag replacements
@@ -208,12 +208,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 218.4k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 219.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 218.5k chars
+graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 219.9k chars
 commands/sai-build.md  (0.7k)
   [skill] fetch
   sai/commands/build/coordinator.md  (15.2k)
@@ -226,8 +226,8 @@ commands/sai-build.md  (0.7k)
       ? [skill] safe-operations
     ? sai/policies/publication-answer.md  (2.9k)
     ? sai/policies/expert.md  (9.7k)
-      ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
-        ? sai/policies/subagent-coordinator.md  (9.1k)
+      ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
+        ? sai/policies/subagent-coordinator.md  (10.1k)
           ? sai/policies/stage-machine-steps.md  (3.6k)
             ? sai/policies/stage-machine.md  (5.9k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -243,14 +243,14 @@ commands/sai-build.md  (0.7k)
       ? sai/policies/finding-state.md  (3.4k)
       ? sai/policies/incremental-review.md  (4.5k)
       ? sai/policies/artifact-review-contract.md  (4.8k)
-      ? sai/orchestration/workers/bindings/green-worker.md  (1.7k)
+      ? sai/orchestration/workers/bindings/green-worker.md  (1.8k)
       ? sai/commands/implement/proof.md  (3.5k)
-      ? sai/orchestration/workers/bindings/red-worker.md  (1.7k)
+      ? sai/orchestration/workers/bindings/red-worker.md  (1.8k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (6.9k)
       ? sai/policies/decision-record-creation.md  (5.1k)
     ? sai/commands/build/expert-checkpoint.md  (12.4k)
-      ? sai/orchestration/workers/bindings/review-worker.md  (1.7k)
+      ? sai/orchestration/workers/bindings/review-worker.md  (1.8k)
     ? sai/policies/change-telemetry.md  (3.8k)
     ? sai/commands/build/publication.md  (5.3k)
     ? sai/policies/implementation-closing-report.md  (3.7k)
@@ -273,8 +273,8 @@ flowchart LR
         N9["🔗 safe-operations skill"]
         N10["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N11["policies/expert.md (9.7k)<br/>expert checkpoint"]
-        N12["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
-        N13["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
+        N12["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
+        N13["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N16["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
@@ -290,14 +290,14 @@ flowchart LR
         N26["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
         N27["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N28["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
-        N29["🔗 orchestration/workers/bindings/green-worker.md (1.7k)<br/>binding: creates sai-3-green-worker"]
+        N29["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]
         N30["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
-        N31["🔗 orchestration/workers/bindings/red-worker.md (1.7k)<br/>binding: creates sai-3-red-worker"]
+        N31["🔗 orchestration/workers/bindings/red-worker.md (1.8k)<br/>binding: creates sai-3-red-worker"]
         N32["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N33["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N34["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N35["🔗 commands/build/expert-checkpoint.md (12.4k)<br/>expert and review stages"]
-        N36["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
+        N36["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
         N37["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N38["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
         N39["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]

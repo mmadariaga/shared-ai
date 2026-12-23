@@ -21,7 +21,7 @@ Agent(
 
 ## Continue
 
-Send every later message to the captured handle, after the worker's `completed` task notification:
+Send every later message to the captured handle once its turn has ended, as `subagent-coordinator.md` § Continue says. On this route the turn ends with the worker's `completed` task notification:
 
 ```
 SendMessage(to: "<captured agent ID>", message: "<message>")

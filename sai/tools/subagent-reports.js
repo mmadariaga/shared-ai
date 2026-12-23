@@ -42,6 +42,8 @@ const RETIRED_SUFFIX = '.retired';
 const DEFAULT_WINDOW_MS = 20 * 60 * 1000;
 const GRACE_WINDOW_MS = 5 * 60 * 1000;
 const DEFAULT_POLL_MS = 5 * 1000;
+/** The time a saved expected report must stay unchanged before `watch --path` ends `delivered`. */
+const DELIVERY_MARGIN_MS = 60 * 1000;
 /** The serialized size, in characters, above which `receive` summarizes an accepted report; a field above it is read in parts of this size. */
 const PAYLOAD_THRESHOLD = 8000;
 const DIR_PREFIX = 'sai-transfer-';
@@ -554,14 +556,37 @@ function latestActivity(root, io) {
 }
 
 /**
+ * The absolute path of the report a coordinator expects in the directory, or a CheckError when it lies outside the
+ * directory or on a reserved name.
+ */
+function expectedReportPath(root, reportPath) {
+  const resolved = path.resolve(root, reportPath);
+  if (!within(root, resolved) || RESERVED.includes(path.relative(root, resolved).split(path.sep)[0])) {
+    throw new CheckError('Report path lies outside the report directory');
+  }
+  return resolved;
+}
+
+/** The modification time (ms) of a regular file the coordinator expects, or null while it does not exist. */
+function savedAt(file, io) {
+  const stat = lstatOrNull(file, io);
+  return stat?.isFile() ? stat.mtimeMs : null;
+}
+
+/**
  * Time a worker out. The process polls the directory itself, so no model turn runs while nothing happens. Default mode:
  * any file created or changed under the directory (nested helper directories included) restarts the window, and the
  * watch ends only with `ended: timeout` once a whole window passes with no activity. `grace` mode (a 5-minute window by
  * default) ends with `ended: active` at the first activity after its start, and with `ended: timeout` otherwise. A
  * directory that disappears ends it with `ended: closed`. A stopped watch prints nothing.
+ *
+ * With `reportPath`, the expected report, once it exists, ends the watch with `ended: delivered` and its path after the
+ * file has stayed unchanged for DELIVERY_MARGIN_MS. Existence alone decides it: no `active` or `timeout` ends the watch
+ * from then on. The check says only that the file was saved; `receive` validates it.
  */
-async function watch(dir, { windowMs = DEFAULT_WINDOW_MS, grace = false, pollMs = DEFAULT_POLL_MS, io = fs, now = Date.now, sleep = defaultSleep } = {}) {
+async function watch(dir, { windowMs = DEFAULT_WINDOW_MS, grace = false, reportPath = null, pollMs = DEFAULT_POLL_MS, io = fs, now = Date.now, sleep = defaultSleep } = {}) {
   const root = checkTransferDir(dir, { io });
+  const expected = reportPath === null ? null : expectedReportPath(root, reportPath);
   const started = now();
   for (;;) {
     let activity;
@@ -573,6 +598,13 @@ async function watch(dir, { windowMs = DEFAULT_WINDOW_MS, grace = false, pollMs 
       throw error;
     }
     const current = now();
+    const savedMs = expected === null ? null : savedAt(expected, io);
+    if (savedMs !== null) {
+      const unchangedFor = current - savedMs;
+      if (unchangedFor >= DELIVERY_MARGIN_MS) return { ended: 'delivered', path: expected };
+      await sleep(Math.min(pollMs, DELIVERY_MARGIN_MS - unchangedFor));
+      continue;
+    }
     if (grace && activity.newest > started) return { ended: 'active', path: activity.path };
     const quietFor = current - Math.max(started, grace ? started : activity.newest);
     if (quietFor >= windowMs) return { ended: 'timeout', quiet_for_ms: quietFor };
@@ -736,15 +768,16 @@ const USAGE = {
       required: ['--dir', '--path', '--command', '--name'],
     },
     watch: {
-      usage: [`${TR} watch [--note <text>] --dir <dir> [--grace] [--window <duration>] [--poll <duration>]`],
+      usage: [`${TR} watch [--note <text>] --dir <dir> [--path <expected>] [--grace] [--window <duration>] [--poll <duration>]`],
       notes: [
         'Polls the worker\'s directory (nested helper directories included) every --poll (default 5s) and prints one JSON object when it ends. A duration is a whole number followed by ms, s, m, or h.',
         'Default: any file created or changed under the directory, a coordinator message file and its .session sidecar excepted, restarts the window (default 20m); ends with ended "timeout" (and quiet_for_ms) only after a whole window with no activity.',
         'With --grace (window default 5m): ends with ended "active" (and the path) at the first activity after its start, else with ended "timeout".',
+        'With --path <expected> (the report file the coordinator named): once that file exists, the watch ends with ended "delivered" (and the path) after the file has stayed unchanged for 60s; from then on it never ends "active" or "timeout". Other activity still applies until the file exists.',
         'A directory that disappears ends it with ended "closed". A stopped watch prints nothing.',
       ],
-      examples: [`${TR} watch --note "watch the worker" --dir /path/to/report-dir`, `${TR} watch --note "grace for the worker" --dir /path/to/report-dir --grace`],
-      flags: { '--note': NOTE, '--dir': ONCE, '--grace': false, '--window': ONCE, '--poll': ONCE },
+      examples: [`${TR} watch --note "watch the worker" --dir /path/to/report-dir`, `${TR} watch --note "grace for the worker" --dir /path/to/report-dir --grace`, `${TR} watch --note "watch for the report" --dir /path/to/report-dir --path implement-1.json`],
+      flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--grace': false, '--window': ONCE, '--poll': ONCE },
       required: ['--dir'],
     },
     status: {
@@ -918,6 +951,7 @@ async function run(argv) {
     const grace = opts.grace === true;
     const result = await watch(opts.dir, {
       grace,
+      reportPath: opts.path === undefined ? null : opts.path,
       windowMs: opts.window === undefined ? (grace ? GRACE_WINDOW_MS : DEFAULT_WINDOW_MS) : Math.max(1, parseDuration(opts.window, '--window')),
       pollMs: opts.poll === undefined ? DEFAULT_POLL_MS : Math.max(1, parseDuration(opts.poll, '--poll')),
     });

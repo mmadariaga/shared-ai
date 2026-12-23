@@ -39,7 +39,7 @@ directory. An unavailable research directory is reported at close.
 
 ## 2. The worker
 
-**Prompts:** Always loaded: 19.7k; with every on-demand file: 19.7k.
+**Prompts:** Always loaded: 20.7k; with every on-demand file: 20.7k.
 
 ```mermaid
 flowchart TD
@@ -47,7 +47,7 @@ flowchart TD
         CR["Create the segment's worker once, through its binding's<br/>§ Create (binding named by the segment card)"]
         CR --> PTR["¶ Pointers<br/>step machine per stage-machine-steps<br/>fill Spec or Design segment brief template"]
         PTR --> MSG["¶ Reports<br/>one report dir per worker (spec: the plan-open dir; others: open --like);<br/>each message opens with --report-dir · --report-file and carries the pointer"]
-        MSG --> RCV>"receive per subagent-coordinator.md (9.1k) § Receive<br/>(one watch per message on the worker's dir)"]
+        MSG --> RCV>"receive per subagent-coordinator.md (10.1k) § Receive<br/>(one watch per message on the worker's dir)"]
         RCV --> ST{"report status"}
         ST -->|"completed + step_ids"| EM[("emit --add step_ids=…")] --> PTR
         ST -->|needs_input| Q{"¶ Questions<br/>who answers?"}

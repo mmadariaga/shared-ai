@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 79.1k; with every on-demand file: 146.1k. |
+| Size | Always loaded: 80.3k; with every on-demand file: 147.5k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -22,7 +22,7 @@ opened; `/sai-explore` runs none of it and only prints the hand-off.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 22.6k; with every on-demand file: 22.6k.
+**Prompts:** Always loaded: 22.7k; with every on-demand file: 22.7k.
 
 ```mermaid
 flowchart TD
@@ -30,7 +30,7 @@ flowchart TD
         INIT["<b>1.</b> Start at Step 1, counters and attempts = 0"]
         INIT --> DIRS>"<b>3.</b> direct-build.js prepare: verify document, run directory, expert.build"]
         DIRS --> ER["<b>3b.</b> Resolve expert agent answer once<br/>(held answer, expert.build, or the Start question) → pass to launch"]
-        ER --> BIND["<b>4.</b> Binding direct-build-worker.md (1.7k)"]
+        ER --> BIND["<b>4.</b> Binding direct-build-worker.md (1.8k)"]
     end
     DIRS -->|verification failed| FM["<b>§ Obstacles</b>: force majeure"]
     BIND --> S1[["🔗 § The run (section 2)"]]
@@ -134,7 +134,7 @@ Item mapping: `Build/Implement` is Steps 1 and 2b, `Backfill` is Steps 3, 4, 5, 
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 55.9k; with every on-demand file: 55.9k.
+**Prompts:** Always loaded: 56.3k; with every on-demand file: 56.3k.
 
 ```mermaid
 sequenceDiagram
@@ -142,7 +142,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>direct-build/worker.md (8.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
-        participant E as sai-expert-worker<br/>expert/worker.md (9.8k)
+        participant E as sai-expert-worker<br/>expert/worker.md (10.2k)
         participant A as sai-archive-worker<br/>archive/worker.md (1.5k) → archive/steps/direct-build-execute.md (7.7k), archive/steps/commit-message.md (1.2k)
     end
     C->>C: launch: slice_snapshot · baseline-dirty.txt · records · message · guard snapshot
@@ -184,12 +184,12 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 79.1k; with every on-demand file: 146.1k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 80.3k; with every on-demand file: 147.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 146.3k chars
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 147.7k chars
 sai/commands/direct-build/run.md  (20.8k)
   [skill] safe-operations
   sai/policies/test-execution.md  (16.3k)
@@ -197,15 +197,15 @@ sai/commands/direct-build/run.md  (20.8k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/command-execution.md  (4.1k)
   sai/policies/no-commit-guard.md  (11.0k)
-  sai/policies/subagent-coordinator.md  (9.1k)
+  sai/policies/subagent-coordinator.md  (10.1k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
-  sai/orchestration/workers/bindings/direct-build-worker.md  (1.7k)
+  sai/orchestration/workers/bindings/direct-build-worker.md  (1.8k)
   sai/policies/slice-path-scope.md  (3.9k)
-  sai/orchestration/workers/bindings/archive-worker.md  (1.7k)
+  sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
   ? sai/policies/expert.md  (9.7k)
-    ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
+    ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
-  ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
+  ? sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
   ? sai/policies/backfill-draft-validation.md  (3.7k)
   ? sai/policies/issue-origin-preservation.md  (3.7k)
     ? sai/policies/tool-results.md  (3.2k)
@@ -229,17 +229,17 @@ flowchart LR
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N5["policies/command-execution.md (4.1k)<br/>command mutation points"]
         N6["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N7["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
-        N9["🔗 orchestration/workers/bindings/direct-build-worker.md (1.7k)<br/>binding: creates sai-direct-build-worker"]
+        N7["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N9["🔗 orchestration/workers/bindings/direct-build-worker.md (1.8k)<br/>binding: creates sai-direct-build-worker"]
         N10["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]
-        N11["🔗 orchestration/workers/bindings/archive-worker.md (1.7k)<br/>binding: creates sai-archive-worker"]
+        N11["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N12["policies/expert.md (9.7k)<br/>expert checkpoint"]
-        N13["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
+        N13["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N14["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N15["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
+        N15["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
         N16["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
         N17["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N18["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
