@@ -16,13 +16,13 @@ the caller. Each execution segment has a ceiling of 40 tool calls.
 
 ## Dispatcher side (binding skill)
 
-**Prompts:** Always loaded: 13.2k; with every on-demand file: 13.2k.
+**Prompts:** Always loaded: 12.6k; with every on-demand file: 12.6k.
 
 ```mermaid
 flowchart TD
     subgraph BS["budget-explorer SKILL.md (4.1k)"]
         RQ["§ Opencode routing<br/>open --agent answers claude or opencode<br/>(a handed directory: route --agent)"] --> CR["§ Subagent binding<br/>Agent(budget-explorer, background)"]
-        CR --> SPN["§ Spawn prompt<br/>goal + output contract; envelope per<br/>subagent-coordinator.md (9.1k) § Budget helpers"]
+        CR --> SPN["§ Spawn prompt<br/>goal + output contract; envelope per<br/>subagent-coordinator.md (8.5k) § Budget helpers"]
         SPN --> WD["§ Warming and dispose<br/>a disposing dispatcher reads § The switch only;<br/>sequential searches reuse the live explorer (§ Budget helpers);<br/>parallel ones start more"]
     end
 ```
