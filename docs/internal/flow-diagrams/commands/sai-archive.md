@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 52.6k; with every on-demand file: 94.6k. |
+| Size | Always loaded: 51.5k; with every on-demand file: 93.4k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/archive-commit-gate.instructions.md` |
@@ -204,12 +204,12 @@ closing text (`subagent-coordinator.md` § Dispose).
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 52.6k; with every on-demand file: 94.6k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 51.5k; with every on-demand file: 93.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 94.5k chars
+graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 93.4k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (10.6k)
@@ -222,14 +222,14 @@ commands/sai-archive.md  (0.6k)
     sai/policies/command-execution.md  (4.1k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/change-picker.md  (4.6k)
-    sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
-      sai/policies/subagent-coordinator.md  (10.1k)
+    sai/orchestration/workers/bindings/archive-worker.md  (1.7k)
+      sai/policies/subagent-coordinator.md  (9.1k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-results.md  (3.2k)
     ? sai/policies/no-commit-guard.md  (11.0k)
-    ? sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
+    ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/commands/archive/archive-commit-gate.instructions.md  (3.2k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -250,8 +250,8 @@ flowchart LR
         N9["policies/command-execution.md (4.1k)<br/>command mutation points"]
         N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N11["policies/change-picker.md (4.6k)<br/>resolve the change name"]
-        N12["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
-        N13["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N12["🔗 orchestration/workers/bindings/archive-worker.md (1.7k)<br/>binding: creates sai-archive-worker"]
+        N13["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
@@ -259,7 +259,7 @@ flowchart LR
         N16["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N17["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N18["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N19["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
+        N19["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
         N20["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N21["commands/archive/archive-commit-gate.instructions.md (3.2k)<br/>post-archive commit gate"]
         N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]

@@ -70,15 +70,13 @@ Every terminal status and progress report SHALL carry no time field, including p
 
 ### Requirement: Resumable worker sessions
 
-The coordinator SHALL continue an existing worker through the handle its binding captured, keeping durable OpenSpec artifacts as the authoritative workflow state. A worker's `completed` status closes its current message but not its resumability: it ends when the run closes, the segment boundary is crossed, or a new worker replaces it, unless the command names a later last use. At those points, and at the worker's last use, the coordinator disposes the worker under `subagent-coordinator.md` § Dispose, whatever the warming setting; a worker paused on a pending `needs_input` question is not disposed until its answer arrives. A continuation SHALL be sent only after the worker's turn has ended, or after a report received through `ended: delivered` (the ping is the one exception).
+The coordinator SHALL continue an existing worker through the handle its binding captured, keeping durable OpenSpec artifacts as the authoritative workflow state. A worker's `completed` status closes its current message but not its resumability: it ends when the run closes, the segment boundary is crossed, or a new worker replaces it, unless the command names a later last use. At those points, and at the worker's last use, the coordinator disposes the worker under `subagent-coordinator.md` § Dispose, whatever the warming setting; a worker paused on a pending `needs_input` question is not disposed until its answer arrives. A continuation SHALL be sent only after the worker's turn has ended (the ping is the one exception).
 
 #### Scenario: Resume available worker
-
 - **WHEN** the binding holds a worker handle for the current invocation
 - **THEN** the coordinator continues that worker instead of starting a duplicate
 
 #### Scenario: Replaced worker is disposed
-
 - **WHEN** the coordinator replaces a worker
 - **THEN** it disposes the replaced worker before the replacement receives its first message, and the replaced worker is never resumed
 

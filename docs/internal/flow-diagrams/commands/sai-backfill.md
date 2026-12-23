@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 60.8k; with every on-demand file: 80.4k. |
+| Size | Always loaded: 59.7k; with every on-demand file: 79.3k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` router → `instructions.md` on this route) |
@@ -129,12 +129,12 @@ references, and the symptom.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 60.8k; with every on-demand file: 80.4k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 59.7k; with every on-demand file: 79.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 80.4k chars
+graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 79.3k chars
 commands/sai-backfill.md  (0.5k)
   [skill] fetch
   sai/commands/backfill/coordinator.md  (6.5k)
@@ -145,8 +145,8 @@ commands/sai-backfill.md  (0.5k)
       sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/no-commit-guard.md  (11.0k)
-    sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
-      sai/policies/subagent-coordinator.md  (10.1k)
+    sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
+      sai/policies/subagent-coordinator.md  (9.1k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -169,8 +169,8 @@ flowchart LR
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N9["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N10["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
-        N11["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N10["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
+        N11["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
         N15["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N16["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
     end

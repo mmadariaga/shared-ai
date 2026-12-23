@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 41.9k; with every on-demand file: 161.9k. |
+| Size | Always loaded: 41.9k; with every on-demand file: 160.5k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -168,12 +168,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.9k; with every on-demand file: 161.9k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.9k; with every on-demand file: 160.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 161.9k chars
+graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 160.5k chars
 sai/commands/plan/coordinator.md  (6.9k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -185,8 +185,8 @@ sai/commands/plan/coordinator.md  (6.9k)
   ? sai/commands/plan/issue-import.md  (3.7k)
     ? [skill] safe-operations
   ? sai/policies/expert.md  (9.7k)
-    ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-      ? sai/policies/subagent-coordinator.md  (10.1k)
+    ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
+      ? sai/policies/subagent-coordinator.md  (9.1k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -200,10 +200,10 @@ sai/commands/plan/coordinator.md  (6.9k)
       ? sai/policies/change-document-format.md  (7.9k)
         ? sai/policies/block-hygiene-judgment.md  (3.4k)
           ? sai/policies/stage-machine-documents.md  (4.3k)
-    ? sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
+    ? sai/orchestration/workers/bindings/spec-worker.md  (1.7k)
   ? sai/commands/design/coordinator.md  (12.4k)
-    ? sai/orchestration/workers/bindings/design-worker.md  (1.8k)
-    ? sai/orchestration/workers/bindings/design-red-worker.md  (1.8k)
+    ? sai/orchestration/workers/bindings/design-worker.md  (1.7k)
+    ? sai/orchestration/workers/bindings/design-red-worker.md  (1.7k)
   ? sai/commands/plan/stage.md  (4.6k)
   ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/plan/publication.md  (3.0k)
@@ -226,8 +226,8 @@ flowchart LR
         N8["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N9["🔗 safe-operations skill"]
         N10["policies/expert.md (9.7k)<br/>expert checkpoint"]
-        N11["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N12["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N11["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
+        N12["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
         N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N15["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
@@ -241,10 +241,10 @@ flowchart LR
         N23["policies/change-document-format.md (7.9k)<br/>change document format"]
         N24["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N25["policies/stage-machine-documents.md (4.3k)<br/>document emit and export"]
-        N26["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
+        N26["🔗 orchestration/workers/bindings/spec-worker.md (1.7k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N27["🔗 commands/design/coordinator.md (12.4k)<br/>design segment"]
-        N28["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
-        N29["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
+        N28["🔗 orchestration/workers/bindings/design-worker.md (1.7k)<br/>binding: creates sai-2-design-worker"]
+        N29["🔗 orchestration/workers/bindings/design-red-worker.md (1.7k)<br/>binding: creates sai-2-red-worker"]
         N30["commands/plan/stage.md (4.6k)<br/>expert and final Plan commit"]
         N31["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N32["commands/plan/publication.md (3.0k)<br/>draft PR publication"]

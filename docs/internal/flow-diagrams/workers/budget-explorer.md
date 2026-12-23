@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (read-only research) |
-| Size | Always loaded: 11.9k; with every on-demand file: 11.9k. |
+| Size | Always loaded: 11.5k; with every on-demand file: 11.5k. |
 | Agent file | `agents/{harness}/budget-explorer.md` → `sai/policies/explore-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-explorer/SKILL.md`, loaded through [budget](../skills/budget.md) or `budget-ro` |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -16,13 +16,13 @@ the caller. Each execution segment has a ceiling of 40 tool calls.
 
 ## Dispatcher side (binding skill)
 
-**Prompts:** Always loaded: 14.2k; with every on-demand file: 14.2k.
+**Prompts:** Always loaded: 13.2k; with every on-demand file: 13.2k.
 
 ```mermaid
 flowchart TD
     subgraph BS["budget-explorer SKILL.md (4.1k)"]
         RQ["§ Opencode routing<br/>open --agent answers claude or opencode<br/>(a handed directory: route --agent)"] --> CR["§ Subagent binding<br/>Agent(budget-explorer, background)"]
-        CR --> SPN["§ Spawn prompt<br/>goal + output contract; envelope per<br/>subagent-coordinator.md (10.1k) § Budget helpers"]
+        CR --> SPN["§ Spawn prompt<br/>goal + output contract; envelope per<br/>subagent-coordinator.md (9.1k) § Budget helpers"]
         SPN --> WD["§ Warming and dispose<br/>a disposing dispatcher reads § The switch only;<br/>sequential searches reuse the live explorer (§ Budget helpers);<br/>parallel ones start more"]
     end
 ```
@@ -32,7 +32,7 @@ the output contract travel in the creation message, with no handshake.
 
 ## Agent side
 
-**Prompts:** Always loaded: 11.4k; with every on-demand file: 11.4k.
+**Prompts:** Always loaded: 11.0k; with every on-demand file: 11.0k.
 
 ```mermaid
 flowchart TD
@@ -43,7 +43,7 @@ flowchart TD
         L2 -->|"not available / no answer"| L3["3. Glob, Grep, direct reads"]
         L1 & L2 & L3 --> DL["§ Ladder level discard logging<br/>ladder_discards"]
         DL --> SC["§ Filesystem research scope<br/>out_of_root_requests"]
-        SC --> OC["§ Output contract<br/>saved under subagent-worker.md (4.0k) § Save and close → closing line"]
+        SC --> OC["§ Output contract<br/>saved under subagent-worker.md (3.6k) § Save and close → closing line"]
     end
 ```
 
@@ -65,7 +65,7 @@ the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree
 
-Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 11.9k; with every on-demand file: 11.9k.
+Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 11.5k; with every on-demand file: 11.5k.
 
 Raw `fetch.js` output:
 
@@ -73,7 +73,7 @@ Raw `fetch.js` output:
 agents/budget-explorer.md  (0.5k)
   [skill] fetch
   sai/policies/explore-agent.md  (7.4k)
-    sai/policies/subagent-worker.md  (4.0k)
+    sai/policies/subagent-worker.md  (3.6k)
 ```
 
 ```mermaid
@@ -82,7 +82,7 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["policies/explore-agent.md (7.4k)<br/>explorer contract"]
-        N3["policies/subagent-worker.md (4.0k)<br/>save a report and end the turn"]
+        N3["policies/subagent-worker.md (3.6k)<br/>save a report and end the turn"]
     end
     N0 --> N1
     N0 --> N2

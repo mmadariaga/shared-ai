@@ -20,7 +20,7 @@ A routed worker passes the `--command` its contract names; a budget agent passes
 - `state: gone`: your coordinator disposed you. Write nothing more, arm no wait, and end with exactly `cache warming stopped` (the stop literal of `@sai/policies/cache-warming.md`).
 - Any other failure: end with one line that names the error and the draft path.
 
-Then close the turn with one short closing line, such as `Saved <name>.`: the file carries the result, never the message. When your session offers `SubagentHandback`, deliver the line through it: one call, as the last action of the turn, after `put` has saved the report. When Claude Code refuses that call, send the same line with `SendMessage` to the agent that launched you (`main` when the main conversation launched you), and repeat neither the work nor the `put`. Without `SubagentHandback`, or when a refused line has no `SendMessage` or no agent you can name, end the turn with the line as text.
+Then end your turn with one short closing line, such as `Saved <name>.`: the file carries the result, never the message.
 
 ## Long commands
 

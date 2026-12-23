@@ -15,15 +15,15 @@ const root = path.join(__dirname, '..');
 // before any conditional first-dispatch loads.
 const cards = [
   ['build/coordinator.md', null, { claude: 39769, opencode: 39769 }],
-  ['implement/coordinator.md', null, { claude: 139937, opencode: 140558 }],
-  ['deep-review/coordinator.md', null, { claude: 90591, opencode: 91123 }],
-  ['direct-build/run.md', null, { claude: 82610, opencode: 83688 }],
-  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 33253, opencode: 33310 }],
-  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 31469, opencode: 31526 }],
-  ['review/worker.md', 'sai-4-review-worker', { claude: 31820, opencode: 31855 }],
-  ['direct-build/worker.md', 'sai-direct-build-worker', { claude: 39812, opencode: 39869 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 40139, opencode: 40174 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 20689, opencode: 20746 }],
+  ['implement/coordinator.md', null, { claude: 138848, opencode: 139521 }],
+  ['deep-review/coordinator.md', null, { claude: 89502, opencode: 90086 }],
+  ['direct-build/run.md', null, { claude: 81424, opencode: 82606 }],
+  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 32770, opencode: 32827 }],
+  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 30986, opencode: 31043 }],
+  ['review/worker.md', 'sai-4-review-worker', { claude: 31337, opencode: 31372 }],
+  ['direct-build/worker.md', 'sai-direct-build-worker', { claude: 39329, opencode: 39386 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 39656, opencode: 39691 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 20206, opencode: 20263 }],
 ];
 
 // Cards whose dispatcher warming sections come with the worker bindings they

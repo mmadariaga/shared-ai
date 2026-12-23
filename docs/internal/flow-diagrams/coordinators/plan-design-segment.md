@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 41.1k; with every on-demand file: 49.4k. |
+| Size | Always loaded: 39.9k; with every on-demand file: 48.2k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -21,7 +21,7 @@ segment shares Plan's open session and makes no commit or review round of its ow
 
 ## Flow
 
-**Prompts:** Always loaded: 16.0k; with every on-demand file: 16.0k.
+**Prompts:** Always loaded: 15.9k; with every on-demand file: 15.9k.
 
 ```mermaid
 flowchart TD
@@ -31,7 +31,7 @@ flowchart TD
     S4 --> OF["2. Out-of-scope fixes<br/>append each declared fix to declared-fixes.md"]
     OF --> P1
     subgraph PH1["§ The segment › § Phase 1: the design"]
-        P1["🔗 Binding design-worker.md (1.8k)<br/>sai-2-design-worker (brief: goal, research pointers)"]
+        P1["🔗 Binding design-worker.md (1.7k)<br/>sai-2-design-worker (brief: goal, research pointers)"]
         P1 --> CYC[["🔗 plan segment cycle"]]
         CYC --> SD{"¶ Spec defects<br/>amend proposal/specs in place?"}
         SD --> DONE1["design.md + verified Test Command"]
@@ -39,7 +39,7 @@ flowchart TD
     DONE1 --> MC1>"Verify Design proof on the last step of phase 1"]
     MC1 -->|dispose design-lite| P2
     subgraph PH2["§ Phase 2: the plan tests and `tasks.md`"]
-        P2["🔗 Binding design-red-worker.md (1.8k)<br/>sai-2-red-worker · reset red-steps@1"]
+        P2["🔗 Binding design-red-worker.md (1.7k)<br/>sai-2-red-worker · reset red-steps@1"]
         P2 --> BP["Fill Plan RED brief template<br/>receive report → build plan with gate expectations → review → approve"]
         BP --> ACC>"¶ Acceptance (E3)<br/>verify RED evidence: assertion or guard?"]
         ACC --> MOD{"¶ Modified tests (E5)<br/>plan-git.js snapshot → scope<br/>reason names a changed signature<br/>or MODIFIED/REMOVED scenario?"}
@@ -72,12 +72,12 @@ close, after final proof; the expert contrast uses a fresh design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 41.1k; with every on-demand file: 49.4k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 39.9k; with every on-demand file: 48.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 49.3k chars
+graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 48.1k chars
 sai/commands/design/coordinator.md  (12.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -86,10 +86,10 @@ sai/commands/design/coordinator.md  (12.4k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
       sai/policies/tool-call-notes.md  (2.7k)
-  sai/orchestration/workers/bindings/design-worker.md  (1.8k)
-    sai/policies/subagent-coordinator.md  (10.1k)
+  sai/orchestration/workers/bindings/design-worker.md  (1.7k)
+    sai/policies/subagent-coordinator.md  (9.1k)
     ? sai/policies/opencode-dispatch.md  (5.1k)
-  sai/orchestration/workers/bindings/design-red-worker.md  (1.8k)
+  sai/orchestration/workers/bindings/design-red-worker.md  (1.7k)
   ? sai/policies/tool-results.md  (3.2k)
 ```
 
@@ -104,9 +104,9 @@ flowchart LR
         N5["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N6["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N8["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
-        N9["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
-        N11["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
+        N8["🔗 orchestration/workers/bindings/design-worker.md (1.7k)<br/>binding: creates sai-2-design-worker"]
+        N9["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
+        N11["🔗 orchestration/workers/bindings/design-red-worker.md (1.7k)<br/>binding: creates sai-2-red-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N10["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

@@ -5,27 +5,43 @@ Define hang detection for a worker a coordinator waits on: one watch per message
 
 ## Requirements
 
+### Requirement: One watch per message observes the worker's directory
+
+With each message to a worker, a coordinator SHALL launch `subagent-reports.js watch --dir <report-dir>` in the background (Claude Code `Bash` with `run_in_background: true` and the description `watch-<role>`; opencode shell with `background: true`) and SHALL stop it (Claude Code `TaskStop`, opencode shell removal) in the batch that handles the worker's handback. The watch SHALL end only on its timeout, on a disposed directory (`closed`), or when its coordinator stops it; it SHALL never deliver a report, and a report saved in the expected file SHALL NOT end it. Any file created or changed in the directory, nested helper directories included (a progress report, a draft, a log, a helper's result, the `heartbeat` file), SHALL restart the 20-minute window, so a worker waiting on its own helper or on a wrapped long command counts as alive. A watch that cannot be launched (no shell, a refused permission) SHALL print one notice and the run SHALL go on without it. Claude Code and opencode SHALL behave alike.
+
+#### Scenario: Activity restarts the window
+- **WHEN** a worker or its helper writes a file in the report directory during the window
+- **THEN** the watch does not end at that moment and measures quiet time from that activity
+
+#### Scenario: The handback ends the wait
+- **WHEN** the worker's handback arrives
+- **THEN** the coordinator stops that message's watch in the batch that handles the handback and receives the expected file
+
+#### Scenario: A saved report does not end the watch
+- **WHEN** the expected report file appears while the worker's turn is still running
+- **THEN** the watch keeps running until the handback or its window passes
+
+#### Scenario: A watch that cannot start does not stop the run
+- **WHEN** launching the watch fails because no shell is available or the permission is refused
+- **THEN** the coordinator prints one notice and keeps waiting for the worker without the watch
+
 ### Requirement: A timeout pings a native worker and starts a grace watch
 
-When a watch ends `timeout` (a 20-minute window with no activity in the directory), a coordinator SHALL, on a native route, send the ping `Write alive to <dir>/heartbeat, then go on with your work.` and launch `watch --grace` in the same response; on a cross route (an opencode-routed worker of a Claude Code coordinator, a Claude-routed worker of an opencode coordinator), whose running turn receives no message, it SHALL send no ping and launch `watch --grace` alone. `--grace` ends `active` on the first activity within 5 minutes, or the worker's closing message arrives first: the worker is alive and the coordinator launches a fresh 20-minute watch. The grace watch SHALL carry the same `--path` as the watch it follows, and once the expected report exists it SHALL NOT end `active` or `timeout`; it ends `delivered` instead, and the coordinator then receives the report. `--grace` ending `timeout` means the worker is dead. The ping is the one message a coordinator sends while a worker's turn may still be running, and the worker answers it by writing `alive` to `<dir>/heartbeat` and going on. A `timeout` with no message outstanding (the coordinator is doing its own work or waiting for the user) SHALL be no obstacle and SHALL launch no grace.
+When a watch ends `timeout` (a 20-minute window with no activity in the directory), a coordinator SHALL, on a native route, send the ping `Write alive to <dir>/heartbeat, then go on with your work.` and launch `watch --grace` in the same response; on a cross route (an opencode-routed worker of a Claude Code coordinator, a Claude-routed worker of an opencode coordinator), whose running turn receives no message, it SHALL send no ping and launch `watch --grace` alone. `--grace` ends `active` on the first activity within 5 minutes, or the worker's closing message arrives first: the worker is alive and the coordinator launches a fresh 20-minute watch. `--grace` ending `timeout` means the worker is dead. The ping is the one message a coordinator sends while a worker's turn may still be running, and the worker answers it by writing `alive` to `<dir>/heartbeat` and going on. A `timeout` with no message outstanding (the coordinator is doing its own work or waiting for the user) SHALL be no obstacle and SHALL launch no grace.
 
 #### Scenario: Native route is pinged
-
 - **WHEN** the watch of a Claude Code subagent or a native opencode worker ends `timeout`
 - **THEN** the coordinator sends the ping and launches the grace watch in the same response
 
 #### Scenario: Cross route is not pinged
-
 - **WHEN** the watch of a cross-routed worker ends `timeout`
 - **THEN** the coordinator sends no ping and launches `watch --grace` alone
 
 #### Scenario: Grace ends active
-
 - **WHEN** a file changes in the directory within the grace window, or the worker's closing message arrives
-- **THEN** the coordinator treats the worker as alive and launches a fresh watch with the same `--path`
+- **THEN** the coordinator treats the worker as alive and launches a fresh watch
 
 #### Scenario: No message outstanding is ignored
-
 - **WHEN** a watch ends `timeout` while no message to that worker is outstanding
 - **THEN** the coordinator records no attempt and launches no grace watch
 
@@ -72,61 +88,3 @@ The shared `coordinator` capability profile in `sai/install-manifest.json` SHALL
 #### Scenario: A coordinator may watch and dispose
 - **WHEN** the capability profiles are compiled for a coordinator command
 - **THEN** its shell grants include `subagent-reports.js receive`, `status`, `watch`, `open`, `close`, and `dispose.js`, and none for `accept` or `retire-handle`
-
-### Requirement: One watch per message observes the worker's directory and its expected report
-
-With each message to a worker, a coordinator SHALL launch `subagent-reports.js watch --dir <report-dir> --path <expected report>` in the background (Claude Code `Bash` with `run_in_background: true` and the description `watch-<role>`; opencode shell with `background: true`) and SHALL stop it (Claude Code `TaskStop`, opencode shell removal) in the batch that handles the worker's handback. The watch SHALL end only on its timeout, on a disposed directory (`closed`), on `delivered` once the expected report has stayed unchanged for 60 seconds, or when its coordinator stops it. Once the expected report exists, neither the grace mode nor the window mode SHALL end the watch as `active` or `timeout`; it waits out the 60 seconds and ends `delivered`, or ends `closed` when the directory disappears. Any file created or changed in the directory, nested helper directories included (a progress report, a draft, a log, a helper's result, the `heartbeat` file), SHALL restart the 20-minute window, so a worker waiting on its own helper or on a wrapped long command counts as alive. A watch that cannot be launched (no shell, a refused permission) SHALL print one notice and the run SHALL go on without it. Claude Code and opencode SHALL behave alike. Without `--path`, the watch SHALL behave as it did before this change.
-
-#### Scenario: Activity restarts the window
-
-- **WHEN** a worker or its helper writes a file in the report directory during the window
-- **THEN** the watch does not end at that moment and measures quiet time from that activity
-
-#### Scenario: The handback ends the wait
-
-- **WHEN** the worker's handback arrives
-- **THEN** the coordinator stops that message's watch in the batch that handles the handback and receives the expected file
-
-#### Scenario: A saved expected report ends the watch as delivered
-
-- **WHEN** the expected report file has stayed unchanged for 60 seconds while the worker's turn is still running
-- **THEN** the watch ends `delivered` with the report path, and the coordinator receives the file as the handback would have delivered it
-
-#### Scenario: A watch that cannot start does not stop the run
-
-- **WHEN** launching the watch fails because no shell is available or the permission is refused
-- **THEN** the coordinator prints one notice and keeps waiting for the worker without the watch
-
-#### Scenario: A watch without the expected report keeps the window
-
-- **WHEN** the expected report does not exist and no handback arrives
-- **THEN** the watch ends `timeout` only after the 20-minute window passes with no activity in the directory
-
-### Requirement: A coordinator receives a report on the handback or on delivered, whichever comes first
-
-When a worker's handback or a watch's `delivered` result arrives, the coordinator SHALL receive the expected report once, as `sai/policies/subagent-coordinator.md` § Receive says. A late handback, one that arrives after its watch already led to the report through `delivered`, SHALL be ignored: the coordinator SHALL NOT receive the report again, SHALL spend no attempt, and SHALL NOT take that notice as the answer to a later message. A `delivered` result for a report already received SHALL be ignored the same way. While that late handback is still due, when a later message is already sent, its expected report does not exist, and the notice names no report, the coordinator SHALL treat the first such notice as the late one and keep waiting under the running watch. When no report is saved, the watch SHALL NOT end early, and the ping after 20 minutes SHALL stay. Any other handback without a saved report SHALL still lead to the request to save it, as `sai/policies/subagent-coordinator.md` § Invalid reports and hung workers says.
-
-#### Scenario: Late handback after delivered
-
-- **WHEN** a handback arrives after the watch already received the report through `delivered`
-- **THEN** the coordinator ignores it, receives nothing again, and spends no attempt
-
-#### Scenario: Delivered for a report already received
-
-- **WHEN** a `delivered` result arrives for a report the coordinator has already received
-- **THEN** the coordinator ignores it
-
-#### Scenario: Notice without a report while a later message waits
-
-- **WHEN** a report was received through `delivered` and its handback has not arrived, a later message is already sent, its expected report does not exist, and a notice names no report
-- **THEN** the coordinator treats the notice as the late one of the earlier turn and keeps waiting under the running watch
-
-#### Scenario: Handback without a report and no late handback due
-
-- **WHEN** a handback arrives, the expected report does not exist, and no late handback is due
-- **THEN** the coordinator stops the watch and asks the worker to save the report of the work already done
-
-#### Scenario: No report saved
-
-- **WHEN** no report is saved and no notice arrives
-- **THEN** the watch does not end early and the ping after 20 minutes stays
