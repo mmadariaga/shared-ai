@@ -104,18 +104,24 @@ const SETTING_KEYS = {
   build: { publication: 'pr.publishAfterRun', expert: 'expert.build' },
   'deep-review': { expert: 'expert.deepReview' },
 };
+// Unattended defaults (Build only, with --unattended): a publication left unanswered publishes a PR ready for review,
+// and an expert left unset, or set to `ask` by the project, runs `auto`. A recorded `ask` stays recorded, with `applied: 'auto'`.
+const UNATTENDED_DEFAULTS = { build: { publication: 'yes', expert: 'auto' } };
 
 function resolveAnswers(args, recorded, readSettings, cwd) {
   const questions = [];
   const answers = {};
   const replacements = {};
   const keys = SETTING_KEYS[args.caller];
+  const unattended = args.caller === 'build' && args.unattended === true;
   for (const [field, values] of Object.entries(ANSWER_FIELDS[args.caller])) {
     const saved = recorded?.[field === 'expert' ? 'expert_answer' : field];
     const flag = args[field];
     if (flag) {
       answers[field] = { value: flag, source: 'flag' };
       if (values.includes(saved) && flag !== saved) replacements[field] = { previous: saved, value: flag };
+    } else if (unattended && saved === 'ask') {
+      answers[field] = { value: 'ask', applied: 'auto', source: 'recorded' };
     } else if (values.includes(saved)) {
       answers[field] = { value: saved, source: 'recorded' };
     } else {
@@ -126,8 +132,13 @@ function resolveAnswers(args, recorded, readSettings, cwd) {
   for (const field of questions) {
     const key = keys[field];
     const value = settings.values[key];
-    if ((field === 'expert' ? EXPERT : ['yes', 'no']).includes(value)) {
+    if ((field === 'expert' ? EXPERT : ['yes', 'no']).includes(value) && !(unattended && value === 'ask')) {
       answers[field] = { value, source: 'setting', key };
+    }
+  }
+  if (unattended) {
+    for (const field of questions.filter(name => !answers[name])) {
+      answers[field] = { value: UNATTENDED_DEFAULTS.build[field], source: 'unattended' };
     }
   }
   return { answers, replacements, questions: questions.filter(field => !answers[field]), warnings: settings.warnings, notices: settings.notices ?? [] };

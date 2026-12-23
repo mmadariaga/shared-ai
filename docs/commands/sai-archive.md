@@ -8,6 +8,7 @@ Checks that a change is ready and moves it from the active changes area to the a
 
 - `--fast-track`: skips the commit selector after the archive and creates the local commit directly. Other safety confirmations remain in place.
 - `--push yes|no`: answers the push question in advance and overrides `archive.pushAfterRun`. Without it, the `archive.pushAfterRun` setting settles the answer: `yes` pushes after the archive commit without asking (a branch with no upstream that is not a change branch still gets the question), `no` never pushes, and `ask`, an absent key, or an invalid value asks once before the archive, naming the branch and its destination (its upstream, or `origin/<branch>` when it has none). A `--push` with any other value, or with no value, ends the run before anything is written. `--fast-track` neither skips the question nor counts as the answer.
+- `--unattended`: runs the whole command with no question. The exact change name is required, even with one active change: without it the command stops before anything is written. The push answer, when no `--push` or setting gives one, pushes a branch that has an upstream or is a change branch, and does not push any other branch. The commit gate creates a new commit and never amends. A stop keeps the work and publishes nothing, and the closing report lists each default applied.
 - `Direct build` route: allows an authorized run to prepare and complete the order of synchronization, archiving, staging changes, and creating a local commit.
 
 ## In detail

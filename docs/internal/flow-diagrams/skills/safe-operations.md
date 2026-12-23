@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | Kind | Skill (guardrail, no flow of its own) |
-| Size | Always loaded: 1.9k; with every on-demand file: 1.9k. |
+| Size | Always loaded: 2.1k; with every on-demand file: 2.1k. |
 | Source | `skills/universal/safe-operations/SKILL.md` |
 | Granted by | the profiles of the always-loading commands; `boot`'s `skills: ["*"]` covers `/sai-worktree`, `/sai-retire-docs`, and `/sai-explore` |
 
 ## Role
 
-**Prompts:** Always loaded: 1.9k; with every on-demand file: 1.9k.
+**Prompts:** Always loaded: 2.1k; with every on-demand file: 2.1k.
 
 Weighs reversibility and impact of every action. Local, reversible actions go
 ahead; destructive, hard-to-reverse, or shared-system actions wait for a
@@ -20,7 +20,7 @@ publication answer).
 
 ```mermaid
 flowchart TD
-    A["Action<br/>skills/universal/safe-operations/SKILL.md (1.9k)"] --> K{"Kind"}
+    A["Action<br/>skills/universal/safe-operations/SKILL.md (2.1k)"] --> K{"Kind"}
     K -->|"local, reversible"| GO["Go ahead"]
     K -->|"destructive / hard to reverse /<br/>visible to others"| H{"Confirmation held<br/>for this exact operation?"}
     H -->|yes| GO
@@ -49,17 +49,17 @@ Grouped by loader file. **Always** loads it with `Fetch` when the card loads; **
 
 ## Load tree
 
-Root: `skills/universal/safe-operations/SKILL.md`, installed as `skills/safe-operations/SKILL.md`. Always loaded: 1.9k; with every on-demand file: 1.9k.
+Root: `skills/universal/safe-operations/SKILL.md`, installed as `skills/safe-operations/SKILL.md`. Always loaded: 2.1k; with every on-demand file: 2.1k.
 
 Raw `fetch.js` output:
 
 ```text
-skills/safe-operations/SKILL.md  (1.9k)
+skills/safe-operations/SKILL.md  (2.1k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["skills/safe-operations/SKILL.md (1.9k)"]
+    N0["skills/safe-operations/SKILL.md (2.1k)"]
 ```
 
 ## Links

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 82.4k; with every on-demand file: 262.0k. |
+| Size | Always loaded: 82.4k; with every on-demand file: 264.4k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 82.4k; with every on-demand file: 262.0k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 82.4k; with every on-demand file: 264.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 262.1k chars
+graph: 1 entries, 39 nodes, 27 conditional, 5 skills, 0 unresolved, 264.5k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.3k)
@@ -195,7 +195,8 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/policies/sai-learnings-format.md  (6.9k)
       ? sai/policies/decision-record-creation.md  (5.1k)
     ? sai/commands/build/expert-checkpoint.md  (17.1k)
-    ? sai/commands/build/coordinator.md  (16.2k)
+    ? sai/commands/build/coordinator.md  (16.5k)
+      ? sai/policies/unattended-run.md  (2.1k)
       ? sai/policies/publication-answer.md  (3.4k)
       ? sai/policies/question-rounds.md  (2.4k)
       ? sai/policies/question-context.md  (2.0k)
@@ -245,13 +246,14 @@ flowchart LR
         N33["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N34["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N35["🔗 commands/build/expert-checkpoint.md (17.1k)<br/>expert and review stages"]
-        N36["🔗 commands/build/coordinator.md (16.2k)<br/>build card"]
-        N37["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
-        N38["policies/question-rounds.md (2.4k)"]
-        N39["policies/question-context.md (2.0k)<br/>question shape"]
-        N40["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
-        N41["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N42["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
+        N36["🔗 commands/build/coordinator.md (16.5k)<br/>build card"]
+        N37["policies/unattended-run.md (2.1k)"]
+        N38["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
+        N39["policies/question-rounds.md (2.4k)"]
+        N40["policies/question-context.md (2.0k)<br/>question shape"]
+        N41["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
+        N42["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
+        N43["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -289,14 +291,15 @@ flowchart LR
     N22 -.->|"Close 3, invoked directly"| N34
     N2 -.->|"applied auto or ask after the fix segment"| N35
     N2 -.->|"final verification, segment 5 ran"| N36
-    N36 -.->|"when publication choice or target needs it"| N37
-    N36 -.->|"on demand"| N38
+    N36 -.->|"on demand"| N37
+    N36 -.->|"when publication choice or target needs it"| N38
     N36 -.->|"on demand"| N39
-    N36 -.->|"after the final commit"| N40
-    N36 -.->|"answer yes or draft, build completed"| N41
-    N36 -.->|"on demand"| N42
+    N36 -.->|"on demand"| N40
+    N36 -.->|"after the final commit"| N41
+    N36 -.->|"answer yes or draft, build completed"| N42
+    N36 -.->|"on demand"| N43
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41,N42 lazy
+    class N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41,N42,N43 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

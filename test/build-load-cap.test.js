@@ -14,10 +14,10 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 40816, opencode: 40816 }],
-  ['implement/coordinator.md', null, { claude: 140264, opencode: 140885 }],
-  ['deep-review/coordinator.md', null, { claude: 90704, opencode: 91236 }],
-  ['direct-build/run.md', null, { claude: 83356, opencode: 84434 }],
+  ['build/coordinator.md', null, { claude: 41104, opencode: 41104 }],
+  ['implement/coordinator.md', null, { claude: 140466, opencode: 141087 }],
+  ['deep-review/coordinator.md', null, { claude: 90906, opencode: 91438 }],
+  ['direct-build/run.md', null, { claude: 83558, opencode: 84636 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 33497, opencode: 33554 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 31469, opencode: 31526 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 32108, opencode: 32143 }],
@@ -197,7 +197,7 @@ for (const harness of ['claude', 'opencode']) {
         return JSON.parse(result.stdout);
       };
       assert.deepEqual(run('invocation.js', ['build', '--cwd', cwd, '--', '--parent-branch', 'release/a']),
-        { ok: true, change_name: 'test-change', publish: null, expert: null, parent_branch: 'release/a' });
+        { ok: true, change_name: 'test-change', publish: null, expert: null, unattended: false, parent_branch: 'release/a' });
       assert.deepEqual(run('file-manifest.js', ['startable', 'test-change', '--cwd', cwd, '--json']), { ok: true });
     });
     await t.test('Direct Build wrapper startup', () => {

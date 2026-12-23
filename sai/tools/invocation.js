@@ -48,10 +48,11 @@ const USAGE = {
           + 'as --change-name, and only the options that precede the document), or name (a kebab-case change name). '
           + '--publish takes yes|no|draft (draft is yes); a bare --publish is yes, and leaves the next word as input while the input is still pending. '
           + '--expert takes no|auto|ask; a bare --expert, at the end or before another option, is auto. '
+          + '--unattended asks no question: each answer resolves to its default or the run stops; it takes no --expert ask. '
           + 'Words after the primary input come back in unclassified: they belong to the user\'s feedback, which never goes through this tool. '
           + 'A --block-file or --block-hash token (bare or --flag=value) is the retired "Ready to Propose" block: it is refused before any other classification.',
-        'Prints {ok:true, form, url | change_name [, document_file, hash], publish, expert, unclassified} (exit 0) or {ok:false, message} (exit 1). '
-          + 'publish and expert are null when the flag is absent. Usage errors exit 2.',
+        'Prints {ok:true, form, url | change_name [, document_file, hash], publish, expert, unattended, unclassified} (exit 0) or {ok:false, message} (exit 1). '
+          + 'publish and expert are null when the flag is absent; unattended is false when it is. Usage errors exit 2.',
       ],
       examples: [
         `${IM} plan -- add-dark-mode --publish no`,
@@ -67,10 +68,10 @@ const USAGE = {
       notes: [
         'Takes --publish yes|no|draft (a bare --publish is yes, and leaves the next word as input while no change name was given), --expert no|auto|ask '
           + '(bare: auto, at the end or before another option), and --parent-branch <branch> out of the /sai-build arguments. '
-          + 'Any other word that starts with -- is refused as an unknown option.',
+          + '--unattended asks no question and takes no --expert ask. Any other word that starts with -- is refused as an unknown option.',
         'Accepts at most one kebab-case change name. If omitted, selects the sole non-archive change directory with tasks.md. '
           + 'Checks that the selected plan is startable. --cwd defaults to the current directory.',
-        'Prints {ok:true, change_name, publish, expert, parent_branch} (exit 0) or {ok:false, message} (exit 1). '
+        'Prints {ok:true, change_name, publish, expert, unattended, parent_branch} (exit 0) or {ok:false, message} (exit 1). '
           + 'Absent flags return null. The result does not authorize publication or resolve an answer.',
       ],
       examples: [`${IM} build --cwd "/path/to/project root" -- add-dark-mode --publish draft --parent-branch main`],
@@ -167,8 +168,8 @@ function attached(token, flag) {
  * Walks the external arguments: takes the flags `spec` names out and returns their values with the remaining words.
  * `pending()` says whether the input is still missing, for the bare `--publish` rule.
  */
-function walk(tokens, { command, publish = null, expert = false, parentBranch = false, documentFlags = false, pending }) {
-  const found = { publish: null, expert: null, parentBranch: null, documentFile: [], documentHash: [], words: [] };
+function walk(tokens, { command, publish = null, expert = false, unattended = false, parentBranch = false, documentFlags = false, pending }) {
+  const found = { publish: null, expert: null, unattended: false, parentBranch: null, documentFile: [], documentHash: [], words: [] };
   const seen = new Set();
   const once = (flag, message) => {
     if (seen.has(flag)) refuse(message);
@@ -212,6 +213,11 @@ function walk(tokens, { command, publish = null, expert = false, parentBranch = 
       } else {
         refuse(expertLine);
       }
+      continue;
+    }
+    if (unattended && token === '--unattended') {
+      once('--unattended', `Cannot start /sai-${command}: --unattended is given once.`);
+      found.unattended = true;
       continue;
     }
     if (parentBranch && token === '--parent-branch') {
@@ -259,8 +265,9 @@ function documentName(text, command) {
 function classifyInput(tokens, { command, pasted, changeNames, invalid, feedback }) {
   refuseRetiredBlock(tokens, command);
   const pendingInput = found => !pasted && found.words.length === 0 && !(found.documentFile.length && found.documentHash.length);
-  const found = walk(tokens, { command, publish: PUBLISH[command], expert: true, documentFlags: true, pending: pendingInput });
-  const answers = { publish: found.publish === 'draft' ? 'yes' : found.publish, expert: found.expert };
+  const found = walk(tokens, { command, publish: PUBLISH[command], expert: true, unattended: command === 'plan', documentFlags: true, pending: pendingInput });
+  if (found.unattended && found.expert === 'ask') refuse(`Cannot start /sai-${command}: --unattended takes no --expert ask.`);
+  const answers = { publish: found.publish === 'draft' ? 'yes' : found.publish, expert: found.expert, ...(command === 'plan' ? { unattended: found.unattended } : {}) };
   const referenced = found.documentFile.length + found.documentHash.length > 0;
   const accepted = (form, fields, rest) => {
     if (!feedback && rest.length) refuse(invalid);
@@ -323,13 +330,14 @@ function selectBuildChange(tokens, cwd) {
 }
 
 function parseBuild(tokens, cwd) {
-  const found = walk(tokens, { command: 'build', publish: PUBLISH.build, expert: true, parentBranch: true, pending: state => state.words.length === 0 });
+  const found = walk(tokens, { command: 'build', publish: PUBLISH.build, expert: true, unattended: true, parentBranch: true, pending: state => state.words.length === 0 });
+  if (found.unattended && found.expert === 'ask') refuse('Cannot start /sai-build: --unattended takes no --expert ask.');
   const unknown = found.words.find(word => word.startsWith('--'));
   if (unknown !== undefined) refuse(`Cannot start /sai-build: unknown option ${unknown}.`);
   const name = selectBuildChange(found.words, cwd);
   const entry = require('./file-manifest').checkStartable(name, cwd);
   if (!entry.ok) refuse(`${entry.named ? `Cannot start /sai-build for ${name}` : 'Cannot start /sai-build'}: ${entry.detail}`);
-  return { ok: true, change_name: name, publish: found.publish, expert: found.expert, parent_branch: found.parentBranch };
+  return { ok: true, change_name: name, publish: found.publish, expert: found.expert, unattended: found.unattended, parent_branch: found.parentBranch };
 }
 
 function parseDirectBuild(tokens, input) {

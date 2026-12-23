@@ -99,7 +99,7 @@ test('the usage declaration lints clean and every help example runs through the 
   assert.match(outcomes[referenceExample].json.message, /^Cannot start \/sai-plan: the document file does not verify against --document-hash/);
   const buildExample = outcomes[invocation.USAGE.subcommands.build.examples[0]];
   assert.equal(buildExample.code, 0);
-  assert.deepEqual(buildExample.json, { ok: true, change_name: 'add-dark-mode', publish: 'draft', expert: null, parent_branch: 'main' });
+  assert.deepEqual(buildExample.json, { ok: true, change_name: 'add-dark-mode', publish: 'draft', expert: null, unattended: false, parent_branch: 'main' });
   const deepExample = outcomes[invocation.USAGE.subcommands['deep-review'].examples[0]];
   assert.equal(deepExample.code, 0);
   assert.deepEqual(deepExample.json, {
@@ -117,14 +117,14 @@ test('the usage declaration lints clean and every help example runs through the 
 });
 
 test('plan classifies the four input forms with their own fields', () => {
-  assert.deepEqual(plan('add-dark-mode'), { ok: true, form: 'name', change_name: 'add-dark-mode', publish: null, expert: null, unclassified: [] });
-  assert.deepEqual(plan(ISSUE), { ok: true, form: 'url', url: ISSUE, publish: null, expert: null, unclassified: [] });
+  assert.deepEqual(plan('add-dark-mode'), { ok: true, form: 'name', change_name: 'add-dark-mode', publish: null, expert: null, unattended: false, unclassified: [] });
+  assert.deepEqual(plan(ISSUE), { ok: true, form: 'url', url: ISSUE, publish: null, expert: null, unattended: false, unclassified: [] });
   assert.deepEqual(invocation.parse(['plan', '--pasted-document', '--change-name', 'add-dark-mode', '--']),
-    { ok: true, form: 'pasted', change_name: 'add-dark-mode', publish: null, expert: null, unclassified: [] });
+    { ok: true, form: 'pasted', change_name: 'add-dark-mode', publish: null, expert: null, unattended: false, unclassified: [] });
   const stored = storedDocument(DOCUMENT);
   try {
     assert.deepEqual(plan('--document-hash', stored.hash, '--document-file', stored.file),
-      { ok: true, form: 'reference', change_name: 'plan-demo', document_file: stored.file, hash: stored.hash, publish: null, expert: null, unclassified: [] });
+      { ok: true, form: 'reference', change_name: 'plan-demo', document_file: stored.file, hash: stored.hash, publish: null, expert: null, unattended: false, unclassified: [] });
   } finally {
     fs.rmSync(stored.dir, { recursive: true, force: true });
   }
@@ -248,10 +248,23 @@ test('a referenced document needs exactly one kebab-case Change name line; fence
   }
 });
 
+test('unattended: plan and build take the flag, refuse --expert ask with it, and direct-build takes no flag', t => {
+  const { ready, build } = buildProject(t);
+  ready('add-dark-mode');
+  assert.equal(plan('add-dark-mode', '--unattended').unattended, true);
+  assert.deepEqual(plan('add-dark-mode', '--unattended', '--expert', 'ask'),
+    { ok: false, message: 'Cannot start /sai-plan: --unattended takes no --expert ask.' });
+  assert.equal(build('add-dark-mode', '--unattended').unattended, true);
+  assert.deepEqual(build('add-dark-mode', '--unattended', '--expert=ask'),
+    { ok: false, message: 'Cannot start /sai-build: --unattended takes no --expert ask.' });
+  assert.equal(build('add-dark-mode', '--unattended', '--unattended').ok, false);
+  assert.equal(directBuild(ISSUE, '--unattended').ok, false);
+});
+
 test('build preserves flag values, positions, bare forms and refusals', t => {
   const { ready, build } = buildProject(t);
   ready('add-dark-mode');
-  const expected = { ok: true, change_name: 'add-dark-mode', publish: null, expert: null, parent_branch: null };
+  const expected = { ok: true, change_name: 'add-dark-mode', publish: null, expert: null, unattended: false, parent_branch: null };
   assert.deepEqual(build(), expected);
   assert.deepEqual(build('--publish=draft', '--parent-branch', 'feature/x', 'add-dark-mode', '--expert', 'ask'),
     { ...expected, publish: 'draft', parent_branch: 'feature/x', expert: 'ask' });
