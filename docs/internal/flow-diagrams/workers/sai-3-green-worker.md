@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 13.2k; with every on-demand file: 14.1k. |
+| Size | Always loaded: 8.5k; with every on-demand file: 9.4k. |
 | Card | `sai/commands/implement/green-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
@@ -20,13 +20,13 @@ the expert's changes.
 
 ## Flow
 
-**Prompts:** Always loaded: 7.1k; with every on-demand file: 8.0k.
+**Prompts:** Always loaded: 6.4k; with every on-demand file: 7.3k.
 
 ```mermaid
 flowchart TD
     C["Creation message: --report-dir + first step brief"] --> M{"Message kind"}
     M -->|"step brief (Active step: … — follow green-step.md (1.0k))"| TI
-    subgraph WC["implement/worker-common.md (3.5k) › § Step message"]
+    subgraph WC["implement/worker-common.md (3.1k) › § Step message"]
         TI["Read the brief · fetch the step file once"]
     end
     TI --> G1
@@ -36,9 +36,9 @@ flowchart TD
         G2 --> G3["3. Run the tests as the card's § Done says, iterate<br/>(closure-criterion step: run the command or read the file)"]
     end
     G3 --> D
-    subgraph GW["implement/green-worker.md (2.6k)"]
+    subgraph GW["implement/green-worker.md (2.2k)"]
         D{"§ Done<br/>tests pass (proof check or test_command),<br/>receipt copied, no placeholder left?"}
-        D -->|"needs a test change, alone or with a stub signature"| NI["§ Needs input<br/>failing test, contradiction, path, ways forward"]
+        D -->|"needs a test or stub-signature change"| NI["§ Needs input<br/>failing test, contradiction, path, ways forward"]
     end
     M -->|"expert-change list (/sai-build, /sai-deep-review stages)"| EL
     subgraph ECL["implement/expert-change-list.md (0.9k)"]
@@ -47,7 +47,7 @@ flowchart TD
     D -->|yes| REP
     NI --> REP
     EL --> REP
-    subgraph WC2["implement/worker-common.md (3.5k) › § Report"]
+    subgraph WC2["implement/worker-common.md (3.1k) › § Report"]
         REP["subagent-reports.js put --command implement (validates first)<br/>into the named file → closing line"]
     end
     REP --> W{"Next message"}
@@ -76,42 +76,39 @@ names extra production files and the closure-criterion check. On an expert-chang
 
 ## Load tree
 
-Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 13.2k; with every on-demand file: 14.1k.
+Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 8.5k; with every on-demand file: 9.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 1 conditional, 1 skills, 0 unresolved, 14.1k chars
-sai/commands/implement/green-worker.md  (2.6k)
-  sai/commands/implement/worker-common.md  (3.5k)
+graph: 1 entries, 5 nodes, 1 conditional, 1 skills, 0 unresolved, 9.4k chars
+sai/commands/implement/green-worker.md  (2.2k)
+  sai/commands/implement/worker-common.md  (3.1k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
   sai/policies/repository-artifact-scope.md  (1.5k)
-  sai/policies/out-of-scope-fixes.md  (3.9k)
   ? sai/commands/implement/expert-change-list.md  (0.9k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/green-worker.md (2.6k)"]
+    N0["commands/implement/green-worker.md (2.2k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (3.1k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
         N3["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
-        N5["policies/out-of-scope-fixes.md (3.9k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["commands/implement/expert-change-list.md (0.9k)<br/>verdicts on the expert's changes"]
+        N5["commands/implement/expert-change-list.md (0.9k)<br/>verdicts on the expert's changes"]
     end
     N0 --> N1
     N1 --> N2
     N1 --> N3
     N0 --> N4
-    N0 --> N5
-    N0 -.->|"an expert-change list arrives"| N6
+    N0 -.->|"an expert-change list arrives"| N5
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6 lazy
+    class N5 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

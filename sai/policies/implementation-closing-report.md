@@ -14,7 +14,6 @@ The report has two blocks in this order. The last line belongs to `Next step`.
    - `stopped`: the command did not complete, including failure, cancellation, blocking, and an unanswered escalation. The cause comes first, then the warnings.
 
    Below the state, list the warnings from least to most important. Each warning is one short line with its effect. Name every uncovered part of the work as a warning. Answer overrides (`Answers:`) follow the state and any stop cause.
-   With declared out-of-scope fixes, add an `Out-of-scope fixes` block after the warnings, one line per fix with its file, change, and reason, from the run's `declared-fixes.md`, read before its directory is removed. Without fixes, omit the block.
 2. **Next step** holds the decision to review, when one exists, and the action. It includes the PR link when a PR exists.
 
 The last line states the state and the action in one sentence:

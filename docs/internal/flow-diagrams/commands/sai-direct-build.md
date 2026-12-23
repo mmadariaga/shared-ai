@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 97.9k; with every on-demand file: 180.2k. |
+| Size | Always loaded: 97.9k; with every on-demand file: 180.0k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -129,12 +129,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 97.9k; with every on-demand file: 180.2k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 97.9k; with every on-demand file: 180.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 180.4k chars
+graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 180.2k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (7.7k)
@@ -172,7 +172,7 @@ commands/sai-direct-build.md  (0.8k)
         ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/publication-answer.md  (2.9k)
     ? sai/commands/build/publication.md  (5.3k)
-    ? sai/policies/implementation-closing-report.md  (3.7k)
+    ? sai/policies/implementation-closing-report.md  (3.5k)
 ```
 
 ```mermaid
@@ -217,7 +217,7 @@ flowchart LR
         N34["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N35["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N36["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N37["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
+        N37["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
