@@ -1,6 +1,6 @@
 # Unattended completed-plan publication
 
-The plan is already complete and its run holds the answer `yes` to the publication question of its Start (`@sai/commands/plan/coordinator.md` § Publication answer). That answer is the held confirmation for the operations below on the current change branch, which later implementation reuses: the local plan commit, the non-force push, and the creation or update of one draft request. This action starts no implementation, never marks a request ready, and never stops the run: every failure is a skipped publication with its reason in the closing report.
+The plan is already complete and its run holds the answer `yes` to the publication question of its Start (`@sai/commands/plan/coordinator.md` § Start round). That answer is the held confirmation for the operations below on the current change branch, which later implementation reuses: the local plan commit, the non-force push, and the creation or update of one draft request. This action starts no implementation, never marks a request ready, and never stops the run: every failure is a skipped publication with its reason in the closing report.
 
 Load the `to-pr` skill and follow its destination, content and recovery workflow with its `unattended.md` overlay, with the completed change name and an explicit `publish_pr_as_draft: true` request. The inclusion step below runs after destination selection and before drafting the final request. It is the only exception to ordinary planning's ignored-file rule.
 

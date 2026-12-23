@@ -82,7 +82,7 @@ On successful planning, `/sai-plan` SHALL present one concise consolidated plan 
 
 ### Requirement: /sai-plan resolves its publication answer at the start of the run
 
-`/sai-plan` SHALL load `sai/policies/publication-answer.md` in its publication answer section and resolve the answer once after the start-up questions and the spec segment's document validation, before its first worker is created. It SHALL supply its parsed `--publish` value (bare `--publish` is `yes`, and `draft` is normalized to `yes`), the `publication` field of the `plan-run@1` run view, the allowed values `yes` and `no`, and the wording and options of its question. It SHALL record the resolved answer in `plan-run@1` before dispatch. The question SHALL name the change, SHALL state that a new request is created as a draft and an open request keeps its draft or ready state, and SHALL offer `Publish draft plan` (`yes`) and `Do not publish` (`no`). The answer SHALL be the held confirmation for exactly the plan-document commit, the non-force push of the branch, and the creation or update of its request. Invocation SHALL continue to authorize ordinary local planning commits independently of the publication answer.
+`/sai-plan` SHALL load `sai/policies/publication-answer.md` in its publication answer section and resolve the answer once in the Start round after the spec segment's document validation, before its first worker is created. It SHALL supply its parsed `--publish` value (bare `--publish` is `yes`, and `draft` is normalized to `yes`), the `publication` field of the `plan-run@1` run view, the allowed values `yes` and `no`, and the wording and options of its question. It SHALL record the resolved answer in `plan-run@1` before dispatch. The question SHALL name the change, SHALL state that a new request is created as a draft and an open request keeps its draft or ready state, and SHALL offer `Publish draft plan` (`yes`) and `Do not publish` (`no`). The answer SHALL be the held confirmation for exactly the plan-document commit, the non-force push of the branch, and the creation or update of its request. Invocation SHALL continue to authorize ordinary local planning commits independently of the publication answer.
 
 #### Scenario: Run ending at its input checks asks nothing
 
@@ -92,17 +92,17 @@ On successful planning, `/sai-plan` SHALL present one concise consolidated plan 
 #### Scenario: The argument wins
 
 - **WHEN** `/sai-plan` is invoked with `--publish no` in a project whose `pr.publishAfterRun` is `yes`
-- **THEN** the answer is `no`, it is recorded in `plan-run@1`, and no question is asked
+- **THEN** the answer is `no`, it is recorded in `plan-run@1`, and no publication question is asked
 
 #### Scenario: A resumed run reuses its recorded answer
 
 - **WHEN** an interrupted run that recorded `yes` resumes without a `--publish` argument
-- **THEN** the run reuses `yes` and asks nothing
+- **THEN** the run reuses `yes` without repeating the publication question
 
 #### Scenario: The setting answers the question
 
 - **WHEN** no `--publish` argument and no recorded answer exist and `pr.publishAfterRun` returns `yes`
-- **THEN** the answer is `yes`, the setting's warnings are printed verbatim, and no question is asked
+- **THEN** the answer is `yes`, the setting's warnings are printed verbatim, and no publication question is asked
 
 #### Scenario: Ask, absent, or invalid setting leads to the question
 
@@ -112,12 +112,12 @@ On successful planning, `/sai-plan` SHALL present one concise consolidated plan 
 #### Scenario: Detached HEAD
 
 - **WHEN** the answer would come from the question and HEAD is detached
-- **THEN** no question is asked, no answer is recorded, and the closing report says that nothing is published because HEAD is detached
+- **THEN** no publication question is asked, no answer is recorded, and the closing report says that nothing is published because HEAD is detached
 
 #### Scenario: Start-up questions come before the publication question
 
 - **WHEN** `/sai-plan <url>` imports the issue and the publication answer must be asked
-- **THEN** the branch and assignment questions of Start step 6 are asked first, and the publication question names the branch that the branch answer produced
+- **THEN** the eligible branch and assignment questions precede publication in the same round, and publication names both possible sources when a branch is offered
 
 ### Requirement: /sai-plan accepts a --publish argument
 

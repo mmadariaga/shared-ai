@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 51.8k; with every on-demand file: 68.0k. |
+| Size | Always loaded: 52.0k; with every on-demand file: 68.2k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -16,11 +16,11 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
-**Prompts:** Always loaded: 14.0k; with every on-demand file: 14.0k.
+**Prompts:** Always loaded: 15.2k; with every on-demand file: 15.2k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["spec/coordinator.md (5.3k) › § Start"]
+    subgraph ST["spec/coordinator.md (5.5k) › § Start"]
         S4[("1. In Plan's open session: segment-start spec<br/>reset spec-steps@1<br/>(pasted document → document.md)")]
         S4 --> S2["2. Every input starts the segment<br/>document · feedback · existing or partial artifacts · name alone"]
         S2 --> DOC{"A document came?"}
@@ -28,18 +28,18 @@ flowchart TD
         DOC -->|yes| S5>"3. Validate the document<br/>change-document.js (Dispatchable contract)"]
         S5 -->|flagged lines| HJ["block-hygiene-judgment"]
         S5 -->|refused| STOP["Report validation failure and stop before dispatch"]
-        S5 --> S6["4. Record the dirty baseline (once per run, plan-git.js)"]
+        S5 --> ROUND["Plan Start round and branch step"] --> S6["4. Record the dirty baseline (once per run, plan-git.js)"]
         HJ --> S6
     end
-    S6 --> ANS[["🔗 plan/coordinator.md (6.9k) resolves Start answers<br/>before the first worker"]]
+    S6 --> ANS[["🔗 plan/coordinator.md (7.9k) resolves Start answers<br/>before the first worker"]]
     ANS --> SEG
-    subgraph SG["spec/coordinator.md (5.3k) › § The segment"]
+    subgraph SG["spec/coordinator.md (5.5k) › § The segment"]
         SEG["🔗 Binding spec-worker.md (1.8k)<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]
         CYC --> MC>"¶ Mechanical checks<br/>verify Spec proof"]
         MC --> DSA["¶ Decision-summary assumptions → assumptions.md"]
     end
     DSA --> CL
-    subgraph C["spec/coordinator.md (5.3k) › § Close"]
+    subgraph C["spec/coordinator.md (5.5k) › § Close"]
         CL["Return evidence and notices to Plan"]
         CL --> DONE[("segment-done spec<br/>Plan keeps the session open")]
     end
@@ -56,13 +56,13 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 51.8k; with every on-demand file: 68.0k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 52.0k; with every on-demand file: 68.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 68.0k chars
-sai/commands/spec/coordinator.md  (5.3k)
+graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 68.2k chars
+sai/commands/spec/coordinator.md  (5.5k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -82,7 +82,7 @@ sai/commands/spec/coordinator.md  (5.3k)
 
 ```mermaid
 flowchart LR
-    N0["commands/spec/coordinator.md (5.3k)<br/>spec segment"]
+    N0["commands/spec/coordinator.md (5.5k)<br/>spec segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/remember.md (2.8k)<br/>standing session rules"]
         N2["🔗 token-efficient-languages skill"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 82.4k; with every on-demand file: 261.2k. |
+| Size | Always loaded: 82.4k; with every on-demand file: 262.0k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -50,7 +50,7 @@ flowchart TD
 
 ## 2. Start round
 
-**Prompts:** Always loaded: 25.3k; with every on-demand file: 36.3k.
+**Prompts:** Always loaded: 25.3k; with every on-demand file: 36.4k.
 
 ```mermaid
 flowchart TD
@@ -65,7 +65,7 @@ flowchart TD
         RET --> ER{"Verdict: answers.expert,<br/>or expert in questions"}
         ER --> UN{"--unattended?"}
         UN -->|no| Q(["¶ Without --unattended: one native call<br/>expert question (only when pending) ·<br/>audit multi-select: Security, Performance, Accessibility"])
-        Q -.->|"expert question pending"| EXP["expert.md (9.9k) › § The answer<br/>its Start question"]
+        Q -.->|"expert question pending"| EXP["expert.md (10.0k) › § The answer<br/>its Start question"]
         UN -->|yes| DEF["¶ With --unattended<br/>no answer → auto · ask applied as auto ·<br/>every audit the triage activates"]
         Q -->|"no audit selected"| EMPTY["¶ Empty selection<br/>Nothing to review … (end)"]
         Q --> REC["Hold selected audits and the applied answer for preparation"]
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 82.4k; with every on-demand file: 261.2k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 82.4k; with every on-demand file: 262.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 261.4k chars
+graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 262.1k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.3k)
@@ -177,7 +177,7 @@ commands/sai-deep-review.md  (1.0k)
       sai/policies/obstacle-escalation.md  (6.4k)
       sai/orchestration/workers/bindings/review-worker.md  (1.8k)
     ? sai/policies/implement-ownership.md  (1.1k)
-    ? sai/policies/expert.md  (9.9k)
+    ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/commands/audit/coordinator.md  (4.6k)
@@ -196,8 +196,8 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/policies/decision-record-creation.md  (5.1k)
     ? sai/commands/build/expert-checkpoint.md  (17.1k)
     ? sai/commands/build/coordinator.md  (16.2k)
-      ? sai/policies/publication-answer.md  (2.9k)
-      ? sai/policies/question-rounds.md  (2.2k)
+      ? sai/policies/publication-answer.md  (3.4k)
+      ? sai/policies/question-rounds.md  (2.4k)
       ? sai/policies/question-context.md  (2.0k)
       ? sai/policies/change-telemetry.md  (3.8k)
       ? sai/commands/build/publication.md  (5.3k)
@@ -227,7 +227,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N17["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
-        N18["policies/expert.md (9.9k)<br/>expert checkpoint"]
+        N18["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N19["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N20["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N21["🔗 commands/audit/coordinator.md (4.6k)<br/>audit cycle"]
@@ -246,8 +246,8 @@ flowchart LR
         N34["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N35["🔗 commands/build/expert-checkpoint.md (17.1k)<br/>expert and review stages"]
         N36["🔗 commands/build/coordinator.md (16.2k)<br/>build card"]
-        N37["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
-        N38["policies/question-rounds.md (2.2k)"]
+        N37["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
+        N38["policies/question-rounds.md (2.4k)"]
         N39["policies/question-context.md (2.0k)<br/>question shape"]
         N40["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N41["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]

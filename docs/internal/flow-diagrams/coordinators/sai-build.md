@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 34.2k; with every on-demand file: 226.2k. |
+| Size | Always loaded: 34.2k; with every on-demand file: 227.0k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -91,7 +91,7 @@ worker directly, in patch mode, and runs under every answer.
 
 ## 3. Expert and review stages
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 29.1k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 29.2k.
 
 `expert-checkpoint.md` runs under every answer; its expert stage runs only under
 `auto` or `ask`, and its skip rules read the recorded `expert_checkpoint`
@@ -119,8 +119,8 @@ flowchart TD
     P1 -->|"no without a checkpoint, or expert checkpoint"| V1
     P1 -->|"done, skipped, or review under no"| SKIP2["Go to the final verification"]
     subgraph XS["expert-checkpoint.md (17.1k) › § Expert stage"]
-        X1["1. § Workers creates the expert on first need<br/>(Fetch? expert.md (9.9k) § Worker pass): mode mutations,<br/>Allowed write paths = product + eligible new siblings"]
-        X1 --> X2["2. Receive its report (a first invalid one goes back once, expert.md (9.9k))<br/>(stays invalid / missing / failed = failed pass → scope,<br/>restore pre-stage content, no commit, emit code_owner implementer;<br/>restore-uncertain stops)"]
+        X1["1. § Workers creates the expert on first need<br/>(Fetch? expert.md (10.0k) § Worker pass): mode mutations,<br/>Allowed write paths = product + eligible new siblings"]
+        X1 --> X2["2. Receive its report (a first invalid one goes back once, expert.md (10.0k))<br/>(stays invalid / missing / failed = failed pass → scope,<br/>restore pre-stage content, no commit, emit code_owner implementer;<br/>restore-uncertain stops)"]
         X2 --> X3>"3. Run the attribution<br/>plan-git.js scope over product.txt"]
         X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker); none kept or no answer →<br/>create one (green-worker binding), relay + hand-over as its creation message"]
         X4 --> X5["5. Continue the expert with the answers<br/>(¶ Feedback round)"]
@@ -168,7 +168,7 @@ verification ends.
 
 ## 4. Final verification and close
 
-**Prompts:** Always loaded: 19.1k; with every on-demand file: 24.5k.
+**Prompts:** Always loaded: 19.7k; with every on-demand file: 25.0k.
 
 ```mermaid
 flowchart TD
@@ -186,7 +186,7 @@ flowchart TD
     end
     F4C --> CT
     subgraph CL["coordinator.md (16.2k) › § Close"]
-        CT["¶ Telemetry<br/>--command sai-build"] --> PB{"🔗 ¶ Publication<br/>publication-answer.md (2.9k) § Hold the authorization<br/>pending: pending-findings.md"}
+        CT["¶ Telemetry<br/>--command sai-build"] --> PB{"🔗 ¶ Publication<br/>publication-answer.md (3.4k) § Hold the authorization<br/>pending: pending-findings.md"}
         PB -.->|authorized| PUB[["🔗 build/publication.md (5.3k)<br/>publish_pr_as_draft false (yes) / true (draft)"]]
         PB -->|no| SS
         PUB --> SS["¶ Session<br/>close implement-{name} · remove the build directory"]
@@ -210,12 +210,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 34.2k; with every on-demand file: 226.2k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 34.2k; with every on-demand file: 227.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 226.4k chars
+graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 227.2k chars
 sai/commands/build/coordinator.md  (16.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -224,14 +224,14 @@ sai/commands/build/coordinator.md  (16.2k)
   ? sai/policies/tool-results.md  (3.2k)
   ? sai/policies/implement-ownership.md  (1.1k)
     ? [skill] safe-operations
-  ? sai/policies/publication-answer.md  (2.9k)
-  ? sai/policies/expert.md  (9.9k)
+  ? sai/policies/publication-answer.md  (3.4k)
+  ? sai/policies/expert.md  (10.0k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
       ? sai/policies/subagent-coordinator.md  (10.1k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
-  ? sai/policies/question-rounds.md  (2.2k)
+  ? sai/policies/question-rounds.md  (2.4k)
   ? sai/policies/question-context.md  (2.0k)
   ? sai/policies/remember.md  (2.8k)
     ? [skill] token-efficient-languages
@@ -269,14 +269,14 @@ flowchart LR
         N5["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N6["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N7["🔗 safe-operations skill"]
-        N8["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
-        N9["policies/expert.md (9.9k)<br/>expert checkpoint"]
+        N8["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
+        N9["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N10["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N11["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
         N12["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N13["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N14["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N15["policies/question-rounds.md (2.2k)"]
+        N15["policies/question-rounds.md (2.4k)"]
         N16["policies/question-context.md (2.0k)<br/>question shape"]
         N17["policies/remember.md (2.8k)<br/>standing session rules"]
         N18["🔗 token-efficient-languages skill"]

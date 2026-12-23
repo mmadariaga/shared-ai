@@ -24,7 +24,7 @@ test('Plan gates same-session segments, final proof, then the local commit and C
       position = next;
     }
   };
-  ordered(plan, '## Segments', '@sai/commands/spec/coordinator.md', 'after its Start step 4',
+  ordered(plan, '## Segments', '@sai/commands/spec/coordinator.md', 'then Spec\'s step 4',
     '@sai/commands/design/coordinator.md', 'After both segments complete', '## Close');
   ordered(spec, 'Validate the document before any dispatch', 'Record the dirty baseline', 'bindings/spec-worker.md');
   ordered(design, 'Dispatch plan RED always', 'bindings/design-red-worker.md',

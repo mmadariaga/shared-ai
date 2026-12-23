@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 34.9k; with every on-demand file: 226.9k. |
+| Size | Always loaded: 34.9k; with every on-demand file: 227.7k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -63,7 +63,7 @@ inputs to its answers, `change_name` as the one identity downstream, and
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 16.2k; with every on-demand file: 86.3k.
+**Prompts:** Always loaded: 16.2k; with every on-demand file: 87.0k.
 
 After acceptance and warming Begin, one read-only inspection verifies ownership
 and classifies continuity. It resolves both answer sources unless a conflict
@@ -85,10 +85,10 @@ flowchart TD
     RET --> A
     subgraph ANS["build/coordinator.md (16.2k) › § Answers"]
         A{"Fresh positive, publication pending,<br/>or matching saved evidence?"}
-        A -.->|yes| PA[["🔗 ¶ Publication answer<br/>publication-answer.md (2.9k)<br/>to-pr.js authorization-target for fresh positives and pending questions"]]
+        A -.->|yes| PA[["🔗 ¶ Publication answer<br/>publication-answer.md (3.4k)<br/>to-pr.js authorization-target for fresh positives and pending questions"]]
         A -->|no| Q
         PA --> Q{"Any question outstanding?"}
-        Q -.->|yes| ROUND(["¶ Answer round<br/>question-rounds.md (2.2k) · question-context.md (2.0k) · remember.md (2.8k)<br/>publication, then expert.md (9.9k)<br/>native picker round or interactive text"])
+        Q -.->|yes| ROUND(["¶ Answer round<br/>question-rounds.md (2.4k) · question-context.md (2.0k) · remember.md (2.8k)<br/>publication, then expert.md (10.0k)<br/>native picker round or interactive text"])
         ROUND -->|unavailable| END
     end
     Q -.->|no| RUN
@@ -156,7 +156,7 @@ sequenceDiagram
         else product present
             opt answer auto / ask and expert stage not closed
                 C->>T: snapshot
-                C->>X: expert stage (expert.md (9.9k) § Worker pass)
+                C->>X: expert stage (expert.md (10.0k) § Worker pass)
                 loop ≤ 3 feedback rounds, while a pass changes files
                     X-->>C: changes
                     C->>T: scope over the product
@@ -210,12 +210,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.9k; with every on-demand file: 226.9k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 34.9k; with every on-demand file: 227.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 227.1k chars
+graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 227.9k chars
 commands/sai-build.md  (0.7k)
   [skill] fetch
   sai/commands/build/coordinator.md  (16.2k)
@@ -226,14 +226,14 @@ commands/sai-build.md  (0.7k)
     ? sai/policies/tool-results.md  (3.2k)
     ? sai/policies/implement-ownership.md  (1.1k)
       ? [skill] safe-operations
-    ? sai/policies/publication-answer.md  (2.9k)
-    ? sai/policies/expert.md  (9.9k)
+    ? sai/policies/publication-answer.md  (3.4k)
+    ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
         ? sai/policies/subagent-coordinator.md  (10.1k)
           ? sai/policies/stage-machine-steps.md  (3.6k)
             ? sai/policies/stage-machine.md  (5.9k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
-    ? sai/policies/question-rounds.md  (2.2k)
+    ? sai/policies/question-rounds.md  (2.4k)
     ? sai/policies/question-context.md  (2.0k)
     ? sai/policies/remember.md  (2.8k)
       ? [skill] token-efficient-languages
@@ -273,14 +273,14 @@ flowchart LR
         N7["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N8["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N9["🔗 safe-operations skill"]
-        N10["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
-        N11["policies/expert.md (9.9k)<br/>expert checkpoint"]
+        N10["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
+        N11["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N12["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N13["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N16["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N17["policies/question-rounds.md (2.2k)"]
+        N17["policies/question-rounds.md (2.4k)"]
         N18["policies/question-context.md (2.0k)<br/>question shape"]
         N19["policies/remember.md (2.8k)<br/>standing session rules"]
         N20["🔗 token-efficient-languages skill"]

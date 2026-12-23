@@ -17,7 +17,7 @@ const cards = [
   ['build/coordinator.md', null, { claude: 40816, opencode: 40816 }],
   ['implement/coordinator.md', null, { claude: 140264, opencode: 140885 }],
   ['deep-review/coordinator.md', null, { claude: 90704, opencode: 91236 }],
-  ['direct-build/run.md', null, { claude: 83198, opencode: 84276 }],
+  ['direct-build/run.md', null, { claude: 83356, opencode: 84434 }],
   ['implement/green-worker.md', 'sai-3-green-worker', { claude: 33497, opencode: 33554 }],
   ['implement/red-worker.md', 'sai-3-red-worker', { claude: 31469, opencode: 31526 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 32108, opencode: 32143 }],
@@ -202,7 +202,7 @@ for (const harness of ['claude', 'opencode']) {
     });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 29326, `wrapper loads ${total} characters`);
+      assert.equal(total, 44356, `wrapper loads ${total} characters`);
       const card = fs.readFileSync(path.join(installed.sai, 'commands/direct-build/run.md'), 'utf8');
       assert.match(card, /backfill-prepare .* <source> --run-dir <run_dir> --paths-file/);
       const binding = fs.readFileSync(path.join(installed.sai, 'orchestration/workers/bindings/direct-build-worker.md'), 'utf8');

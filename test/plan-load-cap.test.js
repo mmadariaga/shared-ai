@@ -13,7 +13,7 @@ const root = path.join(__dirname, '..');
 // Exact measured startup sizes; opencode also reads the first binding's
 // route section and ships a different fetch skill.
 const cards = [
-  ['plan/coordinator.md', null, { claude: 41886, opencode: 42464 }],
+  ['plan/coordinator.md', null, { claude: 53590, opencode: 53590 }],
   ['spec/worker.md', 'sai-1-spec-proposal-worker', { claude: 48075, opencode: 48216 }],
   ['design/worker.md', 'sai-2-design-worker', { claude: 38847, opencode: 38904 }],
   ['design/red-worker.md', 'sai-2-red-worker', { claude: 33607, opencode: 33748 }],
