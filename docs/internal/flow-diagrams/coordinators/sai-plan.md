@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 41.5k; with every on-demand file: 156.3k. |
+| Size | Always loaded: 41.5k; with every on-demand file: 156.0k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -166,19 +166,19 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.5k; with every on-demand file: 156.3k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.5k; with every on-demand file: 156.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 156.3k chars
+graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 156.0k chars
 sai/commands/plan/coordinator.md  (6.9k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/commands/plan/cycle.md  (10.2k)
     sai/policies/obstacle-escalation.md  (6.4k)
-    ? sai/commands/plan/validation.md  (4.7k)
+    ? sai/commands/plan/validation.md  (4.4k)
   sai/policies/chat-language.md  (3.1k)
   ? sai/commands/plan/issue-import.md  (3.7k)
     ? [skill] safe-operations
@@ -220,7 +220,7 @@ flowchart LR
         N7["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["commands/plan/validation.md (4.7k)<br/>validation ownership and proof"]
+        N6["commands/plan/validation.md (4.4k)<br/>validation ownership and proof"]
         N8["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N9["🔗 safe-operations skill"]
         N10["policies/expert.md (9.7k)<br/>expert checkpoint"]
