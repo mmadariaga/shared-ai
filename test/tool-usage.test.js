@@ -37,7 +37,7 @@ const TOOLS = [
   { name: 'retire-docs-passages', file: 'sai/tools/retire-docs-passages.js', kind: 'text', subcommands: ['scan', 'validate', 'remove', 'shift'] },
   { name: 'change-picker', file: 'sai/tools/change-picker.js', kind: 'text', subcommands: ['resolve'] },
   { name: 'subagent-reports', file: 'sai/tools/subagent-reports.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'put', 'receive', 'field', 'watch', 'status', 'live', 'hash', 'verify', 'materialize', 'close'] },
-  { name: 'plan-proof', file: 'sai/tools/plan-proof.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'approve', 'build', 'broker', 'run', 'verify', 'evidence', 'close'] },
+  { name: 'plan-proof', file: 'sai/tools/plan-proof.js', kind: 'json', keep: { ok: false }, subcommands: ['open', 'approve', 'broker', 'run', 'verify', 'evidence', 'close'] },
   { name: 'temp-root', file: 'sai/tools/temp-root.js', kind: 'json', keep: { ok: false, code: 'USAGE' }, subcommands: ['resolve', 'mkdtemp', 'remove'] },
   { name: 'dispose', file: 'sai/tools/dispose.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
   { name: 'run-logged', file: 'sai/tools/run-logged.js', kind: 'json', keep: { status: 'error' }, subcommands: [] },
@@ -618,10 +618,8 @@ const PRODUCTION_CHECK = {
     const verdict = require('../sai/tools/worker-report-validator').validateText(text, options.kind, { command: options.command });
     assert.equal(verdict.ok, true, JSON.stringify(verdict.errors));
   },
-  'plan-proof': ({ subcommand, text }) => {
-    const planProof = require('../sai/tools/plan-proof');
-    if (subcommand === 'build') assert.deepEqual(planProof.briefProblems(JSON.parse(text)), []);
-    else assert.deepEqual(planProof.validatePlan(JSON.parse(text)), []);
+  'plan-proof': ({ text }) => {
+    assert.deepEqual(require('../sai/tools/plan-proof').validatePlan(JSON.parse(text)), []);
   },
   'change-document': ({ subcommand, options, text }) => {
     const documents = require('../sai/tools/change-document');
