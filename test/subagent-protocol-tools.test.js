@@ -143,6 +143,115 @@ test('watch --grace ends active at the first activity and times out on silence',
   assert.equal(silent.ended, 'timeout');
 });
 
+test('watch --path ends delivered once the expected report has stayed unchanged for 60 seconds', async () => {
+  const dir = transferDir();
+  const time = clock(Date.now());
+  const report = path.join(dir, 'implement-1.json');
+  fs.writeFileSync(report, TERMINAL);
+  fs.utimesSync(report, new Date(time.now()), new Date(time.now()));
+  let polls = 0;
+  const result = await reports.watch(dir, { windowMs: 1_200_000, pollMs: 10_000, reportPath: 'implement-1.json', now: time.now, sleep: async ms => { polls += 1; time.advance(ms); } });
+  assert.deepEqual(result, { ended: 'delivered', path: report });
+  assert.equal(polls, 6, 'six 10 s polls make 60 s');
+});
+
+test('watch --path counts a report saved shortly before it started against the 60 seconds', async () => {
+  const dir = transferDir();
+  const time = clock(Date.now());
+  const report = path.join(dir, 'implement-1.json');
+  fs.writeFileSync(report, TERMINAL);
+  fs.utimesSync(report, new Date(time.now() - 45_000), new Date(time.now() - 45_000));
+  let polls = 0;
+  const result = await reports.watch(dir, { windowMs: 1_200_000, pollMs: 10_000, reportPath: 'implement-1.json', now: time.now, sleep: async ms => { polls += 1; time.advance(ms); } });
+  assert.deepEqual(result, { ended: 'delivered', path: report });
+  assert.equal(polls, 2, 'a 10 s and a 5 s poll finish the 15 s left');
+});
+
+test('watch --path delivers a report saved during the watch, and times out when none is saved', async () => {
+  const dir = transferDir();
+  const time = clock(Date.now());
+  const report = path.join(dir, 'implement-1.json');
+  let polls = 0;
+  const delivered = await reports.watch(dir, {
+    windowMs: 1_200_000,
+    pollMs: 10_000,
+    reportPath: 'implement-1.json',
+    now: time.now,
+    sleep: async ms => {
+      polls += 1;
+      if (polls === 1) { fs.writeFileSync(report, TERMINAL); fs.utimesSync(report, new Date(time.now()), new Date(time.now())); }
+      time.advance(ms);
+    },
+  });
+  assert.deepEqual(delivered, { ended: 'delivered', path: report });
+  const silent = transferDir();
+  const timedOut = await reports.watch(silent, { windowMs: 60_000, pollMs: 10_000, reportPath: 'implement-1.json', now: time.now, sleep: async ms => time.advance(ms) });
+  assert.equal(timedOut.ended, 'timeout');
+});
+
+test('watch --path --grace ends active on a draft while the report is missing, and delivered once it exists', async () => {
+  const dir = transferDir();
+  const time = clock(Date.now());
+  const draft = path.join(dir, 'implement-1.json.draft');
+  const active = await reports.watch(dir, {
+    grace: true, windowMs: 300_000, pollMs: 1_000, reportPath: 'implement-1.json', now: time.now,
+    sleep: async ms => {
+      time.advance(ms);
+      fs.writeFileSync(draft, 'draft');
+      fs.utimesSync(draft, new Date(time.now()), new Date(time.now()));
+    },
+  });
+  assert.deepEqual(active, { ended: 'active', path: draft });
+  const report = path.join(dir, 'implement-1.json');
+  const delivered = await reports.watch(dir, {
+    grace: true, windowMs: 300_000, pollMs: 10_000, reportPath: 'implement-1.json', now: time.now,
+    sleep: async ms => {
+      time.advance(ms);
+      if (!fs.existsSync(report)) { fs.writeFileSync(report, TERMINAL); fs.utimesSync(report, new Date(time.now()), new Date(time.now())); }
+    },
+  });
+  assert.deepEqual(delivered, { ended: 'delivered', path: report });
+});
+
+test('watch --grace --path delivers a report saved less than 60 seconds before its window ends', async () => {
+  const dir = transferDir();
+  const start = Date.now();
+  const time = clock(start);
+  const report = path.join(dir, 'implement-1.json');
+  const result = await reports.watch(dir, {
+    grace: true, windowMs: 300_000, pollMs: 10_000, reportPath: 'implement-1.json', now: time.now,
+    sleep: async ms => {
+      time.advance(ms);
+      if (time.now() - start === 290_000) { fs.writeFileSync(report, TERMINAL); fs.utimesSync(report, new Date(time.now()), new Date(time.now())); }
+    },
+  });
+  assert.deepEqual(result, { ended: 'delivered', path: report });
+  assert.equal(time.now() - start, 350_000, 'the margin runs past the 300 s window');
+});
+
+test('watch --path ends closed when the directory disappears during the 60 seconds', async () => {
+  const dir = transferDir();
+  fs.writeFileSync(path.join(dir, 'implement-1.json'), TERMINAL);
+  const result = await reports.watch(dir, { reportPath: 'implement-1.json', sleep: async () => fs.renameSync(dir, `${dir}.retired`) });
+  assert.deepEqual(result, { ended: 'closed' });
+});
+
+test('watch without --path counts a saved report as activity and ends on its timeout', async () => {
+  const dir = transferDir();
+  const time = clock(Date.now());
+  const report = path.join(dir, 'implement-1.json');
+  fs.writeFileSync(report, TERMINAL);
+  fs.utimesSync(report, new Date(time.now()), new Date(time.now()));
+  const result = await reports.watch(dir, { windowMs: 1_200_000, pollMs: 10_000, now: time.now, sleep: async ms => time.advance(ms) });
+  assert.equal(result.ended, 'timeout');
+  assert.ok(result.quiet_for_ms >= 1_200_000);
+});
+
+test('watch --path refuses an expected report outside the directory', async () => {
+  const dir = transferDir();
+  await assert.rejects(reports.watch(dir, { reportPath: '../escape.json' }), reports.CheckError);
+});
+
 test('watch ends closed when the directory is disposed', async () => {
   const dir = transferDir();
   const result = await reports.watch(dir, { windowMs: 60_000, pollMs: 1, sleep: async () => fs.renameSync(dir, `${dir}.retired`) });
