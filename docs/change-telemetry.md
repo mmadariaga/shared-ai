@@ -31,13 +31,6 @@ The collector also measures what cache warming spends (`@sai/policies/cache-warm
 - **Wake cost.** Every request of the wake turns (the re-arm and the wake or stop literal reply included): requests, input, output, reasoning, cache read, cache write, and cost. These requests stay inside the ordinary figures, so no existing total changes meaning; the `Cache-warming wakes` table at the end of each execution section, and of each exploration segment, lists them per agent with the total of the table. On Claude Code the reasoning column is `unavailable`, as in every Claude Code row, and its cost is the estimate of § Cache and cost.
 - **Unavailable, not zero.** A subagent session that is not recorded has no wake figure, and a total that depends on it is marked `≥`. A section written before this column existed keeps its text, and the change total marks its wakes `≥`.
 
-## Peak context
-
-The coordinator row adds **Peak context**: the largest single main-agent request in the run, counted as input plus cache read plus cache write. Unlike the execution totals, the peak includes earlier invocations linked by the same `plan-git.js` run or build directory, even across sessions. A matching change name alone does not link runs. The change header shows the largest execution peak.
-
-- If any request lacks a component or there is no measurable context, the run peak is `unavailable`, never `0`.
-- With missing or older sections the change header marks the largest known peak `≥`, or `unavailable` if none is known.
-
 ## Cache and cost
 
 Every table of `telemetry.md` carries the same metric list, so the file keeps one consistent set of columns. The figures below are computed by `change-telemetry.js` for both harnesses, each from its own data source. The collector never changes the outcome of a run because of them.

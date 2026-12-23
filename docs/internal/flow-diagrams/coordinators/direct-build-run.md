@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 79.1k; with every on-demand file: 145.7k. |
+| Size | Always loaded: 78.4k; with every on-demand file: 145.0k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -44,7 +44,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 20.8k; with every on-demand file: 37.2k.
+**Prompts:** Always loaded: 20.8k; with every on-demand file: 36.5k.
 
 Before Step 1, Start runs `direct-build.js prepare` (verify the document, run directory, `expert.build`). Step 3 runs the same tool's `backfill-prepare` and, on the worker route, `backfill-launch`.
 
@@ -56,7 +56,7 @@ a hand-over.
 flowchart TD
     subgraph RUN["direct-build/run.md (20.8k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>direct-build.js launch: slice_snapshot,<br/>baseline-dirty.txt, report dir, attempt facts, guard snapshot last (base_sha) → create sai-direct-build-worker with the returned message"]
-        S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (16.3k): select, run, classify (test-select.js)"]
+        S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (15.6k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
         G -->|"new failures, round ≤ 3"| GR["<b>¶ Gate round</b><br/>same implementer, finding list"] --> G
         G -->|"after round 3"| STOP["<b>¶ Stop</b><br/>no backfill / archive / commit"]
@@ -184,15 +184,15 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 79.1k; with every on-demand file: 145.7k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 78.4k; with every on-demand file: 145.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 145.9k chars
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 145.2k chars
 sai/commands/direct-build/run.md  (20.8k)
   [skill] safe-operations
-  sai/policies/test-execution.md  (16.3k)
+  sai/policies/test-execution.md  (15.6k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/command-execution.md  (4.1k)
@@ -224,7 +224,7 @@ flowchart LR
     N0["commands/direct-build/run.md (20.8k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
-        N2["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
+        N2["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
         N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N5["policies/command-execution.md (4.1k)<br/>command mutation points"]

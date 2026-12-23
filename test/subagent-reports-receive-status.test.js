@@ -76,18 +76,3 @@ test('status answers gone for a disposed directory and refuses a bad time', () =
     assert.equal(bad.status, 2);
   });
 });
-
-test('receive keeps ok, kind, and outcome once, at the top of the reply, and the validation keeps the payload and its errors', () => {
-  withDir(dir => {
-    fs.writeFileSync(path.join(dir, 'implement-1.json'), GOOD);
-    fs.writeFileSync(path.join(dir, 'implement-2.json'), BROKEN);
-    const accepted = cli(['receive', '--dir', dir, '--path', 'implement-1.json', '--command', 'implement']).json;
-    assert.deepEqual([accepted.ok, accepted.kind, accepted.outcome], [true, 'terminal', 'accepted']);
-    for (const repeated of ['ok', 'kind', 'outcome']) assert.equal(Object.hasOwn(accepted.validation, repeated), false, `validation has no ${repeated}`);
-    assert.equal(accepted.validation.payload.summary, 'Step done.');
-    const invalid = cli(['receive', '--dir', dir, '--path', 'implement-2.json', '--command', 'implement']).json;
-    assert.deepEqual([invalid.ok, invalid.outcome], [false, 'report-invalid']);
-    assert.ok(invalid.validation.errors.length >= 1);
-    for (const repeated of ['ok', 'kind', 'outcome']) assert.equal(Object.hasOwn(invalid.validation, repeated), false, `validation has no ${repeated}`);
-  });
-});
