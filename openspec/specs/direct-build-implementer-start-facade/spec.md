@@ -20,11 +20,11 @@ The `prepare` subcommand of `sai/tools/direct-build.js` SHALL export the named b
 
 ### Requirement: Prepare reports the expert answer or the need for the expert question
 
-The `prepare` subcommand SHALL reuse an already resolved expert answer, otherwise return the `expert.build` value of the project settings or `needs: expert-question` when that setting is absent or invalid.
+`/sai-direct-build` SHALL supply the answer resolved by its Start round to `prepare` and SHALL NOT ask again at launch. The `prepare` subcommand SHALL reuse an already resolved expert answer, otherwise return the `expert.build` value of the project settings or `needs: expert-question` when that setting is absent or invalid.
 
 #### Scenario: Absent expert setting
 - **WHEN** `prepare` has no held answer and the `expert.build` setting is absent
-- **THEN** its result carries `needs: expert-question` and no `expert` value, and the caller asks the expert question before `launch`
+- **THEN** its result carries `needs: expert-question` and no `expert` value, and standalone Direct Build stops rather than asking again before `launch`
 
 ### Requirement: Launch refuses to run without the run directory of prepare
 

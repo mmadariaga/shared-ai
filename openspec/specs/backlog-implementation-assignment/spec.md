@@ -69,14 +69,14 @@ After `uncertain` or a result that is not verified, the step SHALL report the ve
 
 ### Requirement: Direct Build issue-URL start-up questions
 
-On the `/sai-direct-build` issue URL form, the branch question and the assignment question SHALL be asked after the issue is imported and before the publication question, outside the `/sai-explore` slice step. The document forms (pasted document and file-and-hash pair) SHALL ask neither question.
+On the `/sai-direct-build` issue URL form, eligible branch and assignment questions SHALL join the same Start round as pending expert and publication questions after validation, outside the `/sai-explore` slice step. The document forms (pasted document and file-and-hash pair) SHALL offer a branch when eligible but never assignment.
 
 #### Scenario: Issue URL asks both questions before publication
 
 - **WHEN** `/sai-direct-build` receives an issue URL
-- **THEN** it asks the branch and assignment questions after the import and before the publication question
+- **THEN** it asks eligible branch and assignment questions in the same round as any publication question
 
 #### Scenario: Document form asks neither question
 
-- **WHEN** `/sai-direct-build` receives a pasted document or the file-and-hash pair
+- **WHEN** `/sai-direct-build` receives a pasted document or the file-and-hash pair for an existing change
 - **THEN** it asks neither the branch question nor the assignment question

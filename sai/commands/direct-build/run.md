@@ -24,8 +24,8 @@ Each worker's last use is: the implementer and the expert agent when Step 6d end
 ## Start
 
 1. On a new slice, start at Step 1 with every counter and attempt at zero.
-3. **Prepare** — run `node <tool-path> prepare` (`direct-build.js`, § Facade). It verifies the document, opens the run directory, and reads `expert.build`. Keep `run_dir`, `document_file`, `document_hash`, and `change_name`; print its `warnings` verbatim. A refusal stops before any dispatch with its verbatim `message`; `DOCUMENT_VERIFICATION_FAILED` is force majeure (§ Obstacles).
-3b. Resolve the expert agent answer once, before the implementer exists: reuse the `expert` that `prepare` returned (the caller's answer, a held `expert_answer`, or the `expert.build` setting), else (`needs: expert-question`) Fetch? `@sai/policies/expert.md` and ask its § The Start question. Keep it as `expert_answer`.
+3. **Prepare** — run `node <tool-path> prepare` (`direct-build.js`, § Facade). It verifies the document and opens the run directory with the held expert answer. Keep `run_dir`, `document_file`, `document_hash`, and `change_name`; print its `warnings` verbatim. A refusal stops before any dispatch with its verbatim `message`; `DOCUMENT_VERIFICATION_FAILED` is force majeure (§ Obstacles).
+3b. The expert agent answer was resolved once by the caller's Start round (`direct-build/coordinator.md` Start 5) and reaches `prepare` as `--expert <held-answer>`; reuse the `expert` that `prepare` returned as `expert_answer`. A `prepare` that still answers `needs: expert-question` has no answer to use: end the run before any dispatch with `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.`, and ask nothing here.
 4. Fetch `@sai/orchestration/workers/bindings/direct-build-worker.md`.
 
 ## Facade
@@ -33,7 +33,7 @@ Each worker's last use is: the implementer and the expert agent when Step 6d end
 Resolve `sai/tools/direct-build.js` once. Substitute `<source>` with `--document-file <document_file> --document-hash <hash>`. For `<attempt>` use `--run-dir <run_dir>`.
 
 ```
-node <tool-path> prepare --harness <claude|opencode> --cwd <project-root> <source> [--expert <held-answer>]
+node <tool-path> prepare --harness <claude|opencode> --cwd <project-root> <source> --expert <held-answer>
 node <tool-path> launch --harness <claude|opencode> --cwd <project-root> <attempt> --document-file <document_file> --document-hash <document_hash> --expert <answer> [--chat-language <value>]
 node <tool-path> backfill-prepare --harness <claude|opencode> --cwd <project-root> <source> --run-dir <run_dir> --paths-file <run_dir>/owned-paths.txt [--backlog-origin <url>]
 node <tool-path> backfill-launch --harness <claude|opencode> --cwd <project-root> <attempt> --document-file <document_file> --document-hash <document_hash> [--chat-language <value>]

@@ -46,7 +46,7 @@ flowchart TD
 
 ## Unattended flow (`unattended.md`)
 
-**Prompts:** Always loaded: 8.3k; with every on-demand file: 9.6k.
+**Prompts:** Always loaded: 8.3k; with every on-demand file: 9.5k.
 
 ```mermaid
 flowchart TD
