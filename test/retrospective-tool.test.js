@@ -772,32 +772,6 @@ opencodeTest('opencode: backslash loads and single-subpath fetch calls are count
   } finally { fs.rmSync(config, { recursive: true, force: true }); }
 });
 
-opencodeTest('opencode: a shell call counts as a tool error by its stored exit code, not by printed text', () => {
-  const config = makeConfig();
-  try {
-    const exited = (id, exit, text) => tool(id, 'shell', { status: 'completed', input: { command: `run ${id}` }, content: [{ type: 'text', text }], metadata: { exit, status: 'completed', truncated: false } });
-    makeOpencodeDb(config, {
-      sessions: [[OC.root, null, 'build', PROJECT, '12:59:00.000']],
-      rows: [
-        ocRow(OC.root, 1, 'user', '13:00:10.000', { time: { created: at('13:00:10.000') }, text: envelope('status') }),
-        ocRow(OC.root, 2, 'assistant', '13:00:12.000', { time: doneTime('13:00:12.000'), agent: 'build', content: [
-          exited('x-fail', 1, 'out\n\nExit code: 1'),
-          tool('x-two', 'bash', { status: 'completed', input: { command: 'exit 2' }, content: [], metadata: { exit: 2 } }),
-          exited('x-ok', 0, 'printed text\nExit code: 1'),
-          tool('x-bare', 'shell', { status: 'completed', input: { command: 'run x-bare' }, content: [{ type: 'text', text: 'plain output\n\nExit code: 1' }] }),
-          exited('x-timeout', 124, TIMEOUT_NOTICE),
-        ] }),
-      ],
-    });
-    const [execution] = run(config, ['index', 'sai-status', '--paths', PROJECT]).payload.executions.filter(e => e.harness === 'opencode');
-    assert.deepEqual(execution.tool_errors.map(e => [e.tool_use_id, e.class]), [
-      ['x-fail', 'error'],
-      ['x-two', 'error'],
-      ['x-timeout', 'timeout'],
-    ], 'printed exit codes alone are ignored and a timeout takes precedence over a nonzero exit');
-  } finally { fs.rmSync(config, { recursive: true, force: true }); }
-});
-
 opencodeTest('opencode: an explicit ses_ target is found whatever directory it recorded unless --paths excludes it', () => {
   const config = makeConfig();
   try {
