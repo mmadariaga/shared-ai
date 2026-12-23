@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 41.9k; with every on-demand file: 161.9k. |
+| Size | Always loaded: 41.9k; with every on-demand file: 162.1k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -38,7 +38,7 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 17.5k; with every on-demand file: 39.0k.
+**Prompts:** Always loaded: 17.5k; with every on-demand file: 39.1k.
 
 ```mermaid
 flowchart TD
@@ -62,7 +62,7 @@ flowchart TD
     VALID -->|"accepted / no document"| ER
     VALID -->|refused| VSTOP["Stop before questions about publication"]
     subgraph ANS["coordinator.md (6.9k)"]
-        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (9.7k) § The answer"]
+        ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (9.9k) § The answer"]
         ER -.-> PA[["🔗 § Publication answer<br/>publication-answer.md (2.9k) · one authorization-target lookup when needed"]]
         PA --> REC[("Record a resolved answer in plan-run@1")]
     end
@@ -168,12 +168,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.9k; with every on-demand file: 161.9k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 41.9k; with every on-demand file: 162.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 161.9k chars
+graph: 1 entries, 31 nodes, 27 conditional, 3 skills, 0 unresolved, 162.1k chars
 sai/commands/plan/coordinator.md  (6.9k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -184,7 +184,7 @@ sai/commands/plan/coordinator.md  (6.9k)
   sai/policies/chat-language.md  (3.1k)
   ? sai/commands/plan/issue-import.md  (3.7k)
     ? [skill] safe-operations
-  ? sai/policies/expert.md  (9.7k)
+  ? sai/policies/expert.md  (9.9k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
       ? sai/policies/subagent-coordinator.md  (10.1k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
@@ -225,7 +225,7 @@ flowchart LR
         N6["commands/plan/validation.md (6.0k)<br/>validation ownership and proof"]
         N8["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N9["🔗 safe-operations skill"]
-        N10["policies/expert.md (9.7k)<br/>expert checkpoint"]
+        N10["policies/expert.md (9.9k)<br/>expert checkpoint"]
         N11["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N12["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
         N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

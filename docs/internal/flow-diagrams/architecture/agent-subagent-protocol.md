@@ -125,7 +125,7 @@ directly, with no `receive` and no watch.
 
 ## 3. Invalid reports and hung workers
 
-**Prompts:** Always loaded: 10.1k; with every on-demand file: 19.8k.
+**Prompts:** Always loaded: 10.1k; with every on-demand file: 20.0k.
 
 ```mermaid
 flowchart TD
@@ -134,7 +134,7 @@ flowchart TD
         I1 -->|"second consecutive, or a dead worker"| I2["Replace the worker: new dir, new worker,<br/>hand-over written by the coordinator"]
         I2 --> I3(["Budget of 3 attempts exhausted → the caller's obstacle rule<br/>(escalate; Deep Review audits record failed)"])
     end
-    subgraph EXP["policies/expert.md (9.7k) › § Worker pass"]
+    subgraph EXP["policies/expert.md (9.9k) › § Worker pass"]
         E1["Expert: first invalid report back once to the same expert;<br/>then the caller's outcome (Plan/default: one closing-report line ·<br/>Build: failed pass + revert · Deep Review: stop, no final commit ·<br/>Explore: Retry / Decline)"]
     end
     I1 -.->|"expert worker"| E1

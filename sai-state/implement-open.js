@@ -152,7 +152,7 @@ function inspectImplement({ args, identity, record, state, root, readSettings })
   }
   if ((!run.build_owner && (active(run) || run.build_base || run.build_dir)) ||
       (run.build_owner && (!['build', 'deep-review'].includes(run.build_owner) || !SHA.test(run.build_base))) ||
-      (run.build_head && !SHA.test(run.build_head)) || (run.review_base && !SHA.test(run.review_base))) {
+      (run.build_head && !SHA.test(run.build_head))) {
     throw preservedRefusal('The saved Implement run has inconsistent build state');
   }
   const marker = binding ? `${binding.generation}\n` : '';
