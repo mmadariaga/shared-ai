@@ -1049,15 +1049,6 @@ function styleEnabled(output) {
   return Boolean(output && output.isTTY) && !process.env.NO_COLOR;
 }
 
-// A fixed row of a multi-select checklist reads as an ordinary table row that cannot be selected: it keeps
-// the blank checkbox column of the other rows, and it is grey and italic when the style switch is on.
-// Both styles open and close on the same row, so the style never leaks into the next row.
-const FIXED_ROW_CHECKBOX = '  [ ] ';
-function fixedChecklistRow(label, styled) {
-  const row = `${FIXED_ROW_CHECKBOX}${label}`;
-  return styled ? `\x1b[90m\x1b[3m${row}\x1b[23m\x1b[39m` : row;
-}
-
 // Physical rows one logical line occupies once the terminal wraps it. The
 // frame is redrawn by moving the cursor up a row count, so a wrapped line that
 // counted as 1 would drift the whole frame by one row per keypress.
@@ -1260,7 +1251,7 @@ async function runNavigator({
           ? displayOptions[i]
           : option;
         if (isHelpLine(option)) return wrapHelpLine(label, width, styleEnabled(output));
-        if (isGroupHeader(option)) return mode === 'multi' ? fixedChecklistRow(label, styleEnabled(output)) : `  ${label}`;
+        if (isGroupHeader(option)) return mode === 'multi' ? `      ${label}` : `  ${label}`;
         if (isFixedRow(option)) {
           return '';
         }
