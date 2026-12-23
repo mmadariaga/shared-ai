@@ -75,7 +75,7 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["commands/plan/worker-common.md (4.3k)<br/>plan worker rules"]
         N2["commands/design/steps/common.md (4.0k)<br/>design step rules"]
-        N3["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
+        N3["policies/glossary-format.md (2.4k)<br/>glossary index format"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 budget skill"]

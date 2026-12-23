@@ -19,6 +19,8 @@ Without a usable input the run ends, writing nothing, with `Cannot start /sai-pl
 
 For a fresh run imported from an issue URL, the command first offers to create and switch to a local change branch. It skips that question on a detached HEAD. Separately, it asks whether to assign the issue to you, naming the authenticated account and the current assignees. Answering yes replaces any assignees shown; no or cancellation leaves them unchanged. If you are already the sole assignee, there is no assignment question. An unsuccessful branch or assignment operation is reported and planning continues. These questions follow the import checks and come before the spec segment validates the document for dispatch. Feedback after the URL does not change this flow; an interrupted run taken up by a new invocation skips both questions.
 
+The spec segment writes the domain terms it resolves into the glossary, `docs/glossary/` with its index `0000-INDEX.md` and one file per domain context. The first term write migrates an old root `GLOSSARY.md` into that structure. The closing report's glossary block lists the new, redefined, and pending terms, the created contexts, the resolved conflicts, and a failed migration. No question is asked: you review the terms in the pull request. When the glossary has uncommitted changes at the start, or git ignores `docs/glossary/`, the run writes no term and lists them as pending.
+
 Run one `/sai-plan` per change at a time: a second concurrent invocation would recover the same run and share it.
 
 The command resolves the expert and publication choices before any worker starts. The publication choice is whether to publish a **draft PR/MR** of the plan

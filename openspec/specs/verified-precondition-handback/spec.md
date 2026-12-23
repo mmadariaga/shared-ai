@@ -55,12 +55,12 @@ When any of the file-and-key naming, current-read, or destination-writer checks 
 
 ### Requirement: Glossary records the resolved hand-back term
 
-When the canonical verified-precondition policy is present in the repository, the project-root `GLOSSARY.md` SHALL document **Verified Precondition Hand-back** using the canonical glossary format, including a concise definition and rejected aliases. The glossary entry SHALL describe the evidence-bound hand-back concept without adding lifecycle, recovery, or approval semantics.
+When the canonical verified-precondition policy is present in the repository, the glossary under `docs/glossary/` SHALL document **Verified Precondition Hand-back** using the canonical glossary format, including a concise definition and rejected aliases. The glossary entry SHALL describe the evidence-bound hand-back concept without adding lifecycle, recovery, or approval semantics.
 
 #### Scenario: Capability term is documented
 
 - **WHEN** the canonical verified-precondition policy is present in the repository
-- **THEN** `GLOSSARY.md` contains the **Verified Precondition Hand-back** term in the language section with its `*Avoid*` aliases
+- **THEN** the glossary context file under `docs/glossary/` contains the **Verified Precondition Hand-back** term in the language section with its `*Avoid*` aliases
 - **AND** no unrelated glossary terms are changed by this capability
 
 ### Requirement: Verified-precondition policy stays separate from written STOP contracts

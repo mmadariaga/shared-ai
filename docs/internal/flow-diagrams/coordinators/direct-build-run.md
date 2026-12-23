@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 80.3k; with every on-demand file: 147.5k. |
+| Size | Always loaded: 80.9k; with every on-demand file: 149.0k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -22,11 +22,11 @@ opened; `/sai-explore` runs none of it and only prints the hand-off.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 22.7k; with every on-demand file: 22.7k.
+**Prompts:** Always loaded: 23.3k; with every on-demand file: 23.3k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["direct-build/run.md (20.8k) › § Start"]
+    subgraph ST["direct-build/run.md (21.4k) › § Start"]
         INIT["<b>1.</b> Start at Step 1, counters and attempts = 0"]
         INIT --> DIRS>"<b>3.</b> direct-build.js prepare: verify document, run directory, expert.build"]
         DIRS --> ER["<b>3b.</b> Resolve expert agent answer once<br/>(held answer, expert.build, or the Start question) → pass to launch"]
@@ -44,7 +44,7 @@ flowchart TD
 
 ## 2. The run
 
-**Prompts:** Always loaded: 20.8k; with every on-demand file: 37.2k.
+**Prompts:** Always loaded: 21.4k; with every on-demand file: 37.8k.
 
 Before Step 1, Start runs `direct-build.js prepare` (verify the document, run directory, `expert.build`). Step 3 runs the same tool's `backfill-prepare` and, on the worker route, `backfill-launch`.
 
@@ -54,7 +54,7 @@ a hand-over.
 
 ```mermaid
 flowchart TD
-    subgraph RUN["direct-build/run.md (20.8k) › § The run"]
+    subgraph RUN["direct-build/run.md (21.4k) › § The run"]
         S1["🔗 <b>1. Implement</b><br/>direct-build.js launch: slice_snapshot,<br/>baseline-dirty.txt, report dir, attempt facts, guard snapshot last (base_sha) → create sai-direct-build-worker with the returned message"]
         S1 --> G>"<b>2b. Suite gate</b><br/>test-execution.md (16.3k): select, run, classify (test-select.js)"]
         G -->|"green or skipped"| S3
@@ -67,8 +67,9 @@ flowchart TD
         S4N --> S5
         BF --> S4>"<b>4. Spec review</b><br/>validate-backfill-drafts.js validate<br/>(delta headers and scenarios inside)"]
         S4 --> S5{"<b>5. ADR/DDR pass</b><br/>routing test over Decisions"}
-        S5 -->|"adr / ddr"| DR["Same implementer writes records + index"] --> NSQ
-        S5 -->|none| NSQ{"No-specs route?"}
+        S5 -->|"adr / ddr"| DR["Same implementer writes records + index"] --> S5B
+        S5 -->|none| S5B["<b>5b. Glossary pass</b> (every run)<br/>same implementer writes the new and redefined terms"]
+        S5B --> NSQ{"No-specs route?"}
         NSQ -->|no| S6["<b>6. Backfill execution</b><br/>backfill writes the validated drafts"]
         NSQ -->|yes| S6N["<b>6. Backfill execution</b><br/>no worker, nothing written: references pass to Step 7"]
         S6 & S6N --> T1>"<b>¶ Temporary commits</b>: stage one<br/>direct-build-commit.js stage-commit"]
@@ -83,7 +84,7 @@ flowchart TD
         SQ --> CF>"<b>¶ Closing footer</b><br/>archive-plan.js footer --amend"]
     end
     CF --> REP
-    subgraph CLOSE["direct-build/run.md (20.8k) › § Close"]
+    subgraph CLOSE["direct-build/run.md (21.4k) › § Close"]
         REP["Terminal report:<br/>status · Next step"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -91,7 +92,7 @@ flowchart TD
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class GR,S6,S6D,S8,SQ subagent
     classDef lazysub stroke:#2563eb,stroke-width:2px,stroke-dasharray: 2 3
-    class S1,G,BF,DR lazysub
+    class S1,G,BF,DR,S5B lazysub
 ```
 
 The `/sai-direct-build` card § Close then runs the publication through the
@@ -134,13 +135,13 @@ Item mapping: `Build/Implement` is Steps 1 and 2b, `Backfill` is Steps 3, 4, 5, 
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 56.3k; with every on-demand file: 56.3k.
+**Prompts:** Always loaded: 57.9k; with every on-demand file: 57.9k.
 
 ```mermaid
 sequenceDiagram
-    participant C as coordinator (/sai-direct-build session)<br/>direct-build/run.md (20.8k)
+    participant C as coordinator (/sai-direct-build session)<br/>direct-build/run.md (21.4k)
     box rgba(37,99,235,0.12) Subagents
-        participant I as sai-direct-build-worker<br/>direct-build/worker.md (8.6k)
+        participant I as sai-direct-build-worker<br/>direct-build/worker.md (9.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
         participant E as sai-expert-worker<br/>expert/worker.md (10.2k)
         participant A as sai-archive-worker<br/>archive/worker.md (1.5k) → archive/steps/direct-build-execute.md (7.7k), archive/steps/commit-message.md (1.2k)
@@ -184,13 +185,13 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 80.3k; with every on-demand file: 147.5k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 80.9k; with every on-demand file: 149.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 147.7k chars
-sai/commands/direct-build/run.md  (20.8k)
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 149.2k chars
+sai/commands/direct-build/run.md  (21.4k)
   [skill] safe-operations
   sai/policies/test-execution.md  (16.3k)
     sai/policies/tool-resolution.md  (7.8k)
@@ -215,13 +216,13 @@ sai/commands/direct-build/run.md  (20.8k)
   ? sai/policies/decision-record-creation.md  (5.1k)
   ? sai/commands/direct-build/expert-stage.md  (6.4k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
-  ? sai/policies/implementation-closing-report.md  (3.7k)
+  ? sai/policies/implementation-closing-report.md  (4.6k)
   ? sai/policies/autonomy-audit-log.md  (0.9k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/direct-build/run.md (20.8k)<br/>Direct Build run"]
+    N0["commands/direct-build/run.md (21.4k)<br/>Direct Build run"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
         N2["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
@@ -249,7 +250,7 @@ flowchart LR
         N22["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N23["commands/direct-build/expert-stage.md (6.4k)<br/>Step 6c expert stage"]
         N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N25["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
+        N25["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
         N26["policies/autonomy-audit-log.md (0.9k)"]
     end
     N0 --> N1

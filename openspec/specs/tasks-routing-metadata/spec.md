@@ -7,10 +7,10 @@ TBD - created by archiving change tasks-routing-metadata. Update Purpose after a
 
 ### Requirement: Glossary defines the routing vocabulary
 
-`GLOSSARY.md` SHALL define `Routing Category`, `Routing Context` and `Routing Difficulty`, and SHALL define `Routing Line` with the `category`/`context`/`difficulty` key=value form. It SHALL NOT define `Routing Layer`, `Routing Discipline` or `Routing Complexity`. Its relationships SHALL state that a Routing Line contains exactly one Routing Category, one Routing Context and one Routing Difficulty token in that order, is judged by purpose rather than derived from paths, and measures difficulty against the implementer. They SHALL NOT grant `sai-3-implement` permission to refine or split steps.
+The glossary under `docs/glossary/` SHALL define `Routing Category`, `Routing Context` and `Routing Difficulty`, and SHALL define `Routing Line` with the `category`/`context`/`difficulty` key=value form. It SHALL NOT define `Routing Layer`, `Routing Discipline` or `Routing Complexity`. Its relationships SHALL state that a Routing Line contains exactly one Routing Category, one Routing Context and one Routing Difficulty token in that order, is judged by purpose rather than derived from paths, and measures difficulty against the implementer. They SHALL NOT grant `sai-3-implement` permission to refine or split steps.
 
 #### Scenario: Legacy routing terms are replaced
-- **WHEN** `GLOSSARY.md` is read after this change
+- **WHEN** the glossary is read after this change
 - **THEN** it carries `Routing Category`, `Routing Context` and `Routing Difficulty` entries and no `Routing Layer`, `Routing Discipline` or `Routing Complexity` entry
 
 ### Requirement: The model capability funnel is documented

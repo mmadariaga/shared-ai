@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-backlog`) |
-| Size | Always loaded: 7.6k; with every on-demand file: 66.1k. |
+| Size | Always loaded: 7.6k; with every on-demand file: 66.3k. |
 | Sources | `skills/universal/to-backlog/SKILL.md`, `create.md`, `update.md`, `slice-set.md`, `draft.md`, `caller.md`, `publication-recovery.md`, `providers/` |
 | Tool | `sai/tools/to-backlog.js` (proposal, publish, recover with `auto_continue`, `inspect-assignment`, `inspect-assignment-set`, `propose-assignment`, …); it reads its own installation's `providers/registry.json` |
 | Wrappers | `commands/{claude,opencode}/to-backlog.md` |
@@ -21,7 +21,7 @@ page [`backlog-provider-resolution.md`](../../backlog-provider-resolution.md).
 
 ## Flow
 
-**Prompts:** Always loaded: 7.6k; with every on-demand file: 38.6k.
+**Prompts:** Always loaded: 7.6k; with every on-demand file: 38.8k.
 
 ```mermaid
 flowchart TD
@@ -38,7 +38,7 @@ flowchart TD
         SS -->|yes| SET[["slice-set.md (9.7k)"]]
         SS -->|no| DOC{"Stored change document?"}
         DOC -->|yes| PD>"Pass document<br/>tool fills title / description"]
-        DOC -->|no| DR[["draft.md (1.5k)<br/>issue-format.md (11.5k)"]]
+        DOC -->|no| DR[["draft.md (1.5k)<br/>issue-format.md (11.7k)"]]
         PD & DR --> PR>"read-only proposal operation<br/>ready (token) / no_changes"]
         PR -->|no_changes| END0["End, nothing written"]
         PR -->|ready| S3
@@ -85,7 +85,7 @@ flowchart TD
 
 ## Load tree
 
-Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 7.6k; with every on-demand file: 66.1k.
+Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 7.6k; with every on-demand file: 66.3k.
 
 Raw `fetch.js` output:
 
@@ -96,7 +96,7 @@ skills/to-backlog/SKILL.md  (7.6k)
   ? skills/to-backlog/update.md  (3.3k)
   ? skills/to-backlog/slice-set.md  (9.7k)
   ? skills/to-backlog/draft.md  (1.5k)
-    ? sai/policies/issue-format.md  (11.5k)
+    ? sai/policies/issue-format.md  (11.7k)
       ? sai/policies/tool-results.md  (3.2k)
       ? sai/policies/change-document-format.md  (7.9k)
         ? sai/policies/block-hygiene-judgment.md  (3.4k)
@@ -115,7 +115,7 @@ flowchart LR
         N3["skills/to-backlog/update.md (3.3k)<br/>origin-issue update branch"]
         N4["skills/to-backlog/slice-set.md (9.7k)<br/>slice-set branch"]
         N5["skills/to-backlog/draft.md (1.5k)<br/>drafting overlay"]
-        N6["policies/issue-format.md (11.5k)<br/>backlog issue format"]
+        N6["policies/issue-format.md (11.7k)<br/>backlog issue format"]
         N7["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N8["policies/change-document-format.md (7.9k)<br/>change document format"]
         N9["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]

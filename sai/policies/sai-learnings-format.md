@@ -20,7 +20,7 @@ It is not a changelog, not a retrospective, and not a narrative of any one run.
 
 The filename is namespaced with the `SAI_` prefix deliberately. A generic `LEARNINGS.md` is NOT used: shared-ai installs into third-party repositories where such a file could already exist as human-written retrospective or onboarding notes, and silently feeding unrelated prose into the pipeline is worse than recording nothing.
 
-When the file does not exist, every reader skips its consumption step silently — no warning, no error, no prompt, no halt. This mirrors the handling of an absent root `GLOSSARY.md`.
+When the file does not exist, every reader skips its consumption step silently — no warning, no error, no prompt, no halt. This mirrors the handling of an absent glossary (`docs/glossary/0000-INDEX.md`, or the old root `GLOSSARY.md`).
 
 ## File structure
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 82.3k; with every on-demand file: 254.0k. |
+| Size | Always loaded: 82.3k; with every on-demand file: 254.9k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 82.3k; with every on-demand file: 254.0k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 82.3k; with every on-demand file: 254.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 254.1k chars
+graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 255.0k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.2k)
@@ -201,7 +201,7 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/policies/question-context.md  (2.0k)
       ? sai/policies/change-telemetry.md  (3.8k)
       ? sai/commands/build/publication.md  (5.3k)
-      ? sai/policies/implementation-closing-report.md  (3.7k)
+      ? sai/policies/implementation-closing-report.md  (4.6k)
 ```
 
 ```mermaid
@@ -251,7 +251,7 @@ flowchart LR
         N39["policies/question-context.md (2.0k)<br/>question shape"]
         N40["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N41["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N42["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
+        N42["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 33.9k; with every on-demand file: 219.8k. |
+| Size | Always loaded: 33.9k; with every on-demand file: 220.7k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -208,12 +208,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 219.8k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 220.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 219.9k chars
+graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 220.9k chars
 commands/sai-build.md  (0.7k)
   [skill] fetch
   sai/commands/build/coordinator.md  (15.2k)
@@ -253,7 +253,7 @@ commands/sai-build.md  (0.7k)
       ? sai/orchestration/workers/bindings/review-worker.md  (1.8k)
     ? sai/policies/change-telemetry.md  (3.8k)
     ? sai/commands/build/publication.md  (5.3k)
-    ? sai/policies/implementation-closing-report.md  (3.7k)
+    ? sai/policies/implementation-closing-report.md  (4.6k)
 ```
 
 ```mermaid
@@ -300,7 +300,7 @@ flowchart LR
         N36["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
         N37["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N38["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N39["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
+        N39["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2

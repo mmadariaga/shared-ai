@@ -1,72 +1,60 @@
 <glossary_format>
 
-<!-- Format validator: node sai/tools/lint.js glossary-format <file> -->
-<!-- Adapted from https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/CONTEXT-FORMAT.md -->
+# Glossary Format
 
-# GLOSSARY.md Format
+Domain language lives in `docs/glossary/`: the index `0000-INDEX.md` and one file per domain context.
 
-`GLOSSARY.md` is the project's single source of truth for domain language.
-Every agent that reads, writes, or audits it follows this format.
-
-## Location
-
-The project root (`./GLOSSARY.md`) is the one canonical location. Every SAI
-phase reads and writes the glossary there, never inside
-`openspec/changes/{name}/` or any other directory.
-
-## File structure
+## Index
 
 ```markdown
-# {Project or Bounded Context Name}
+# Glossary Index
 
-{One or two sentence description of the context this glossary covers.}
+- **{Term}** ({context-slug}) — *Avoid*: {aliases, or none}. {One-sentence definition.} [{context-slug}](./{context-slug}.md)
+```
 
+One entry per term and context, sorted by term, as in the context file.
+
+## Context file
+
+`docs/glossary/{context-slug}.md` (slug in `a-z0-9-`): `# {Context}`, a one-or-two-sentence description, then these sections, the first two always present:
+
+```markdown
 ## Language
 
-**{TermName}**: "{Concise definition, one sentence max — state what it IS, not what it does.}"
-*Avoid*: {comma-separated list of conflicting aliases or synonyms to reject}
-
-**{TermName}**: "{Concise definition.}"
-*Avoid*: {aliases}
+**{Term}**: "{One sentence: what the term IS.}"
+*Avoid*: {rejected aliases, or none}
 
 ## Relationships
 
-- **{Term A}** has many **{Term B}** ({notes on cardinality / lifecycle})
-- **{Term A}** belongs to one **{Term C}**
-- **{Term D}** triggers **{Term E}** when {condition}
+- **{Term A}** has many **{Term B}** ({cardinality})
 
 ## Example dialogue
 
-> **Dev:** {Question using domain terms.}
-> **Domain expert:** {Reply that anchors usage of the terms.}
+> **Dev:** {question}
+> **Domain expert:** {answer}
 
 ## Flagged ambiguities
 
-- **{Conflict topic}** — {Two or more candidate terms that overlap.} **Resolution:** {chosen term + rationale.}
+- **{Conflict}** — {candidates}. **Resolution:** {chosen term and why}.
 ```
 
 ## Rules
 
-- **Domain terms only.** A term earns an entry when it is specific to this
-  project; general programming concepts stay out.
-- **Be opinionated.** Pick one term and list every rejected alias in `*Avoid*`.
-- **Tight definitions.** One sentence stating what the term IS, not what it
-  does or how it is implemented.
-- **Relationships** use bold term names plus cardinality: has many, belongs
-  to, triggers.
-- **Conflicts** go to `## Flagged ambiguities` with the chosen resolution.
+- Domain terms only. Pick one term and reject its aliases in `*Avoid*`.
+- One current definition per term and context; a redefinition replaces it. Of several, keep the one declared as superseding, else the last in the file, and report the conflict. A name with different meanings keeps one definition per context.
+- Readers consult the index first and open only the context files it matches; without an index, they read the old `GLOSSARY.md`.
 
-## Adding a term
+## Adding or updating a term
 
-Write each domain term the moment it is resolved, one term per write:
+Write no term, leave every glossary file as it is, and report the terms as pending when `git check-ignore -q docs/glossary/0000-INDEX.md` exits 0, or when a glossary file, the old one included, had uncommitted changes at run start. Otherwise, one term per write:
 
-1. When no `GLOSSARY.md` exists yet, create it at the project root with the
-   structure above, holding that single term.
-2. Insert the term alphabetically into `## Language` with its `*Avoid*`
-   aliases.
-3. When it relates to existing terms, add or update its `## Relationships`
-   entry.
-4. When it conflicts with an existing term or alias, add a
-   `## Flagged ambiguities` entry with the resolution.
+1. While the old `GLOSSARY.md` exists, even beside an index, follow `glossary-migration.md`. Else create a missing index.
+2. Reuse a listed context when one fits; else create one. Ask no confirmation.
+3. Write the definition in the context file.
+4. Update its relationships and flagged ambiguities when they apply.
+5. Copy the aliases and sentence to the index entry.
+6. After the last write, resolve `lint.js` per `tool-resolution.md` and run `node <tool-path> glossary-index docs/glossary/0000-INDEX.md --cwd <project-root>`. Fix every finding before you report.
+
+Report, when present: new and redefined terms with context, created contexts, resolved conflicts with the kept definition, pending terms with reason, failed migration.
 
 </glossary_format>

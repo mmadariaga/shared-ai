@@ -85,7 +85,7 @@ docs/
 ```
 
 `sai/SAI_AGENTS.md` indexes the durable artifacts the pipeline writes into a
-project: `GLOSSARY.md`, `SAI_LEARNINGS.md`, and both decision indexes.
+project: `docs/glossary/0000-INDEX.md` (with its context files), `SAI_LEARNINGS.md`, and both decision indexes.
 
 ## Non-negotiables
 

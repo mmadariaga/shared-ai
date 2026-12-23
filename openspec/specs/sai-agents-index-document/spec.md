@@ -13,11 +13,11 @@ The SAI_AGENTS.md orientation index exists at exactly one canonical repository l
 - **THEN** exactly one such projection exists, with id `sai-agents-index`, source `sai/SAI_AGENTS.md`, and destination path `SAI_AGENTS.md`
 
 ### Requirement: One entry per SAI documentation surface
-The orientation index contains exactly one entry for each of the four SAI documentation surfaces: `GLOSSARY.md`, `SAI_LEARNINGS.md`, the ADR index, and the DDR index. Each entry states the artifact's canonical location, its purpose, the pipeline phase that writes it, and a pointer to the artifact's canonical format file.
+The orientation index contains exactly one entry for each of the four SAI documentation surfaces: `docs/glossary/0000-INDEX.md`, `SAI_LEARNINGS.md`, the ADR index, and the DDR index. Each entry states the artifact's canonical location, its purpose, the pipeline phase that writes it, and a pointer to the artifact's canonical format file.
 
 #### Scenario: All four surfaces indexed
 - **WHEN** the orientation index is read
-- **THEN** it contains one entry for `GLOSSARY.md`, one for `SAI_LEARNINGS.md`, one for the ADR index, and one for the DDR index, each carrying the canonical location, purpose, writer, and a pointer to the canonical format file
+- **THEN** it contains one entry for `docs/glossary/0000-INDEX.md`, one for `SAI_LEARNINGS.md`, one for the ADR index, and one for the DDR index, each carrying the canonical location, purpose, writer, and a pointer to the canonical format file
 
 #### Scenario: Per-family indexes stay distinct
 - **WHEN** the ADR and DDR entries are compared
@@ -39,7 +39,7 @@ The orientation index contains exactly one entry for each of the four SAI docume
 Each entry describes what the artifact is and what its presence means using conditional-presence wording of the form "if this file exists, it means ...". No entry implies that the artifact must exist in every project, and the absence of an artifact is never described as an error.
 
 #### Scenario: Per-project absence is not an error
-- **WHEN** a project has no `GLOSSARY.md` or no `SAI_LEARNINGS.md`
+- **WHEN** a project has no `docs/glossary/0000-INDEX.md` or no `SAI_LEARNINGS.md`
 - **THEN** the orientation index still reads coherently, describing each artifact conditionally without requiring its presence
 
 ### Requirement: No normative rules restated

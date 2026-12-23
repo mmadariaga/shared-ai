@@ -6,9 +6,11 @@ Fetch `@skills/budget-ro/SKILL.md`
 
 ## Glossary
 
-Write each domain term to the root `GLOSSARY.md` the moment you resolve it.
-Fetch? `@sai/policies/glossary-format.md` before you write one and follow
-§ Adding a term.
+Write each domain term, new or redefined, the moment you resolve it, the document's `Terms` included.
+Fetch? `@sai/policies/glossary-format.md` before the first one and follow it.
+Fetch? `@sai/policies/glossary-migration.md` when the root `GLOSSARY.md` exists, even beside an index.
+A glossary file in the brief's protected paths had uncommitted changes when the run started: write no term.
+Put the glossary facts to report in the `notes` of the report whose message produced them.
 
 ## Step delivery
 

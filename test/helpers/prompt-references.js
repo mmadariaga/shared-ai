@@ -29,8 +29,9 @@ const ROOTS = ['sai', 'skills', 'commands', 'agents'];
 
 // A template marker or a wildcard names no literal target (E4): `{name}`, `<slug>`, `*`.
 const TEMPLATE_MARKER = /[<>{}*]/;
-// Paths to artifacts of the target project rather than of this repository (E4).
-const TARGET_PROJECT_PATH = /^(?:openspec|\.sai)\//;
+// Paths to artifacts of the target project rather than of this repository (E4): the change
+// tree, the SAI state, and the project glossary the writers create (docs/glossary/).
+const TARGET_PROJECT_PATH = /^(?:openspec|\.sai|docs\/glossary)(?:\/|$)/;
 // The installed layout of an instruction reference, project-local or user-global.
 const INSTALL_PREFIX = /^(?:\.opencode|\.claude|~\/\.config\/opencode|~\/\.claude)\//;
 const FENCE = /^\s*(```+|~~~+)/;
