@@ -18,7 +18,7 @@ repository file, and never commits.
 
 ## Flow
 
-**Prompts:** Always loaded: 18.5k; with every on-demand file: 18.5k.
+**Prompts:** Always loaded: 19.0k; with every on-demand file: 19.0k.
 
 ```mermaid
 flowchart TD
@@ -34,7 +34,7 @@ flowchart TD
         S3 -->|"yes or Allow on this session"| DONE["completed: commit_message, amend,<br/>acknowledged_sensitive_files"]
         S3 -->|no| DECL["completed: message ready to copy, nothing committed"]
     end
-    STOP & DONE & DECL --> PUT>"subagent-worker.md (3.6k) § Save and close<br/>subagent-reports.js put --exclusive --command commit → closing line"]
+    STOP & DONE & DECL --> PUT>"subagent-worker.md (4.0k) § Save and close<br/>subagent-reports.js put --exclusive --command commit → closing line"]
 ```
 
 Every question ends the stretch: the coordinator forwards the answer in the next

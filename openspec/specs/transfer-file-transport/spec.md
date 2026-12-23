@@ -216,26 +216,6 @@ Every routed worker's report save SHALL use `subagent-reports.js put --exclusive
 - **WHEN** the expected file does not exist, or breaks the closed schema
 - **THEN** it answers `report-invalid` with the errors and exits 1
 
-### Requirement: Watch ends on inactivity, never on a report
-
-`subagent-reports.js watch --dir <dir> [--grace] [--window <duration>] [--poll <duration>]` SHALL poll the worker's directory, nested helper directories included, every `--poll` (default 5s), and any file created or changed under it SHALL restart the window (default 20 minutes). It SHALL end with `ended: timeout` and `quiet_for_ms` only after a whole window with no activity, and SHALL NOT end because a report exists. With `--grace` (window default 5 minutes) it SHALL end with `ended: active` and the path at the first activity after its start, else with `ended: timeout`. A directory that disappears SHALL end it with `ended: closed`. A stopped watch prints nothing. A duration is a whole number followed by `ms`, `s`, `m`, or `h`, and any other value is a usage error. `--settle`, `--silent-after`, `--max`, `--input-file`, `--cwd`, the `reports` output, and a ledger do not exist.
-
-#### Scenario: Activity restarts the window
-- **WHEN** a file of the directory or of a nested helper directory changes during the window
-- **THEN** the watch keeps running and measures the quiet time from that change
-
-#### Scenario: A saved report does not end the watch
-- **WHEN** the expected report file appears while the window is still open
-- **THEN** the watch keeps running until its window passes or its coordinator stops it
-
-#### Scenario: Grace ends on the first activity
-- **WHEN** `watch --grace` sees a file change within 5 minutes
-- **THEN** it ends `active`; with no change it ends `timeout`
-
-#### Scenario: A disposed directory ends the watch
-- **WHEN** the directory disappears while the watch runs
-- **THEN** it ends `closed`
-
 ### Requirement: Live reports whether the directory still exists
 
 `subagent-reports.js live --dir <dir>` SHALL answer `state: gone` when the directory no longer exists (the worker was disposed) and `live` otherwise, and exit 0 for both. `put` SHALL answer `state: gone`, exit 1, and write nothing when its directory no longer exists. There is no retired-handle record and no `--harness` flag on `put` or `live`.
@@ -263,3 +243,37 @@ Every routed worker's report save SHALL use `subagent-reports.js put --exclusive
 #### Scenario: Gone worker
 - **WHEN** the directory no longer exists
 - **THEN** `status` reports `state: gone` with a matching line
+
+### Requirement: Watch ends on inactivity or on a saved expected report
+
+`subagent-reports.js watch --dir <dir> [--path <expected>] [--grace] [--window <duration>] [--poll <duration>]` SHALL poll the worker's directory, nested helper directories included, every `--poll` (default 5s), and any file created or changed under it SHALL restart the window (default 20 minutes). It SHALL end with `ended: timeout` and `quiet_for_ms` only after a whole window with no activity. With `--grace` (window default 5 minutes) it SHALL end with `ended: active` and the path at the first activity after its start, else with `ended: timeout`. With `--path <expected>`, the name `receive` uses, it SHALL end with `ended: delivered` and the report's path once that file has stayed unchanged for 60 seconds, a constant of the tool with no option; from the moment the file exists it SHALL end neither `active` nor `timeout`, in both modes. `delivered` states only that the file exists: `receive` validates it. Without `--path`, a saved report SHALL count as any other activity. A `--path` outside the directory SHALL be refused. A directory that disappears SHALL end it with `ended: closed`. A stopped watch prints nothing. A duration is a whole number followed by `ms`, `s`, `m`, or `h`, and any other value is a usage error. `--settle`, `--silent-after`, `--max`, `--input-file`, `--cwd`, the `reports` output, and a ledger do not exist.
+
+#### Scenario: Activity restarts the window
+
+- **WHEN** a file of the directory or of a nested helper directory changes during the window
+- **THEN** the watch keeps running and measures the quiet time from that change
+
+#### Scenario: A saved expected report ends the watch
+
+- **WHEN** the file named by `--path` has stayed unchanged for 60 seconds
+- **THEN** the watch ends `delivered` with its path
+
+#### Scenario: A report saved near the end of the grace window
+
+- **WHEN** `watch --grace --path` sees the expected report appear less than 60 seconds before its window ends
+- **THEN** it waits out the 60 seconds and ends `delivered`, never `active` or `timeout`
+
+#### Scenario: A watch without the expected report's name
+
+- **WHEN** a report is saved while a watch without `--path` runs
+- **THEN** the watch restarts its window and ends only on its timeout or on a disposed directory
+
+#### Scenario: Grace ends on the first activity
+
+- **WHEN** `watch --grace` sees a file other than the expected report change within 5 minutes
+- **THEN** it ends `active`; with no change it ends `timeout`
+
+#### Scenario: A disposed directory ends the watch
+
+- **WHEN** the directory disappears while the watch runs
+- **THEN** it ends `closed`

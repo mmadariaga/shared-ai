@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 97.9k; with every on-demand file: 180.2k. |
+| Size | Always loaded: 99.1k; with every on-demand file: 181.6k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -91,7 +91,7 @@ flowchart TD
 
 ## 3. Workers
 
-**Prompts:** Always loaded: 63.6k; with every on-demand file: 63.6k.
+**Prompts:** Always loaded: 64.1k; with every on-demand file: 64.1k.
 
 The workers are the Direct Build coordinator's, unchanged:
 
@@ -102,7 +102,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>direct-build/worker.md (8.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
-        participant X as sai-expert-worker<br/>expert/worker.md (9.8k)
+        participant X as sai-expert-worker<br/>expert/worker.md (10.2k)
         participant A as sai-archive-worker<br/>archive/worker.md (1.5k) → archive/steps/direct-build-execute.md (7.7k), archive/steps/commit-message.md (1.2k)
     end
     U->>C: [--publish yes|no] [--expert] document, pair or issue URL
@@ -129,12 +129,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 97.9k; with every on-demand file: 180.2k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 99.1k; with every on-demand file: 181.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 180.4k chars
+graph: 1 entries, 35 nodes, 20 conditional, 3 skills, 0 unresolved, 181.8k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (7.7k)
@@ -149,15 +149,15 @@ commands/sai-direct-build.md  (0.8k)
       sai/policies/test-execution.md  (16.3k)
       sai/policies/command-execution.md  (4.1k)
       sai/policies/no-commit-guard.md  (11.0k)
-      sai/policies/subagent-coordinator.md  (9.1k)
+      sai/policies/subagent-coordinator.md  (10.1k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
-      sai/orchestration/workers/bindings/direct-build-worker.md  (1.7k)
+      sai/orchestration/workers/bindings/direct-build-worker.md  (1.8k)
       sai/policies/slice-path-scope.md  (3.9k)
-      sai/orchestration/workers/bindings/archive-worker.md  (1.7k)
+      sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
       ? sai/policies/expert.md  (9.7k)
-        ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
+        ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
           ? sai/policies/opencode-dispatch.md  (5.1k)
-      ? sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
+      ? sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
       ? sai/policies/backfill-draft-validation.md  (3.7k)
       ? sai/policies/issue-origin-preservation.md  (3.7k)
       ? sai/policies/adr-ddr-criteria.md  (1.9k)
@@ -192,17 +192,17 @@ flowchart LR
         N11["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
         N12["policies/command-execution.md (4.1k)<br/>command mutation points"]
         N13["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N14["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
-        N16["🔗 orchestration/workers/bindings/direct-build-worker.md (1.7k)<br/>binding: creates sai-direct-build-worker"]
+        N14["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N16["🔗 orchestration/workers/bindings/direct-build-worker.md (1.8k)<br/>binding: creates sai-direct-build-worker"]
         N17["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]
-        N18["🔗 orchestration/workers/bindings/archive-worker.md (1.7k)<br/>binding: creates sai-archive-worker"]
+        N18["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N19["policies/expert.md (9.7k)<br/>expert checkpoint"]
-        N20["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
+        N20["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N21["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N22["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
+        N22["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
         N23["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
         N24["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
         N25["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]

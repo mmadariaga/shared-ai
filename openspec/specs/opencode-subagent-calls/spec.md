@@ -21,25 +21,30 @@ Every installable opencode instruction that creates a subagent SHALL use the ope
 - **THEN** it names `subagent(agent: "<agent name>", description: "<agent name>", prompt: <prompt>, background: true)` and no `task` tool call
 
 ### Requirement: opencode continuations reuse the creation agent and the captured sessionID
-Every opencode continuation SHALL be `subagent(agent: <agent used at creation>, description: <role label>, sessionID: <captured sessionID>, prompt: <message>, background: true)` on the `opencode` route, and a new `claude-dispatch.js continue --session <captured sessionID>` turn on the `claude` route. A continuation without `agent` SHALL be treated as invalid. A dispatcher SHALL continue an opencode subagent only after that subagent's turn has ended (its completion notification), and SHALL NOT sleep, poll, or continue a subagent whose last status is `running`, with one exception stated in the opencode standalone worker binding template: a `running` notification whose background work is only the worker's own `wait.js warm` marks an ended turn. The ping of `sai/policies/subagent-coordinator.md` § Watch is the one message sent while a turn may still run. A continuation whose result names another session SHALL make the coordinator stop that session with `dispose.js` and resend once to the captured handle; a second time is an obstacle of the step under `sai/policies/obstacle-escalation.md`. A Claude-routed worker is continued only after the dispatch shell of its earlier turn completed, as `sai/policies/claude-dispatch.md` § Continue states.
+Every opencode continuation SHALL be `subagent(agent: <agent used at creation>, description: <role label>, sessionID: <captured sessionID>, prompt: <message>, background: true)` on the `opencode` route, and a new `claude-dispatch.js continue --session <captured sessionID>` turn on the `claude` route. A continuation without `agent` SHALL be treated as invalid. A dispatcher SHALL continue an opencode subagent only after that subagent's turn has ended (its completion notification), and SHALL NOT sleep, poll, or continue a subagent whose last status is `running`, with two exceptions: a report received through `ended: delivered` counts as an ended turn, valid or not, as `sai/policies/subagent-coordinator.md` § Continue states; and, as the opencode standalone worker binding template states, a `running` notification whose background work is only the worker's own `wait.js warm` marks an ended turn. The ping of `sai/policies/subagent-coordinator.md` § Watch is the one message sent while a turn may still run. A continuation whose result names another session SHALL make the coordinator stop that session with `dispose.js` and resend once to the captured handle; a second time is an obstacle of the step under `sai/policies/obstacle-escalation.md`. A Claude-routed worker is continued only after the dispatch shell of its earlier turn completed or the report of that turn was received through `ended: delivered`, as `sai/policies/claude-dispatch.md` § Continue states.
 
 #### Scenario: Worker continuation carries agent and sessionID
+
 - **WHEN** an opencode coordinator sends a task message to a worker it created
 - **THEN** it calls `subagent` with the same `agent` used at creation, the captured `sessionID`, and `background: true`, or runs the new `continue` turn of the worker's recorded Claude route
 
 #### Scenario: No continuation while the subagent is running
-- **WHEN** an opencode subagent's last status is `running` with background work other than its own `wait.js warm`, and its completion notification has not arrived
+
+- **WHEN** an opencode subagent's last status is `running` with background work other than its own `wait.js warm`, its completion notification has not arrived, and no report of that turn was received through `ended: delivered`
 - **THEN** the dispatcher sends it no continuation and does not poll it
 
 #### Scenario: A worker running only its cache-warm wait has ended its turn
+
 - **WHEN** an opencode worker's `running` notification lists only `wait.js warm` commands as background work
 - **THEN** the coordinator receives the worker's expected file and may continue it
 
 #### Scenario: A continuation that reaches another session is resent once
+
 - **WHEN** the result of a continuation names a session other than the captured one
 - **THEN** the coordinator stops that session with `dispose.js` and resends the message once to the captured handle
 
 #### Scenario: Claude-routed worker continuation uses its route
+
 - **WHEN** the OpenCode coordinator continues a worker whose route query answered `claude`
 - **THEN** it runs a new `claude-dispatch.js continue` turn instead of a `subagent` continuation
 
