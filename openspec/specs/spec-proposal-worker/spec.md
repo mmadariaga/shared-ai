@@ -41,7 +41,7 @@ A feedback turn SHALL NOT emit a progress event, except that a feedback turn whi
 #### Scenario: specs batch
 
 - **WHEN** the spec worker has written the change's `specs/**/*.md`
-- **THEN** it SHALL emit one progress event carrying `specs`, with `changed_files` listing every path written since the preceding result, including any permitted root `GLOSSARY.md` update and any consistency-driven re-edit of `proposal.md`
+- **THEN** it SHALL emit one progress event carrying `specs`, with `changed_files` listing every path written since the preceding result, including any permitted glossary update under `docs/glossary/` and any consistency-driven re-edit of `proposal.md`
 
 #### Scenario: validation batch
 

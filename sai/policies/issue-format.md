@@ -112,8 +112,10 @@ belong in Open questions.
 
 ### Terms — optional
 
-List agreed terms as `term: definition`, fixed before the edge cases that use
-them. Omit when empty or unagreed.
+List agreed terms as `term [context]: definition`, fixed before the edge cases that use
+them. The bracketed context names the domain context the term belongs to, one of the
+context files of `docs/glossary/` or a new one (`glossary-format.md`). A term given no
+context gets one from the writer. Omit when empty or unagreed.
 
 ### Edge cases — optional
 

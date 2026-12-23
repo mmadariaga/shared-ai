@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 81.3k; with every on-demand file: 253.0k. |
+| Size | Always loaded: 81.3k; with every on-demand file: 253.9k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -199,12 +199,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 81.3k; with every on-demand file: 253.0k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 81.3k; with every on-demand file: 253.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 26 conditional, 4 skills, 0 unresolved, 253.1k chars
+graph: 1 entries, 37 nodes, 26 conditional, 4 skills, 0 unresolved, 254.1k chars
 sai/commands/deep-review/coordinator.md  (25.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -245,7 +245,7 @@ sai/commands/deep-review/coordinator.md  (25.2k)
     ? sai/policies/question-context.md  (2.0k)
     ? sai/policies/change-telemetry.md  (3.8k)
     ? sai/commands/build/publication.md  (5.3k)
-    ? sai/policies/implementation-closing-report.md  (3.7k)
+    ? sai/policies/implementation-closing-report.md  (4.6k)
 ```
 
 ```mermaid
@@ -293,7 +293,7 @@ flowchart LR
         N37["policies/question-context.md (2.0k)<br/>question shape"]
         N38["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N40["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
+        N40["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2

@@ -7,8 +7,10 @@ Active step: research. Research until you can write the change, then report the
 
 1. **Codebase** — related features, affected files and services, existing
    architectural and implementation patterns.
-2. **Documentation** — relevant docs, READMEs, ADRs and DDRs, and the root
-   `GLOSSARY.md`: plan in its terms and challenge ambiguous language.
+2. **Documentation** — relevant docs, READMEs, ADRs and DDRs, and the
+   glossary: read `docs/glossary/0000-INDEX.md` first and open only the context
+   files it matches (the old root `GLOSSARY.md` when no index exists), plan in
+   its terms, and challenge ambiguous language.
 3. **External dependencies** — required APIs, SDKs, and platform tools, from
    official documentation only, fetched through a `budget-explorer`.
 4. **Design patterns** — similar features whose proven patterns the change can

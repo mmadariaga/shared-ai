@@ -23,11 +23,11 @@ Agreed terms SHALL travel as the block's Terms section, each as term with defini
 
 ### Requirement: Explore SHALL perform no file writes and never write GLOSSARY.md
 
-Explore SHALL perform no file writes for terminology work and SHALL never write GLOSSARY.md.
+Explore SHALL perform no file writes for terminology work and SHALL never write the glossary, neither the files under `docs/glossary/` nor an old root GLOSSARY.md.
 
 #### Scenario: Terminology stays conversation-only
 - **WHEN** terminology is agreed during exploration
-- **THEN** explore keeps the agreement in conversation and writes no GLOSSARY.md entry
+- **THEN** explore keeps the agreement in conversation and writes no glossary entry
 
 ### Requirement: Block structure SHALL place Terms after Key constraints and before Edge Cases
 

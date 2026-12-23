@@ -29,7 +29,19 @@ The last line states the state and the action in one sentence:
 
 - Always warn about uncovered work. Include other warnings, including tool incidents and telemetry, only when they change the result or need an action from the user. Treat stage, test, audit, publication and telemetry reporting instructions as sources of facts, not additional output formats.
 - Put the stage reports of `/sai-build` (segment, expert, review) into the warnings and the decision to review. Do not print them as blocks of their own.
+- Pending glossary terms and a failed glossary migration are warnings; § Glossary block lists them too.
 - Keep the artifacts (`telemetry.md`, the expert report, the review report) as they are. The report names them when the user must open them.
+
+## Glossary block
+
+`/sai-plan` and `/sai-direct-build` print one glossary block after the warnings, and before any `Out-of-scope fixes` block, from the glossary facts its worker reported (`glossary-format.md` § Adding or updating a term). Omit an empty line, and the block when every line is empty:
+
+- **New terms**: each term with its context.
+- **Redefined terms**: each term with its context.
+- **Created contexts**: each new context file under `docs/glossary/`.
+- **Resolved conflicts**: each conflict of `glossary-format.md` § Rules, with the definition that remained.
+- **Pending terms**: each term not written, with its reason (a dirty glossary, an ignored `docs/glossary/`, or a failed migration).
+- **Failed migration**: its cause, and that the old `GLOSSARY.md` is intact.
 
 ## Next step by outcome
 

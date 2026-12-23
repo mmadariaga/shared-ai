@@ -219,7 +219,8 @@ const ROLES = {
   'policies/publication-answer.md': 'publication choice and target authorization',
   'policies/implement-ownership.md': 'verified Build and Deep Review ownership conflict',
   'policies/bounded-dispatch-retry.md': 'subagent dispatch retries',
-  'policies/glossary-format.md': 'GLOSSARY.md format',
+  'policies/glossary-format.md': 'glossary index format',
+  'policies/glossary-migration.md': 'old GLOSSARY.md migration',
   'policies/code-quality-priority-stack.md': 'quality rule priority',
   'policies/issue-format.md': 'backlog issue format',
   'policies/change-document-format.md': 'change document format',
@@ -305,7 +306,8 @@ const TRIGGERS = {
   '*|policies/stage-machine-documents.md': 'document registration, amendment, or export',
   '*|policies/opencode-dispatch.md': 'route query answers opencode',
   '*|policies/subagent-coordinator.md': 'dispatching a budget agent',
-  'commands/spec/steps/common.md|policies/glossary-format.md': 'before a GLOSSARY.md write',
+  '*|policies/glossary-format.md': 'before a glossary write',
+  '*|policies/glossary-migration.md': 'a term to write while GLOSSARY.md exists',
   'commands/spec/steps/common.md|policies/bounded-dispatch-retry.md': 'first explorer dispatch',
   'commands/explore/body.md|policies/obstacle-escalation.md': 'a stop on an error',
   'commands/explore/body.md|policies/investigation-batch.md': 'first command-runner dispatch',
@@ -670,7 +672,7 @@ function allInstructionFiles() {
 const RUNTIME_ARTIFACTS = new Set([
   'proposal.md', 'design.md', 'tasks.md', 'review.md', 'security.md', 'performance.md', 'accessibility.md',
   'document.md', 'assumptions.md', 'telemetry.md', 'deviations.md', 'overrides.md', 'findings.md',
-  'selection.md', 'run-state.md', 'GLOSSARY.md', 'SAI_LEARNINGS.md',
+  'selection.md', 'run-state.md', 'GLOSSARY.md', '0000-INDEX.md', 'SAI_LEARNINGS.md',
 ]);
 
 function resolveToken(token, before, page) {

@@ -95,7 +95,7 @@ flowchart TD
 
 ## Vocabulary
 
-When a prompt names a concept defined in `GLOSSARY.md`, use the glossary's exact term. Use one term per concept.
+When a prompt names a concept defined in the glossary (`docs/glossary/0000-INDEX.md`, or the old root `GLOSSARY.md`), use the glossary's exact term. Use one term per concept.
 
 ## Output contract
 

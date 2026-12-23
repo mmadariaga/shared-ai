@@ -46,7 +46,7 @@ const TOOLS = [
   { name: 'direct-build-commit', file: 'sai/tools/direct-build-commit.js', kind: 'text', subcommands: ['stage-commit', 'squash-open', 'squash-commit'] },
   { name: 'archive-plan', file: 'sai/tools/archive-plan.js', kind: 'json', keep: { ok: false }, subcommands: ['plan', 'order', 'footer', 'args', 'push', 'declare', 'correct', 'stage', 'origin'] },
   { name: 'check-cited-paths', file: 'sai/tools/check-cited-paths.js', kind: 'text', subcommands: ['sai-1', 'sai-2', 'audit-report'] },
-  { name: 'lint', file: 'sai/tools/lint.js', kind: 'text', subcommands: ['commit-rules', 'pr-title-rules', 'glossary-format', 'change-document', 'artifact-review', 'audit-report', 'review-report', 'sai-learnings-format', 'worker-emission-ownership', 'fetch-directives'] },
+  { name: 'lint', file: 'sai/tools/lint.js', kind: 'text', subcommands: ['commit-rules', 'pr-title-rules', 'glossary-format', 'glossary-index', 'change-document', 'artifact-review', 'audit-report', 'review-report', 'sai-learnings-format', 'worker-emission-ownership', 'fetch-directives'] },
   { name: 'merge', file: 'sai/tools/merge.js', kind: 'json', keep: { outcome: 'failure' }, subcommands: ['preflight', 'provenance', 'simulate', 'conflicts', 'shortcut', 'correction', 'bundle', 'write', 'valid', 'resolution', 'verify', 'collision', 'renumber', 'duplicates', 'status'] },
   { name: 'worktree', file: 'sai/tools/worktree.js', kind: 'text', subcommands: ['inventory', 'create', 'index', 'remove', 'delete-branch', 'destroy'] },
   { name: 'review-delta', file: 'sai/tools/review-delta.js', kind: 'text', subcommands: ['snapshot', 'delta', 'restore'] },

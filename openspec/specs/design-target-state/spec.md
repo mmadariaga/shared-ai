@@ -138,7 +138,7 @@ A change without public surfaces but with affected files SHALL still emit its fu
 
 ### Requirement: File Manifest glossary term
 
-The Language section of project-root GLOSSARY SHALL retain exactly one File Manifest entry defining the flat design subsection beneath Target State that lists net created, modified, deleted, or renamed files, sorted by path in Git-status form with Step attribution and derived by deterministic folding of the Tasks Files Affected of the steps without tests. The manifest SHALL remain distinct from the literal per-Step Files Affected selected by the overview; the overview SHALL exclude the manifest rather than project it.
+The Language section of the glossary context file that holds the term, under `docs/glossary/`, SHALL retain exactly one File Manifest entry defining the flat design subsection beneath Target State that lists net created, modified, deleted, or renamed files, sorted by path in Git-status form with Step attribution and derived by deterministic folding of the Tasks Files Affected of the steps without tests. The manifest SHALL remain distinct from the literal per-Step Files Affected selected by the overview; the overview SHALL exclude the manifest rather than project it.
 
 The entry SHALL retain its Avoid aliases for file list, file inventory, and change file list. Relationships SHALL link File Manifest to Target State, as the answer to which files will change, and to File Change Type, as the consumer of per-Step change-type tokens. The glossary SHALL define no Architecture Snapshot, External Surface, or Internal Public Surface entry. Flagged ambiguities SHALL distinguish the per-Step Files Affected, which only a step without tests carries, from the aggregated design File Manifest.
 

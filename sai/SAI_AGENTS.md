@@ -2,14 +2,15 @@
 
 An orientation index for the SAI documentation surfaces: where each durable documentation artifact lives, which pipeline phase writes it, and where its canonical format is defined. Read this file from the harness root; every format pointer below is relative to this directory.
 
-## GLOSSARY.md
+## Glossary index
 
-- **Canonical location**: project root — `./GLOSSARY.md`
+- **Canonical location**: `docs/glossary/0000-INDEX.md`, with one definitions file per domain context under `docs/glossary/`
 - **Purpose**: the project's domain vocabulary — the terms every SAI phase uses for identifiers.
-- **Writer**: the spec phase (bootstrap and appends) and the planning phase (appends).
+- **Writers**: the spec segment (the spec phase writes terms it resolves) and Direct Build (the implementer writes the terms of the document and those that arise during implementation).
 - **Format**: sai/policies/glossary-format.md
+- **Migration**: sai/policies/glossary-migration.md, for the old single-file glossary `./GLOSSARY.md`
 
-If this file exists, it means the project's domain language is recorded for the pipeline to use.
+If this file exists, it means the project's domain language is recorded for the pipeline to use. When only the old `./GLOSSARY.md` exists, it is the project's domain language until the first term write migrates it.
 
 ## SAI_LEARNINGS.md
 

@@ -3,7 +3,9 @@
 ## Purpose
 
 Defines the canonical question-context policy (`sai/policies/question-context.md`) — the five-element anatomy of every user-facing decision prompt in the pipeline, its single-source ownership, its installation across harnesses, and the rule that compliance is satisfied at the surface that authors the prompt.
+
 ## Requirements
+
 ### Requirement: question-context-policy-file
 
 The canonical policy SHALL live at `sai/policies/question-context.md` and SHALL define the five-element anatomy of every user-facing decision prompt, each element normative with SHALL language:
@@ -50,7 +52,7 @@ The question-context policy SHALL reference the broader public-chat communicatio
 #### Scenario: glossary documents the contract term
 
 - **WHEN** the change introduces the Question Context Contract term
-- **THEN** the project-root `GLOSSARY.md` documents it per the glossary format
+- **THEN** the glossary under `docs/glossary/` documents it per the glossary format
 
 ### Requirement: question-context-single-source
 
@@ -132,4 +134,3 @@ The policy file SHALL define the concise-format rule with split, limits, self-su
 #### Scenario: Policy carries concise rule without exemptions
 - **WHEN** the question-context policy is read
 - **THEN** it presents the concise-format rule and contains no exemption registry
-

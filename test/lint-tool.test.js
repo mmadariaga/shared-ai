@@ -293,6 +293,109 @@ A short description of the project.
   }
 });
 
+test('lint.js glossary-index: index entries match their context files and cover the old glossary', () => {
+  const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-'));
+  try {
+    const dir = path.join(tmpdir, 'docs', 'glossary');
+    fs.mkdirSync(dir, { recursive: true });
+    const indexFile = path.join(dir, '0000-INDEX.md');
+    fs.writeFileSync(indexFile, `# Glossary Index
+
+- **Context** (glossary) — *Avoid*: none. A domain area with its own definitions file. [glossary](./glossary.md)
+`);
+    fs.writeFileSync(path.join(dir, 'glossary.md'), `# Glossary
+
+## Language
+
+**Context**: "A domain area with its own definitions file."
+*Avoid*: none
+
+## Relationships
+`);
+    const oldFile = path.join(tmpdir, 'GLOSSARY.md');
+    fs.writeFileSync(oldFile, '**Context**: "A domain area with its own definitions file."\n*Avoid*: none\n');
+    const ok = tool(['glossary-index', 'docs/glossary/0000-INDEX.md', '--old', 'GLOSSARY.md'], tmpdir);
+    assert.equal(ok.status, 0, ok.stdout);
+
+    fs.writeFileSync(oldFile, '**Context**: "A domain area with its own definitions file."\n**Unlisted**: "Not in the index."\n');
+    const missing = tool(['glossary-index', 'docs/glossary/0000-INDEX.md', '--old', 'GLOSSARY.md'], tmpdir);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stdout, /OLD_TERM_NOT_INDEXED/);
+
+    fs.writeFileSync(path.join(dir, 'glossary.md'), `# Glossary
+
+## Language
+
+**Context**: "A redefined sentence."
+*Avoid*: none
+`);
+    const mismatch = tool(['glossary-index', 'docs/glossary/0000-INDEX.md'], tmpdir);
+    assert.equal(mismatch.status, 1);
+    assert.match(mismatch.stdout, /INDEX_ENTRY_MISMATCH/);
+  } finally {
+    fs.rmSync(tmpdir, { recursive: true });
+  }
+});
+
+/** Runs glossary-index over an index, its context files, and an optional old glossary; returns the problem codes. */
+function glossaryProblems({ index, contexts = {}, old }) {
+  const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-'));
+  try {
+    const dir = path.join(tmpdir, 'docs', 'glossary');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, '0000-INDEX.md'), index);
+    for (const [slug, content] of Object.entries(contexts)) fs.writeFileSync(path.join(dir, `${slug}.md`), content);
+    const args = ['glossary-index', 'docs/glossary/0000-INDEX.md', '--json'];
+    if (old !== undefined) {
+      fs.writeFileSync(path.join(tmpdir, 'GLOSSARY.md'), old);
+      args.push('--old', 'GLOSSARY.md');
+    }
+    const result = tool(args, tmpdir);
+    const problems = JSON.parse(result.stdout).violations.map(violation => violation.problem);
+    assert.equal(result.status, problems.length ? 1 : 0);
+    return problems;
+  } finally {
+    fs.rmSync(tmpdir, { recursive: true });
+  }
+}
+
+const GLOSSARY_INDEX = '# Glossary Index\n\n- **Order** (sales) — *Avoid*: cart, req. form. A request to buy. It has lines. [sales](./sales.md)\n';
+const GLOSSARY_CONTEXT = '# Sales\n\nWhat customers buy.\n\n## Language\n\n**Order**: "A request to buy. It has lines."\n*Avoid*: cart, req. form\n\n## Relationships\n';
+
+test('lint.js glossary-index: aliases and sentences may hold a period, and CRLF files pass', () => {
+  const old = '# Old\n\n## Language\n\n**Order**: "A purchase."\n*Avoid*: cart\n';
+  assert.deepEqual(glossaryProblems({ index: GLOSSARY_INDEX, contexts: { sales: GLOSSARY_CONTEXT }, old }), []);
+  const crlf = text => text.replace(/\n/g, '\r\n');
+  assert.deepEqual(glossaryProblems({ index: crlf(GLOSSARY_INDEX), contexts: { sales: crlf(GLOSSARY_CONTEXT) }, old: crlf(old) }), []);
+});
+
+test('lint.js glossary-index: one name in two contexts passes, a repeated definition or entry fails', () => {
+  const billing = GLOSSARY_CONTEXT.replace('# Sales', '# Billing');
+  const entry = GLOSSARY_INDEX.split('\n')[2];
+  const both = `${GLOSSARY_INDEX}${entry.replace('(sales)', '(billing)').replace('[sales](./sales.md)', '[billing](./billing.md)')}\n`;
+  assert.deepEqual(glossaryProblems({ index: both, contexts: { sales: GLOSSARY_CONTEXT, billing } }), []);
+  assert.deepEqual(glossaryProblems({ index: `${GLOSSARY_INDEX}${entry}\n`, contexts: { sales: GLOSSARY_CONTEXT } }), ['DUPLICATE_INDEX_ENTRY']);
+  const twice = GLOSSARY_CONTEXT.replace('\n## Relationships', '\n**Order**: "A later sentence."\n*Avoid*: none\n\n## Relationships');
+  assert.deepEqual(glossaryProblems({ index: GLOSSARY_INDEX, contexts: { sales: twice } }), ['DUPLICATE_CONTEXT_TERM']);
+});
+
+test('lint.js glossary-index: a context file keeps the glossary structure, an unrelated file is ignored', () => {
+  assert.deepEqual(glossaryProblems({ index: GLOSSARY_INDEX, contexts: { sales: GLOSSARY_CONTEXT, notes: 'Team notes.\n' } }), []);
+  assert.deepEqual(glossaryProblems({ index: GLOSSARY_INDEX, contexts: { sales: GLOSSARY_CONTEXT.replace('\n## Relationships\n', '') } }), ['MISSING_RELATIONSHIPS_SECTION']);
+  const unquoted = GLOSSARY_CONTEXT.replace('\n## Relationships', '\n**Line**: one item\n*Avoid*: none\n\n## Relationships');
+  assert.deepEqual(glossaryProblems({ index: GLOSSARY_INDEX, contexts: { sales: unquoted } }), ['CONTEXT_ENTRY_MALFORMED']);
+});
+
+test('lint.js glossary-index --old: every block is read and an entry it cannot read fails', () => {
+  const problems = old => glossaryProblems({ index: GLOSSARY_INDEX, contexts: { sales: GLOSSARY_CONTEXT }, old });
+  const first = '# Old\n\n## Language\n\n**Order**: "A purchase."\n*Avoid*: cart\n\n## Relationships\n\n- **Order** has many **Line** (1..n)\n- **Order**: see above\n\n## Example dialogue\n\n**Dev**: What is an order?\n';
+  assert.deepEqual(problems(first), []);
+  assert.deepEqual(problems(`${first}\n# Change two\n\n## Language\n\n- **Refund**: money given back\n`), ['OLD_TERM_NOT_INDEXED']);
+  assert.deepEqual(problems(`${first}\n## Language (change two)\n\n**Refund** (billing): "Money given back."\n`), ['OLD_ENTRY_UNREADABLE']);
+  assert.deepEqual(problems(`${first}\n## Language (change two)\n\n### Refund\nMoney given back.\n*Avoid*: rebate\n`), ['OLD_ENTRY_UNREADABLE']);
+  assert.deepEqual(problems('# Old\n\n| Term | Meaning |\n|---|---|\n| Refund | Money given back |\n'), ['OLD_ENTRY_UNREADABLE']);
+});
+
 test('lint.js glossary-format: missing H1 fails', () => {
   const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-'));
   try {

@@ -187,30 +187,30 @@ The instruction SHALL NOT write a `**Routing**` line on any step and SHALL NOT d
 
 ### Requirement: tasks-glossary-term-updated
 
-The `## Language` section of `GLOSSARY.md` at the project root SHALL contain exactly one `**File Change Type**` entry with a one-sentence definition stating what it IS — a per-file declaration of what the commit of a `tasks.md` step without tests does to that file (create, modify, delete, or move/rename) — drawn from the closed four-letter vocabulary `A` / `M` / `D` / `R`. The entry SHALL carry an `*Avoid*` line rejecting the overloaded bare phrase "change type" (which collides with "OpenSpec change").
+The `## Language` section of the glossary context file under `docs/glossary/` SHALL contain exactly one `**File Change Type**` entry with a one-sentence definition stating what it IS — a per-file declaration of what the commit of a `tasks.md` step without tests does to that file (create, modify, delete, or move/rename) — drawn from the closed four-letter vocabulary `A` / `M` / `D` / `R`. The entry SHALL carry an `*Avoid*` line rejecting the overloaded bare phrase "change type" (which collides with "OpenSpec change").
 
-The `## Relationships` section of `GLOSSARY.md` SHALL contain an entry stating that a **File Change Type** prefixes every `**Files Affected**` entry of a step without tests and that an `R` entry names its source and destination paths. The entry SHALL NOT link **File Change Type** to a routing derivation.
+The `## Relationships` section of the glossary context file under `docs/glossary/` SHALL contain an entry stating that a **File Change Type** prefixes every `**Files Affected**` entry of a step without tests and that an `R` entry names its source and destination paths. The entry SHALL NOT link **File Change Type** to a routing derivation.
 
-The `## Flagged ambiguities` section of `GLOSSARY.md` SHALL contain an entry resolving the "change type" vs "OpenSpec change" overload in favor of **File Change Type** with a stated rationale.
+The `## Flagged ambiguities` section of the glossary context file under `docs/glossary/` SHALL contain an entry resolving the "change type" vs "OpenSpec change" overload in favor of **File Change Type** with a stated rationale.
 
 A `## Language` entry for **File Change Type** is not duplicated: a pre-existing working-tree edit adding the term is reconciled to this contract rather than re-created.
 
 #### Scenario: File Change Type entry present in Language with Avoid aliases
 
-- **WHEN** `GLOSSARY.md` is read after the change lands
+- **WHEN** the glossary is read after the change lands
 - **THEN** `## Language` contains exactly one `**File Change Type**` entry, which carries an `*Avoid*` line rejecting the overloaded bare phrase "change type"
 
 #### Scenario: File Change Type relationship names Files Affected entries without routing derivation
-- **WHEN** `GLOSSARY.md` is read after this change
+- **WHEN** the glossary is read after this change
 - **THEN** `## Relationships` relates **File Change Type** to the `**Files Affected**` entries of a step without tests and their `R` source and destination paths, with no routing-derivation link
 
 #### Scenario: change type vs OpenSpec change ambiguity resolved in Flagged ambiguities
 
-- **WHEN** `GLOSSARY.md` is read after the change lands
+- **WHEN** the glossary is read after the change lands
 - **THEN** `## Flagged ambiguities` contains an entry resolving the "change type" vs "OpenSpec change" overload in favor of **File Change Type**, with its rationale stated
 
 #### Scenario: File Change Type linked to Routing Layer and Routing Discipline in Relationships
-- **WHEN** `GLOSSARY.md` is read after this change
+- **WHEN** the glossary is read after this change
 - **THEN** `## Relationships` relates **File Change Type** to the `**Files Affected**` entries of a step without tests and their `R` source and destination paths, with no routing-derivation link
 
 ### Requirement: Files Affected permits bounded generated families
