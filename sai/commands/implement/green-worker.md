@@ -4,7 +4,6 @@ Fetch `@sai/commands/implement/worker-common.md` and follow it exactly.
 Fetch `@sai/policies/repository-artifact-scope.md` and use it as the shared protected-surface rule; your allowed files below are narrower and prevail.
 Fetch `@sai/policies/out-of-scope-fixes.md` and follow it exactly.
 Fetch? `@sai/commands/implement/expert-change-list.md` and follow it when a message carries an expert-change list instead of a step.
-Fetch? `@sai/commands/implement/review-patch-list.md` and follow it when a message carries, instead of a step, a review patch list, its counter-arguments, a final verification failure, or an undo list: you are then the code owner of the build.
 
 You own the production code of the change. You never write tests.
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 7.3k; with every on-demand file: 7.3k. |
+| Size | Always loaded: 7.0k; with every on-demand file: 7.0k. |
 | Card | `sai/commands/review/worker.md` → `sai/commands/review/steps/common.md` |
 | Step files | `review/steps/establish-diff-scope.md`, `resolve-review-analysis.md`, `close-review-outcome.md` (pointers from the review step machine; review mode only) |
 | Binding | `sai/orchestration/workers/bindings/review-worker.md` |
@@ -14,28 +14,27 @@
 
 Reviews a change in a fresh worker. It has two modes. **Review mode** writes
 `review.md` and fixes nothing. **Build patch mode** (`/sai-build` review stage)
-reads the whole build from its run base, patches the defects it finds, reports
-those that need a test change, and writes no `review.md`. It may dispatch
+patches defects in the expert's diff and writes no `review.md`. It may dispatch
 `budget-explorer` only, within a shared cap of eight dispatches.
 
 ## Flow
 
-**Prompts:** Always loaded: 7.3k; with every on-demand file: 7.3k.
+**Prompts:** Always loaded: 7.0k; with every on-demand file: 7.0k.
 
 ```mermaid
 flowchart TD
     M["Creation message<br/>envelope (protocol lines + Chat language lines, stripped) · brief"]
     M --> MODE{"brief says mode: patch?"}
     MODE -->|yes| P1
-    subgraph PM["review/worker.md (4.9k) › § Build patch mode"]
-        P1["1. Read git diff &lt;run base&gt; -- &lt;paths&gt; + untracked (whole build)"]
-        P1 --> P2["2. Patch defects the diff introduces<br/>smallest change, inside the brief's paths;<br/>a fix that needs a test → findings entry, no patch"]
+    subgraph PM["review/worker.md (4.6k) › § Build patch mode"]
+        P1["1. Read git diff &lt;build_head&gt; -- &lt;paths&gt; + untracked"]
+        P1 --> P2["2. Patch defects the diff introduces<br/>smallest change, inside the brief's paths"]
         P2 --> P3["3. Commit nothing"]
-        P3 --> P4["4. completed report with patches<br/>(identifier, paths, justification) and findings"]
+        P3 --> P4["4. completed report with patches<br/>(identifier, paths, justification)"]
         P4 -.->|"counters continuation, ≤ 3 rounds"| CN["counters: one argument per retirement<br/>no file changed"]
     end
     MODE -->|no| S0
-    subgraph RV["review/worker.md (4.9k) › § Step message"]
+    subgraph RV["review/worker.md (4.6k) › § Step message"]
         S0["1. review-intake (steps/common.md (2.4k))"] --> S1["Active step: establish-diff-scope"]
         S1 -->|"empty diff against the brief's --parent-branch"| NC["completed, outcome: no-changes"]
         S1 --> PR1["progress report"]
@@ -64,8 +63,7 @@ The review-mode steps are reached through `next.follow` pointers from
 status: completed
 summary: string
 changed_files: string[]
-patches: [{identifier, paths, justification}]
-findings: [{identifier, location, issue}]   # defects that need a test change; counters: [{identifier, argument}] on a continuation
+patches: [{identifier, paths, justification}]   # counters: [{identifier, argument}] on a continuation
 
 # review mode (last step)
 status: completed
@@ -77,20 +75,20 @@ counts: {critical, high, medium, low, questions}   # shapes: worker-report-valid
 
 ## Load tree
 
-Root: `sai/commands/review/worker.md`, installed as `sai/commands/review/worker.md`. Always loaded: 7.3k; with every on-demand file: 7.3k.
+Root: `sai/commands/review/worker.md`, installed as `sai/commands/review/worker.md`. Always loaded: 7.0k; with every on-demand file: 7.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 2 nodes, 0 conditional, 1 skills, 0 unresolved, 7.3k chars
-sai/commands/review/worker.md  (4.9k)
+graph: 1 entries, 2 nodes, 0 conditional, 1 skills, 0 unresolved, 7.0k chars
+sai/commands/review/worker.md  (4.6k)
   sai/commands/review/steps/common.md  (2.4k)
     [skill] budget-ro
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/review/worker.md (4.9k)"]
+    N0["commands/review/worker.md (4.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/review/steps/common.md (2.4k)<br/>review rules"]
         N2["🔗 budget-ro skill"]

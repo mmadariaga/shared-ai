@@ -199,7 +199,7 @@ produced the result still disagree. Choose the expert's model in `setup` →
 |---------|------|--------|
 | [`/sai-explore`](docs/commands/sai-explore.md) | Clarify the idea and choose how to build it | A change document, backlog item, or `/sai-plan` or `/sai-direct-build` hand-off |
 | [`/sai-plan`](docs/commands/sai-plan.md) | Plan a change from a document, name, or backlog issue marked `Ready to propose`, optionally with feedback. Choose whether to use the expert or publish a draft PR/MR at Start. | Verified specs and design, with interface stubs and failing tests where applicable, in one local commit when there are changes. |
-| [`/sai-build`](docs/commands/sai-build.md) | Build a change in one run, with an optional expert agent stage (answered at the start) and a patching review stage that always runs | Production code that turns the plan tests green, and one local commit of the whole build |
+| [`/sai-build`](docs/commands/sai-build.md) | Build a change in one run, with an expert agent stage and a patching review stage (answered at the start) | Production code that turns the plan tests green, and one local commit of the whole build |
 | [`/sai-deep-review`](docs/commands/sai-deep-review.md) | Coordinate code review and the specialized audits you select at Start, then fix the findings it judges justified; `--full` or `--path` give the review, the triage, and the audits one wider scope; `--unattended` runs with no question | Reports and fixes in one final local commit |
 | [`/sai-archive`](docs/commands/sai-archive.md) | Sync specs and archive the completed change | Archived change, optional local commit, and optional push |
 

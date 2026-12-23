@@ -174,7 +174,7 @@ A skipped or failed publication SHALL be reported with its reason and SHALL NOT 
 
 ### Requirement: Build request lists the open stage disagreements and Implement's pending findings
 
-When the build writes the request description (a new request, or an open request it updates or marks ready), the description SHALL carry a `## Pending findings` section, headed in the resolved request language and placed right before `## Out of Scope / Follow-ups`, that lists with identifier, title, and reason the disagreements that the expert and review stages left open after their last round, the defects that the review worker reported without a patch because their fix creates or changes a test or a fixture, the step-review findings of segment 1 that survived their third fix round, and the audit findings segment 1 left open with a deviation. Under `/sai-build`, segment 1's Close SHALL write its step-review and audit findings with their reasons to the build directory before it removes its run directory, so they survive a compaction and reach the publication, merging them with earlier entries by origin, location and issue rather than by their review-local identifier: a matching entry keeps its first identifier, distinct findings with the same identifier stay separate, and only a finding confirmed fixed leaves the file. The coordinator SHALL write the stage disagreements and the review worker's findings to the same file before the stage records its `expert_checkpoint`; a review stage that runs again SHALL, as the one exception, replace the entries an earlier review stage wrote and keep the rest. Excluded findings SHALL stay empty for `/sai-build`.
+When the build writes the request description (a new request, or an open request it updates or marks ready), the description SHALL carry a `## Pending findings` section, headed in the resolved request language and placed right before `## Out of Scope / Follow-ups`, that lists with identifier, title, and reason the disagreements that the expert and review stages left open after their last round, the step-review findings of segment 1 that survived their third fix round, and the audit findings segment 1 left open with a deviation. Under `/sai-build`, segment 1's Close SHALL write those findings with their reasons to the build directory before it removes its run directory, so they survive a compaction and reach the publication, merging them with earlier entries by origin, location and issue rather than by their review-local identifier: a matching entry keeps its first identifier, distinct findings with the same identifier stay separate, and only a finding confirmed fixed leaves the file. Excluded findings SHALL stay empty for `/sai-build`.
 
 #### Scenario: Ready request lists pending findings
 
@@ -186,16 +186,11 @@ When the build writes the request description (a new request, or an open request
 - **WHEN** a completed build holds the answer `yes` and segment 1 left one step-review finding open after its third fix round
 - **THEN** the request's `## Pending findings` section lists it with its identifier, title, and reason, even after a compaction removed segment 1's run directory
 
-#### Scenario: A defect that needs a test change is pending
-
-- **WHEN** a completed build holds the answer `yes` and the review worker reported a defect whose fix needs a test change
-- **THEN** the request's `## Pending findings` section lists it once with its identifier, title, and reason
-
 ### Requirement: Build request omits the section without open disagreements
 
-With no disagreement left open by the expert and review stages, no review-worker finding that needs a test change, and no pending finding of segment 1, the build request description SHALL have no `## Pending findings` section. The request SHALL stay ready for review whether or not the section is present.
+With no disagreement left open by the expert and review stages and no pending finding of segment 1, the build request description SHALL have no `## Pending findings` section. The request SHALL stay ready for review whether or not the section is present.
 
 #### Scenario: Build with no unresolved finding adds no section
 
-- **WHEN** a completed build holds the answer `yes` and no stage disagreement and no other pending finding stays open
+- **WHEN** a completed build holds the answer `yes` and no stage disagreement stays open
 - **THEN** the published request description has no `## Pending findings` section
