@@ -20,7 +20,7 @@ commit of the run into one local commit. It asks only at Start (one round), and
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 30.2k; with every on-demand file: 30.2k.
+**Prompts:** Always loaded: 30.3k; with every on-demand file: 30.3k.
 
 ```mermaid
 flowchart TD

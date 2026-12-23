@@ -11,11 +11,19 @@
     "model": "haiku",
     "effort": "medium"
   },
+  "command:sai-explore": {
+    "model": "sonnet",
+    "effort": "medium"
+  },
   "worker:sai-direct-build-worker": {
     "model": "haiku",
     "effort": "high"
   },
   "worker:sai-1-spec-proposal-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "command:sai-plan": {
     "model": "haiku",
     "effort": "high"
   },
@@ -31,11 +39,23 @@
     "model": "opus",
     "effort": "medium"
   },
+  "command:sai-build": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "command:sai-direct-build": {
+    "model": "haiku",
+    "effort": "high"
+  },
   "worker:sai-3-red-worker": {
     "model": "haiku",
     "effort": "medium"
   },
   "worker:sai-3-green-worker": {
+    "model": "haiku",
+    "effort": "high"
+  },
+  "command:sai-deep-review": {
     "model": "haiku",
     "effort": "high"
   },
@@ -55,17 +75,33 @@
     "model": "haiku",
     "effort": "high"
   },
+  "command:sai-backfill": {
+    "model": "haiku",
+    "effort": "high"
+  },
   "worker:sai-backfill-worker": {
     "model": "haiku",
     "effort": "high"
+  },
+  "command:sai-archive": {
+    "model": "haiku",
+    "effort": "medium"
   },
   "worker:sai-archive-worker": {
     "model": "haiku",
     "effort": "medium"
   },
+  "command:sai-merge": {
+    "model": "haiku",
+    "effort": "high"
+  },
   "worker:sai-merge-worker": {
     "model": "haiku",
     "effort": "high"
+  },
+  "command:sai-commit": {
+    "model": "haiku",
+    "effort": "medium"
   },
   "worker:sai-commit-worker": {
     "model": "haiku",

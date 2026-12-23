@@ -1,6 +1,8 @@
 ---
 description: Think through an idea, problem, or requirement with a read-only partner until it settles into a change document, then hand it off to /sai-plan or /sai-direct-build, or publish it to the backlog. Pass a change name to explore an existing change, or an issue URL to start from that issue.
 argument-hint: "[optional: change-name, topic, or issue URL]"
+model: haiku
+effort: high
 allowed-tools: {{capabilityAllowedTools}}
 ---
 Fetch `@skills/fetch/SKILL.md`
