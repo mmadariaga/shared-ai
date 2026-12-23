@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 52.6k; with every on-demand file: 94.6k. |
+| Size | Always loaded: 52.9k; with every on-demand file: 97.1k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/archive-commit-gate.instructions.md` |
@@ -27,7 +27,7 @@ and never loads this card.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 15.8k; with every on-demand file: 15.8k.
+**Prompts:** Always loaded: 16.1k; with every on-demand file: 16.1k.
 
 ```mermaid
 flowchart TD
@@ -35,12 +35,12 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name archive, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> CL
-    subgraph ST["archive/coordinator.md (10.6k)"]
+    subgraph ST["archive/coordinator.md (10.9k)"]
         CL["¶ Chat language<br/>project-settings.js get explore.chatPublicLanguage"]
         CL --> S1>"§ Start › 1. Argument parse<br/>archive-plan.js args --arguments '…'"]
-        S1 -->|"exit 1: push-value"| E1["Cannot start /sai-archive: --push takes yes or no. (end)"]
-        S1 -->|"exit 0"| FT["Print notice_lines (&gt; FAST-TRACK MODE ACTIVE when --fast-track)<br/>hold push · fast_track_active · request"]
-        FT --> S2["2. Change resolution<br/>change-picker.md (4.6k) (on its stops: stop text, end)"]
+        S1 -->|"exit 1: push-value,<br/>or change-name-missing under --unattended"| E1["Print summary (end, nothing written)"]
+        S1 -->|"exit 0"| FT["Print notice_lines (&gt; FAST-TRACK MODE ACTIVE when --fast-track)<br/>hold push · fast_track_active · unattended · request"]
+        FT --> S2["2. Change resolution<br/>change-picker.md (4.6k) (on its stops: stop text, end)<br/>under --unattended: the given name, no picker"]
         S2 --> S3>"3. Plan<br/>archive-plan.js plan &lt;name&gt; --json --output &lt;temp plan file&gt;"]
         S3 -->|"exit 1: refusal"| E2["Print summary verbatim<br/>(core-missing, collision, scenario-dropped, …) end"]
         S3 -->|"exit 2"| OB["Obstacle plan (3 attempts)"]
@@ -62,14 +62,14 @@ obstacle, permission denial, or force majeure.
 
 ## 2. Ordinary route
 
-**Prompts:** Always loaded: 10.6k; with every on-demand file: 13.7k.
+**Prompts:** Always loaded: 10.9k; with every on-demand file: 14.2k.
 
 ```mermaid
 flowchart TD
-    subgraph ORD["archive/coordinator.md (10.6k) › § The run › § Ordinary route"]
-        PA>"¶ Push answer<br/>archive-plan.js push [--push yes|no]"]
+    subgraph ORD["archive/coordinator.md (10.9k) › § The run › § Ordinary route"]
+        PA>"¶ Push answer<br/>archive-plan.js push [--push yes|no] [--unattended]"]
         PA -->|"answer none: detached HEAD, no upstream and no origin"| PN["Ask nothing, push nothing (reason kept)"]
-        PA -->|"answer yes or no"| HELD["answer settled (--push or archive.pushAfterRun)"]
+        PA -->|"answer yes or no"| HELD["answer settled (--push, archive.pushAfterRun,<br/>or the --unattended default)"]
         PA -->|"answer ask"| PQ(["Context, then: Push {branch} to {destination} when this archive ends?<br/>Push the branch / Do not push"])
         PN & HELD & PQ --> RD{"¶ Retirement declaration<br/>retirement.declaration = write?"}
         RD -->|yes| WR>"archive-plan.js declare &lt;name&gt;<br/>(exit 1 stops before the CLI archive)"]
@@ -82,7 +82,7 @@ flowchart TD
         CHK -->|"exit 0"| RE["Retry the CLI archive once"]
         CHK -->|"exit 1, or a second failure"| STOP
         RE --> CLI
-        CLI -->|success| GATE[["🔗 ¶ Post-archive commit gate (section 3)<br/>archive-commit-gate.instructions.md (3.2k)"]]
+        CLI -->|success| GATE[["🔗 ¶ Post-archive commit gate (section 3)<br/>archive-commit-gate.instructions.md (3.3k)"]]
         GATE --> PUSH{"¶ Push<br/>answer yes, destination, and a commit executed?"}
         PUSH -->|yes| GP>"push_argv: git push, or git push -u origin &lt;branch&gt;<br/>(never --force or --no-verify)"]
         PUSH -->|no| SKIP["Push nothing (outcome kept for the summary)"]
@@ -106,14 +106,14 @@ to retry. `--fast-track` neither skips the push question nor answers it.
 
 ## 3. Post-archive commit gate
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 3.2k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 3.3k.
 
 ```mermaid
 flowchart TD
-    subgraph GT["archive/archive-commit-gate.instructions.md (3.2k)"]
+    subgraph GT["archive/archive-commit-gate.instructions.md (3.3k)"]
         SK{"§ Skip rule<br/>git status shows changes?"}
         SK -->|no| NONE["Skip the gate: no question, no staging, no commit"]
-        SK -->|"yes, fast_track_active"| C1
+        SK -->|"yes, fast_track_active or unattended"| C1
         SK -->|yes| SEL(["§ Selector<br/>Create a new commit (Recommended) / Amend the latest commit / Do nothing"])
         SEL -->|create| C1>"§ Create a new commit<br/>1. archive-plan.js stage --plan-file (§ Archive paths)"]
         C1 -->|"empty: true"| EMPTY["[sai-archive] no commit: staging left the index empty"]
@@ -144,12 +144,12 @@ as its `summary`.
 
 ## 4. The run: worker exchange
 
-**Prompts:** Always loaded: 18.3k; with every on-demand file: 18.3k.
+**Prompts:** Always loaded: 18.7k; with every on-demand file: 18.7k.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-archive<br/>archive/coordinator.md (10.6k)
+    participant C as /sai-archive<br/>archive/coordinator.md (10.9k)
     box rgba(37,99,235,0.12) Subagents
         participant A as sai-archive-worker<br/>archive/worker.md (1.5k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
@@ -204,15 +204,15 @@ closing text (`subagent-coordinator.md` § Dispose).
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 52.6k; with every on-demand file: 94.6k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 52.9k; with every on-demand file: 97.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 20 nodes, 9 conditional, 3 skills, 0 unresolved, 94.5k chars
+graph: 1 entries, 21 nodes, 10 conditional, 3 skills, 0 unresolved, 97.0k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
-  sai/commands/archive/coordinator.md  (10.6k)
+  sai/commands/archive/coordinator.md  (10.9k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -228,10 +228,11 @@ commands/sai-archive.md  (0.6k)
           ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-results.md  (3.2k)
+    ? sai/policies/unattended-run.md  (2.1k)
     ? sai/policies/no-commit-guard.md  (11.0k)
     ? sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
-    ? sai/commands/archive/archive-commit-gate.instructions.md  (3.2k)
+    ? sai/commands/archive/archive-commit-gate.instructions.md  (3.3k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
 ```
 
@@ -240,7 +241,7 @@ flowchart LR
     N0["commands/sai-archive.md (0.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["commands/archive/coordinator.md (10.6k)<br/>archive card"]
+        N2["commands/archive/coordinator.md (10.9k)<br/>archive card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
@@ -258,11 +259,12 @@ flowchart LR
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N16["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N17["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N18["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N19["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
-        N20["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N21["commands/archive/archive-commit-gate.instructions.md (3.2k)<br/>post-archive commit gate"]
-        N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N18["policies/unattended-run.md (2.1k)"]
+        N19["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N20["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
+        N21["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N22["commands/archive/archive-commit-gate.instructions.md (3.3k)<br/>post-archive commit gate"]
+        N23["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     N0 --> N1
     N0 --> N2
@@ -281,13 +283,14 @@ flowchart LR
     N14 --> N15
     N2 -.->|"before an improvised hand-back"| N16
     N2 -.->|"before reading a tool result"| N17
-    N2 -.->|"first worker about to be created"| N18
-    N2 -.->|"CLI content failure with a cited header"| N19
-    N19 -.->|"route query answers opencode"| N20
-    N2 -.->|"CLI archive succeeded"| N21
-    N2 -.->|"first obstacle, permission denial, or force majeure"| N22
+    N2 -.->|"on demand"| N18
+    N2 -.->|"first worker about to be created"| N19
+    N2 -.->|"CLI content failure with a cited header"| N20
+    N20 -.->|"route query answers opencode"| N21
+    N2 -.->|"CLI archive succeeded"| N22
+    N2 -.->|"first obstacle, permission denial, or force majeure"| N23
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N14,N15,N16,N17,N18,N19,N20,N21,N22 lazy
+    class N14,N15,N16,N17,N18,N19,N20,N21,N22,N23 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

@@ -7,7 +7,7 @@ Provide a routed implement-then-apply composition command for one OpenSpec chang
 
 ### Requirement: Build takes one option grammar from the invocation tool
 
-The `/sai-build` entry grammar SHALL be the one `sai/tools/invocation.js build` declares in its help: `--publish`, `--expert`, `--parent-branch`, and at most one kebab-case change name. The coordinator SHALL forward the external words once, in order and safely quoted, and SHALL add no build-local flag parsing, no synthetic option, and no second parser. An unknown flag or an extra word SHALL be refused by the tool before anything is written.
+The `/sai-build` entry grammar SHALL be the one `sai/tools/invocation.js build` declares in its help: `--publish`, `--expert`, `--parent-branch`, `--unattended`, and at most one kebab-case change name. The coordinator SHALL forward the external words once, in order and safely quoted, and SHALL add no build-local flag parsing, no synthetic option, and no second parser. An unknown flag or an extra word SHALL be refused by the tool before anything is written.
 
 #### Scenario: An unknown flag is refused
 

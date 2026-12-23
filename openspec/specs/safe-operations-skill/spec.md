@@ -64,3 +64,12 @@ The one mixed `git reset <guard_base>` that a coordinator runs while remediating
 - **WHEN** a coordinator remediates a no-commit-guard violation with `git reset <guard_base>` (mixed)
 - **THEN** the remediation proceeds without the destructive-operation confirmation gate and the route continues
 - **AND** any other destructive operation still requires the user's confirmation
+
+### Requirement: Unattended invocation counts as confirmation for publication pushes
+
+The `--unattended` flag on `/sai-plan`, `/sai-build`, and `/sai-archive` SHALL count as confirmation for a non-force push and for the PR publication of `/sai-plan` and `/sai-build`. It SHALL never count as confirmation for a force push.
+
+#### Scenario: A non-force push under unattended is confirmed
+
+- **WHEN** `/sai-archive --unattended` reaches its push
+- **THEN** the non-force push proceeds without a separate confirmation, and a force push still requires confirmation

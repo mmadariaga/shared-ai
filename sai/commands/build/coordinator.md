@@ -19,7 +19,7 @@ Defer the warming read, § Begin, and any arm until the verdict accepts: warming
 
 ## Ownership and continuity
 
-Run `sai-state implement-inspect` once with caller `build`, the accepted name and any parsed `publish` and `expert` values (see `--help`). Hold the id and inspection token. Print a failed verdict's detail and stop. On `conflict`, Fetch? `@sai/policies/implement-ownership.md` and follow it before processing answers.
+On `unattended: true` in the verdict, Fetch? `@sai/policies/unattended-run.md` and follow it for the whole run. Run `sai-state implement-inspect` once with caller `build`, the accepted name and any parsed `publish` and `expert` values, and `--unattended` under `unattended` (see `--help`). Its answers then leave no question: pass each `value` to `build-open`, and where the expert answer carries `applied`, run on that value. Hold the id and inspection token. Print a failed verdict's detail and stop. On `conflict`, Fetch? `@sai/policies/implement-ownership.md` and follow it before processing answers.
 
 ## Answers
 

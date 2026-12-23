@@ -829,9 +829,10 @@ function composeOrder(root, change, options) {
 
 const FAST_TRACK_NOTICE = '> FAST-TRACK MODE ACTIVE';
 const PUSH_REFUSAL = 'Cannot start /sai-archive: --push takes yes or no.';
+const UNATTENDED_NAME_REFUSAL = 'Cannot start /sai-archive: --unattended needs one change name and picks none; pass the exact name.';
 
 /**
- * The parse of the `/sai-archive` invocation string `[change-name] [--fast-track] [--push yes|no]`: the push answer
+ * The parse of the `/sai-archive` invocation string `[change-name] [--fast-track] [--push yes|no] [--unattended]`: the push answer
  * (`yes`, `no`, or null when the option is absent), the fast-track flag with its one notice line, and the cleaned
  * request the change picker receives. A `--push` with no value, with a value other than exactly `yes` or `no`, or given
  * twice is a refusal. Reads nothing and writes nothing.
@@ -841,6 +842,7 @@ function parseInvocation(value) {
   let push = null;
   let pushSeen = false;
   let fastTrack = false;
+  let unattended = false;
   const rest = [];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
@@ -850,9 +852,12 @@ function parseInvocation(value) {
       pushSeen = true;
       push = given;
     } else if (token === '--fast-track') fastTrack = true;
+    else if (token === '--unattended') unattended = true;
     else rest.push(token);
   }
-  return { ok: true, push, fast_track: fastTrack, request: rest.join(' '), notice_lines: fastTrack ? [FAST_TRACK_NOTICE] : [] };
+  // Unattended never picks a change: without exactly one valid name the run stops before any write.
+  if (unattended && (rest.length !== 1 || !NAME_RE.test(rest[0]))) throw new Refusal('change-name-missing', UNATTENDED_NAME_REFUSAL);
+  return { ok: true, push, fast_track: fastTrack, unattended, request: rest.join(' '), notice_lines: fastTrack ? [FAST_TRACK_NOTICE] : [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -864,7 +869,7 @@ function parseInvocation(value) {
  * `archive.pushAfterRun`), `ask` (the question is asked), or `none` (no destination: nothing is asked or pushed).
  * Read-only.
  */
-function pushDecision(root, given) {
+function pushDecision(root, given, { unattended = false } = {}) {
   const branchRead = git(['symbolic-ref', '--quiet', '--short', 'HEAD'], root);
   const branch = branchRead.status === 0 ? branchRead.stdout.trim() : null;
   const none = (reason) => ({ ok: true, branch, upstream: null, destination: null, answer: 'none', reason, warnings: [], push_argv: null });
@@ -883,21 +888,27 @@ function pushDecision(root, given) {
   try {
     setting = require('./project-settings.js').get('archive.pushAfterRun', { cwd: root });
   } catch (error) {
-    return decided('ask', `archive.pushAfterRun cannot be read: ${error.message}`);
+    const cause = `archive.pushAfterRun cannot be read: ${error.message}`;
+    if (!unattended) return decided('ask', cause);
+    setting = { value: null, warnings: [cause] };
   }
   const warnings = setting.warnings || [];
   if (setting.value === 'no') return decided('no', 'archive.pushAfterRun is no', warnings);
-  if (setting.value !== 'yes') return decided('ask', `archive.pushAfterRun is ${setting.value === null ? 'absent or invalid' : setting.value}`, warnings);
-  if (upstream) return decided('yes', 'archive.pushAfterRun is yes', warnings);
+  // Unattended: an absent, invalid, or `ask` setting takes the default, and a branch without upstream that is not a
+  // change branch is never pushed by default; an unknown classification is then also no push.
+  const unanswered = unattended ? 'no' : 'ask';
+  if (setting.value !== 'yes' && !unattended) return decided('ask', `archive.pushAfterRun is ${setting.value === null ? 'absent or invalid' : setting.value}`, warnings);
+  const reason = setting.value === 'yes' ? 'archive.pushAfterRun is yes' : `unattended default for archive.pushAfterRun ${setting.value === null ? 'absent or invalid' : setting.value}`;
+  if (upstream) return decided('yes', reason, warnings);
   let changeBranch;
   try {
     changeBranch = require('./new-change-branch.js').classify({ branch }).change_branch === true;
   } catch (error) {
-    return decided('ask', `archive.pushAfterRun is yes, but the branch cannot be classified: ${error.message}`, warnings);
+    return decided(unanswered, `${reason}, but the branch cannot be classified: ${error.message}`, warnings);
   }
   return changeBranch
-    ? decided('yes', 'archive.pushAfterRun is yes', warnings)
-    : decided('ask', `archive.pushAfterRun is yes, but ${branch} has no upstream and is not a change branch`, warnings);
+    ? decided('yes', reason, warnings)
+    : decided(unanswered, `${reason}, but ${branch} has no upstream and is not a change branch`, warnings);
 }
 
 // ---------------------------------------------------------------------------
@@ -1157,8 +1168,9 @@ const USAGE = {
     args: {
       usage: ['node sai/tools/archive-plan.js args [--arguments <arguments_value>] [--json]'],
       notes: [
-        'Parses the /sai-archive invocation string `[change-name] [--fast-track] [--push yes|no]` (omit --arguments when it is empty).',
-        'Reads nothing and writes nothing. Exit 0: { ok: true, push: "yes"|"no"|null, fast_track, request, notice_lines }: `push` is the',
+        'Parses the /sai-archive invocation string `[change-name] [--fast-track] [--push yes|no] [--unattended]` (omit --arguments when it is empty).',
+        '--unattended asks no question; without exactly one kebab-case change name it is refused with reason change-name-missing, before any write.',
+        'Reads nothing and writes nothing. Exit 0: { ok: true, push: "yes"|"no"|null, fast_track, unattended, request, notice_lines }: `push` is the',
         'push answer (null: not set, the push decision settles it); `fast_track` the fast-track flag; `request` the remainder with both',
         `options removed, for the change picker; \`notice_lines\` holds exactly \`${FAST_TRACK_NOTICE}\` when --fast-track is present and`,
         'is empty otherwise: print it as conversation text, never to a file. Exit 1: { ok: false, refused: true, reason: "push-value",',
@@ -1172,9 +1184,11 @@ const USAGE = {
       flags: { '--json': false, '--arguments': { dashValue: true } },
     },
     push: {
-      usage: ['node sai/tools/archive-plan.js push [--push yes|no] [--json] [--cwd <root>]'],
+      usage: ['node sai/tools/archive-plan.js push [--push yes|no] [--unattended] [--json] [--cwd <root>]'],
       notes: [
-        'Read-only. Settles where the archive push goes and whether it runs. It reads the branch (`git symbolic-ref --quiet --short HEAD`),',
+        'Read-only. Settles where the archive push goes and whether it runs. With --unattended, an absent, invalid, unreadable, or ask setting (or a setting of yes',
+        'on a branch that has no upstream and is not a change branch) resolves to the unattended default: yes when the branch has an upstream or is a change branch, otherwise no.',
+        'It reads the branch (`git symbolic-ref --quiet --short HEAD`),',
         'its upstream (@{u}), the `origin` remote, and, only without --push, the setting archive.pushAfterRun (project-settings.js) and,',
         'for a `yes` on a branch with no upstream, the change-branch classification (new-change-branch.js).',
         'Exit 0: { ok: true, branch, upstream, destination, answer, reason, warnings, push_argv }:',
@@ -1190,7 +1204,7 @@ const USAGE = {
         'node sai/tools/archive-plan.js push --json --cwd /path/to/project',
         'node sai/tools/archive-plan.js push --push no --json --cwd /path/to/project',
       ],
-      flags: { '--json': false, '--cwd': true, '--push': ['yes', 'no'] },
+      flags: { '--json': false, '--cwd': true, '--push': ['yes', 'no'], '--unattended': false },
     },
     declare: {
       usage: ['node sai/tools/archive-plan.js declare <change-name> [--json] [--cwd <root>]'],
@@ -1299,13 +1313,14 @@ const USAGE = {
   },
 };
 function parseArgs(argv) {
-  const options = { command: null, change: null, cwd: process.cwd(), implementerPathsFile: null, implementerPaths: [], draftsDir: null, draftsInput: null, commit: 'HEAD', closingLine: null, output: null, amend: false, json: false, help: false, arguments: null, push: null, report: null, planFile: null, harness: null };
+  const options = { command: null, change: null, cwd: process.cwd(), implementerPathsFile: null, implementerPaths: [], draftsDir: null, draftsInput: null, commit: 'HEAD', closingLine: null, output: null, amend: false, json: false, help: false, arguments: null, push: null, unattended: false, report: null, planFile: null, harness: null };
   const valued = { '--cwd': 'cwd', '--implementer-paths-file': 'implementerPathsFile', '--drafts-dir': 'draftsDir', '--drafts-input': 'draftsInput', '--commit': 'commit', '--closing-line': 'closingLine', '--output': 'output', '--push': 'push', '--report': 'report', '--plan-file': 'planFile', '--harness': 'harness' };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') options.help = true;
     else if (arg === '--json') options.json = true;
     else if (arg === '--amend') options.amend = true;
+    else if (arg === '--unattended') options.unattended = true;
     else if (arg === '--arguments' || arg.startsWith('--arguments=')) {
       // The invocation string may start with an option of its own (`--fast-track my-change`).
       const value = arg === '--arguments' ? argv[++i] : arg.slice('--arguments='.length);
@@ -1347,7 +1362,7 @@ function main(argv, stdout = process.stdout) {
       print(report);
       return report.ok ? 0 : 1;
     }
-    if (options.command === 'push') { print(pushDecision(root, options.push)); return 0; }
+    if (options.command === 'push') { print(pushDecision(root, options.push, { unattended: options.unattended })); return 0; }
     if (options.command === 'stage') { print(stage(root, options.planFile)); return 0; }
     if (options.command === 'origin') { print(originCheck(root, options.planFile)); return 0; }
     try {

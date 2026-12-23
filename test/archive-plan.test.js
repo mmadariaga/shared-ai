@@ -828,14 +828,15 @@ function runExamples(verb, mapping) {
 test('args parses the invocation string: the push answer, the fast-track notice, and the cleaned request', () => {
   const parse = (value) => json(value === null ? ['args', '--json'] : ['args', '--arguments', value, '--json']);
   const cases = [
-    [null, { push: null, fast_track: false, request: '', notice_lines: [] }],
-    ['my-change', { push: null, fast_track: false, request: 'my-change', notice_lines: [] }],
-    ['--fast-track my-change', { push: null, fast_track: true, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
-    ['my-change --fast-track', { push: null, fast_track: true, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
-    ['my-change --push yes', { push: 'yes', fast_track: false, request: 'my-change', notice_lines: [] }],
-    ['--push no my-change', { push: 'no', fast_track: false, request: 'my-change', notice_lines: [] }],
-    ['  --push   yes   --fast-track    my-change  ', { push: 'yes', fast_track: true, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
-    ['--fast-track', { push: null, fast_track: true, request: '', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
+    [null, { push: null, fast_track: false, unattended: false, request: '', notice_lines: [] }],
+    ['my-change', { push: null, fast_track: false, unattended: false, request: 'my-change', notice_lines: [] }],
+    ['--fast-track my-change', { push: null, fast_track: true, unattended: false, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
+    ['my-change --fast-track', { push: null, fast_track: true, unattended: false, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
+    ['my-change --push yes', { push: 'yes', fast_track: false, unattended: false, request: 'my-change', notice_lines: [] }],
+    ['--push no my-change', { push: 'no', fast_track: false, unattended: false, request: 'my-change', notice_lines: [] }],
+    ['  --push   yes   --fast-track    my-change  ', { push: 'yes', fast_track: true, unattended: false, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
+    ['--fast-track', { push: null, fast_track: true, unattended: false, request: '', notice_lines: ['> FAST-TRACK MODE ACTIVE'] }],
+    ['my-change --unattended --push no', { push: 'no', fast_track: false, unattended: true, request: 'my-change', notice_lines: [] }],
   ];
   for (const [value, expected] of cases) {
     const result = parse(value);
@@ -847,11 +848,16 @@ test('args parses the invocation string: the push answer, the fast-track notice,
     assert.equal(result.status, 1, value);
     assert.deepEqual(result.json, { ok: false, refused: true, reason: 'push-value', summary: 'Cannot start /sai-archive: --push takes yes or no.' }, value);
   }
+  for (const value of ['--unattended', '--unattended --fast-track']) {
+    const result = parse(value);
+    assert.equal(result.status, 1, value);
+    assert.equal(result.json.reason, 'change-name-missing', value);
+  }
   for (const example of runExamples('args', {})) {
     assert.equal(example.status, 0, example.example);
     assert.equal(example.json.ok, true);
   }
-  assert.deepEqual(runExamples('args', {})[0].json, { ok: true, push: 'yes', fast_track: true, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] });
+  assert.deepEqual(runExamples('args', {})[0].json, { ok: true, push: 'yes', fast_track: true, unattended: false, request: 'my-change', notice_lines: ['> FAST-TRACK MODE ACTIVE'] });
 });
 
 /** A repository on `branch`, with an optional bare `origin` and an optional upstream, and an optional pushAfterRun value. */

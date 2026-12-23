@@ -128,3 +128,12 @@ The branch and assignment start-up questions of the URL path SHALL come from one
 
 - **WHEN** `/sai-plan` receives an issue URL
 - **THEN** it asks eligible questions in one Start round, with the `/sai-plan` wording
+
+### Requirement: The issue URL start-up resolves its questions under unattended
+
+Under `--unattended` on `/sai-plan`, the issue URL start-up SHALL ask no branch or assignment question. A change branch whose name carries the issue id SHALL be kept; otherwise the change branch SHALL be created from the current branch with the `new-change-branch` skill. The issue SHALL never be assigned. `/sai-direct-build` SHALL be unchanged.
+
+#### Scenario: A non-matching branch creates the change branch
+
+- **WHEN** `/sai-plan --unattended` is started from an issue URL on a branch that does not carry the issue id
+- **THEN** the change branch is created from the current branch and the issue is not assigned

@@ -69,5 +69,6 @@ Stage nothing and commit nothing.
 
 ## Fast-track
 
-Under `fast_track_active`, the selector is not shown: the gate runs **Create a
-new commit** directly, after the same skip rule.
+Under `fast_track_active`, or with `--unattended`, the selector is not shown:
+the gate runs **Create a new commit** directly, after the same skip rule. An
+unattended run never amends: it creates a new commit.
