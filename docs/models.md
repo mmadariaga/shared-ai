@@ -15,11 +15,8 @@ no model settings and retains the selected targets for an explicit retry. Cleanu
 targets only the query's own process tree and has a one-second wait limit.
 Time spent choosing a provider, model, or variant does not count toward a query's
 limit. On Claude Code, the nine coordinator commands run on your session model and
-show `session inherited`, so you cannot select them. In `Customize models` and
-`Reset to default models`, their rows show `[ ]` and the cursor skips them.
-The whole row appears in grey and italic only on a TTY with `NO_COLOR` unset
-or empty. Other model and effort selections are unchanged.
-Claude Code agent rows also offer **OpenCode passthrough**
+show `session inherited`, so you cannot select them; the other model and effort
+selections are unchanged. Claude Code agent rows also offer **OpenCode passthrough**
 (see [below](#run-a-claude-code-agent-on-an-opencode-model)).
 
 The opencode defaults below balance cost and reasoning demand. The command
