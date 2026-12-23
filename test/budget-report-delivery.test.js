@@ -23,7 +23,7 @@ test('the budget reports are not added to the validator, and subagent-reports.js
   assert.doesNotMatch(validator, /\bbudget\b\s*:/);
   const usage = spawnSync(process.execPath, [path.join(repoRoot, 'sai/tools/subagent-reports.js'), '--help'], { encoding: 'utf8' });
   const commands = [...new Set([...JSON.parse(usage.stdout).usage.matchAll(/node sai\/tools\/subagent-reports\.js (\S+)/g)].map(match => match[1]))];
-  assert.deepEqual(commands, ['open', 'put', 'receive', 'field', 'watch', 'status', 'live', 'hash', 'verify', 'materialize', 'close']);
+  assert.deepEqual(commands, ['open', 'put', 'receive', 'watch', 'status', 'live', 'hash', 'verify', 'materialize', 'close']);
 });
 
 test('the three agent policies save through the worker policy, and the six budget skills point the dispatcher to § Budget helpers', () => {
