@@ -36,7 +36,7 @@ A blocked, stopped, or failed segment SHALL end the run without starting any lat
 
 ### Requirement: Build is a routed composition coordinator with expert and review stages
 
-The `/sai-build` command SHALL use one ordinary routed coordinator card and the shared chained composition contract. Its implementation segment (`/sai-3-implement`) SHALL run at position 0, followed by the expert stage of `build-expert-stages` under the answer `auto` or `ask`, its review stage under every answer, and then the final verification. It SHALL not use explore supervision, conversation-held dispatch state, a new orchestration primitive, or a build-only design approval gate.
+The `/sai-build` command SHALL use one ordinary routed coordinator card and the shared chained composition contract. Its implementation segment (`/sai-3-implement`) SHALL run at position 0, followed by the expert stage and the review stage of `build-expert-stages` and then the final verification. It SHALL not use explore supervision, conversation-held dispatch state, a new orchestration primitive, or a build-only design approval gate.
 
 #### Scenario: Build card declares implement then the stages
 
@@ -54,11 +54,11 @@ The review coordinator (`/sai-4-review`) SHALL NOT run inside `/sai-build`, and 
 
 ### Requirement: Re-entry resumes at the implementation segment
 
-Re-entry after interruption or partial fixing SHALL start at the implementation segment again, and that segment's Resuming section SHALL decide the outcome. Build SHALL never resume a later segment or stage directly and SHALL NOT restate implement's resume classifications. The implementation segment SHALL resume at the first unchecked task. After it completes, the recorded `expert_checkpoint` SHALL decide which stages run, so a closed stage is not repeated.
+Re-entry after interruption or partial fixing SHALL start at the implementation segment again, and that segment's Resuming section SHALL decide the outcome. Build SHALL never resume a later segment or stage directly and SHALL NOT restate implement's resume classifications. The implementation segment SHALL resume at the first unchecked task.
 
 #### Scenario: Completed re-entry continues into the stages
 - **WHEN** the implementation segment of a re-run over a partly implemented change ends completed
-- **THEN** build continues with the expert and review stages, with the review stage alone when the expert agent answer is `no`, or with the final verification when the stages are recorded as handled
+- **THEN** build continues with the expert and review stages, or with the final verification when the expert agent answer is `no`
 
 #### Scenario: Incomplete re-entry blocks later work
 - **WHEN** the implementation segment of a re-run ends failed or blocked
@@ -66,7 +66,7 @@ Re-entry after interruption or partial fixing SHALL start at the implementation 
 
 #### Scenario: Completed re-entry reaches the review stage
 - **WHEN** the implementation segment of a re-run over a partly implemented change ends completed
-- **THEN** build continues with the stages the recorded `expert_checkpoint` leaves due, the review stage included
+- **THEN** build continues with the expert and review stages
 
 #### Scenario: Blocked re-entry stops the run
 - **WHEN** the implementation segment of a re-run ends blocked because an escalation is unresolved
@@ -102,7 +102,7 @@ When an obstacle of an implementation segment exhausts its three attempts, the i
 
 ### Requirement: Build final navigation closes the run
 
-When the run completes, build SHALL print once the report of each segment and stage that ran (segment 1 prepares its report and leaves the printing to Build), then the archive hint, and end with exactly `Build done.`. When the expert agent answer is `no`, the report SHALL name the review stage alone, with the implementer as code owner; when the stage product was empty, it SHALL say that no stage ran. It SHALL run no audit, SHALL print no recommended audits block, and SHALL NOT chain another segment. The resolved change name SHALL replace `{name}` wherever it appears.
+When the run completes, build SHALL print once the report of each segment and stage that ran (segment 1 prepares its report and leaves the printing to Build), or that no stage ran when the expert agent answer is `no` or the stage product was empty, then the archive hint, and end with exactly `Build done.`. It SHALL run no audit, SHALL print no recommended audits block, and SHALL NOT chain another segment. The resolved change name SHALL replace `{name}` wherever it appears.
 
 #### Scenario: Successful build closes after the stages
 
@@ -126,7 +126,7 @@ When the run completes, build SHALL print once the report of each segment and st
 
 #### Scenario: No-stage close reports that no stage ran
 
-- **WHEN** the stage product is empty and no stage runs
+- **WHEN** the expert agent answer is `no` and no stage runs
 - **THEN** the close prints that no stage ran, and the archive hint follows only the final commit
 
 ### Requirement: Build close names the archive push value

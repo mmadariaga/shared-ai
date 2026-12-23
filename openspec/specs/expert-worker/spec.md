@@ -53,7 +53,7 @@ The run SHALL establish, from the producer's delivered proof or an independent r
 
 ### Requirement: Checkpoint positions in the three commands
 
-`/sai-explore` SHALL run the checkpoint after it prints the crystallized documents and before round 1 of its pre-route actions; `/sai-plan` SHALL run its expert pass in the plan stage after both segments completed, after its conditional temporary checkpoint and before the final local commit, with the contrast, the reconciliation, and the final verification of `plan-whole-plan-expert`; and `/sai-build` SHALL run its expert stage after segment 1 completed under the answers `auto` or `ask`, and its review stage after the expert stage or, under the answer `no`, after segment 1, both before the final verification and the final commit, and before the decision records, the change telemetry, and the publication.
+`/sai-explore` SHALL run the checkpoint after it prints the crystallized documents and before round 1 of its pre-route actions; `/sai-plan` SHALL run its expert pass in the plan stage after both segments completed, after its conditional temporary checkpoint and before the final local commit, with the contrast, the reconciliation, and the final verification of `plan-whole-plan-expert`; and `/sai-build` SHALL run its expert stage after segment 1 completed and its review stage after the expert stage, both before the final verification and the final commit, and before the decision records, the change telemetry, and the publication.
 
 #### Scenario: Build checkpoint placement
 
@@ -62,12 +62,12 @@ The run SHALL establish, from the producer's delivered proof or an independent r
 
 ### Requirement: Production-only corrections in the build checkpoint
 
-In the build expert and review stages the coordinator SHALL pass the files the build changed against its run base, excluding the dirty-baseline paths recorded before segment 1, everything under `openspec/`, `SAI_LEARNINGS.md`, and the test paths that `tasks.md` records, as the product and the allowed write paths. After every expert pass, every review-worker report, and every correction round, the coordinator SHALL read the changed paths since the previous temporary commit, untracked files included, and SHALL send every path outside the product to the code owner, which SHALL undo the change by editing the file; the closing report SHALL report it.
+In the build expert and review stages the coordinator SHALL pass the files the build changed against its run base, excluding the dirty-baseline paths recorded before segment 1, everything under `openspec/`, `SAI_LEARNINGS.md`, and the test paths that `tasks.md` records, as the product and the allowed write paths. After every expert pass, every review-worker report, and every correction round, the coordinator SHALL read the changed paths since the previous temporary commit, untracked files included, and SHALL send every path outside the product to the expert, which SHALL undo the change by editing the file; the closing report SHALL report it.
 
 #### Scenario: Correction touches a test file
 
-- **WHEN** the expert, the implementer, or the review worker changes a test path that `tasks.md` records during the build stages
-- **THEN** the coordinator's out-of-product check SHALL find it, the code owner SHALL undo the change by editing the file, the closing report SHALL report it, and no such test file SHALL change.
+- **WHEN** the expert or the review worker changes a test path that `tasks.md` records during the build stages
+- **THEN** the coordinator's out-of-product check SHALL find it, the expert SHALL undo the change by editing the file, the closing report SHALL report it, and no such test file SHALL change.
 
 ### Requirement: Agent-facing text corrections
 
@@ -201,7 +201,7 @@ The Direct Build terminal report's execution details SHALL carry a `Pre-existing
 
 ### Requirement: Closing report of the build stages
 
-For `/sai-build`, the run SHALL report each stage that ran with its rounds, each accepted and rejected change with its reason, each retired and countered justification, the code owner of the review stage, the temporary commit it made or that it made none, every change outside the product that its owner undid, and every finding of the review worker. With the expert agent answer `no`, the run SHALL report the review stage alone, with the implementer as code owner.
+For `/sai-build`, the run SHALL report each stage that ran with its rounds, each accepted and rejected change with its reason, each retired and countered justification, the temporary commit it made or that it made none, and every change outside the product that its owner undid, and SHALL report that no stage ran when the expert agent answer is `no`.
 
 #### Scenario: Build reports each stage
 
@@ -211,7 +211,7 @@ For `/sai-build`, the run SHALL report each stage that ran with its rounds, each
 #### Scenario: Build with answer no reports no stage
 
 - **WHEN** a `/sai-build` run closes with the expert agent answer `no`
-- **THEN** the closing report names the review stage and the implementer as its code owner, and says that no expert stage ran
+- **THEN** the closing report says that no stage ran
 
 ### Requirement: Deep-review assessment mode
 

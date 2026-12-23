@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 13.5k; with every on-demand file: 16.6k. |
+| Size | Always loaded: 13.2k; with every on-demand file: 14.1k. |
 | Card | `sai/commands/implement/green-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
-| Dispatched by | [implement segment](../coordinators/implement-segment.md) ¶ GREEN; continued by the [`/sai-build` coordinator](../coordinators/sai-build.md) § Expert stage as the build worker, and § Review stage and final verification as code owner; by the [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) § Expert stage the same way |
+| Dispatched by | [implement segment](../coordinators/implement-segment.md) ¶ GREEN; continued by the [`/sai-build` coordinator](../coordinators/sai-build.md) § Expert stage as the build worker; by the [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) § Expert stage the same way |
 
 ## Role
 
@@ -16,14 +16,11 @@ Owns the production code of the change and never writes a test. In the step
 cycle it turns each step's plan tests green. Inside `/sai-build` and
 `/sai-deep-review` with the expert review answer `auto` or `ask`, the implement
 segment hands it over alive, and it becomes the **build worker** that answers
-the expert's changes. Inside `/sai-build` under every answer it is handed over
-too: it answers the review stage's patches as **code owner** when no expert
-owns the build (answer `no`, or an expert that failed for good).
+the expert's changes.
 
 ## Flow
 
-**Prompts:** Always loaded: 7.4k; with every on-demand file: 10.4k.
-
+**Prompts:** Always loaded: 7.1k; with every on-demand file: 8.0k.
 
 ```mermaid
 flowchart TD
@@ -39,7 +36,7 @@ flowchart TD
         G2 --> G3["3. Run the tests as the card's § Done says, iterate<br/>(closure-criterion step: run the command or read the file)"]
     end
     G3 --> D
-    subgraph GW["implement/green-worker.md (2.9k)"]
+    subgraph GW["implement/green-worker.md (2.6k)"]
         D{"§ Done<br/>tests pass (proof check or test_command),<br/>receipt copied, no placeholder left?"}
         D -->|"needs a test change, alone or with a stub signature"| NI["§ Needs input<br/>failing test, contradiction, path, ways forward"]
     end
@@ -47,28 +44,22 @@ flowchart TD
     subgraph ECL["implement/expert-change-list.md (0.9k)"]
         EL["One line per entry: accept | reject — reason<br/>no file changed, changed_files: [], test_command: \"\""]
     end
-    M -->|"review patch list, counters, verification failure,<br/>or undo list, as code owner"| RPL
-    subgraph RPLC["implement/review-patch-list.md (2.2k)"]
-        RPL["accept | retire per patch, keep | reverse per counter;<br/>undo by editing the product only; receipts with --command implement"]
-    end
     D -->|yes| REP
     NI --> REP
     EL --> REP
-    RPL --> REP
     subgraph WC2["implement/worker-common.md (3.5k) › § Report"]
         REP["subagent-reports.js put --command implement (validates first)<br/>into the named file → closing line"]
     end
     REP --> W{"Next message"}
     W -->|"next step / fix round / answer"| M
-    W -->|dispose| X["Disposed by the segment, or by the build coordinator<br/>when the expert stage closes, or when the final<br/>verification ends while it is the code owner"]
+    W -->|dispose| X["Disposed by the segment, or by the build coordinator<br/>when the expert stage closes"]
     style ECL stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    style RPLC stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
 The kept build worker answers the expert-change relays in the report directory
-it kept from segment 1, which the implement Close leaves open until the worker
-is disposed. Only a build worker created for the relay (segment 1 created none,
-or the kept one is gone) gets a new directory, at its creation.
+it kept from segment 1, which the implement Close leaves open until the expert
+stage closes. Only a build worker created for the relay (segment 1 created none,
+or the kept one is dead) gets a new directory, at its creation.
 
 > **Links:** [implement segment](../coordinators/implement-segment.md) ·
 > [`/sai-build` coordinator](../coordinators/sai-build.md) ·
@@ -81,30 +72,28 @@ Shape: `worker-report-validator.js validate --help --command implement`. `test_c
 and `verification_receipts` holds the last proof receipt when the brief names a proof check (card § Done); `notes`
 names extra production files and the closure-criterion check. On an expert-change list (`expert-change-list.md`):
 `summary` holds one `<id>: accept|reject — <reason>` line per entry, beyond the three-sentence limit, and
-`test_command` is `""`. As code owner (`review-patch-list.md`): `summary` holds one verdict line per entry,
-`changed_files` every path it edited, and `test_command` the command of a verification failure or `""`.
+`test_command` is `""`.
 
 ## Load tree
 
-Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 13.5k; with every on-demand file: 16.6k.
+Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 13.2k; with every on-demand file: 14.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 2 conditional, 1 skills, 0 unresolved, 16.5k chars
-sai/commands/implement/green-worker.md  (2.9k)
+graph: 1 entries, 6 nodes, 1 conditional, 1 skills, 0 unresolved, 14.1k chars
+sai/commands/implement/green-worker.md  (2.6k)
   sai/commands/implement/worker-common.md  (3.5k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
   sai/policies/repository-artifact-scope.md  (1.5k)
   sai/policies/out-of-scope-fixes.md  (3.9k)
   ? sai/commands/implement/expert-change-list.md  (0.9k)
-  ? sai/commands/implement/review-patch-list.md  (2.2k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/green-worker.md (2.9k)"]
+    N0["commands/implement/green-worker.md (2.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
@@ -114,7 +103,6 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["commands/implement/expert-change-list.md (0.9k)<br/>verdicts on the expert's changes"]
-        N7["commands/implement/review-patch-list.md (2.2k)<br/>code owner answers the review patches"]
     end
     N0 --> N1
     N1 --> N2
@@ -122,9 +110,8 @@ flowchart LR
     N0 --> N4
     N0 --> N5
     N0 -.->|"an expert-change list arrives"| N6
-    N0 -.->|"a review patch list arrives while the implementer owns the build"| N7
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N7 lazy
+    class N6 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

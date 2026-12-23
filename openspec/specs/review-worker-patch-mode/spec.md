@@ -8,7 +8,7 @@ TBD - created by archiving change build-expert-and-review-worker-patch. Update P
 
 ### Requirement: Patch mode reviews the stage diff and writes no review file
 
-When the brief of a `/sai-build` review stage says `mode: patch`, the review worker SHALL read the diff from the run base the brief names (the commit the build started from, so the diff holds the changes of every stage and its own earlier patches) for the brief's paths, review it against the change artifacts the brief names, patch only defects that the diff introduces in those paths with the smallest change that fixes each one, report a defect that needs a test or fixture change as a finding without patching it, and write no `review.md`.
+When the brief of a `/sai-build` review stage says `mode: patch`, the review worker SHALL read the diff from the review base the brief names (the head recorded before the expert stage, so the diff holds the expert stage's changes and its own patches) for the brief's paths, review it against the change artifacts the brief names, patch only defects that the diff introduces in those paths with the smallest change that fixes each one, and write no `review.md`.
 
 #### Scenario: Patch mode writes only the patched paths
 
@@ -26,7 +26,7 @@ The review worker in patch mode SHALL leave every patch in the working tree and 
 
 ### Requirement: The build-review report carries patches and counters
 
-The `build-review` report SHALL carry a completed role field `patches`, a list of entries with an identifier, paths, and a justification, which MAY be empty, and a role field `findings`, a list of entries with an identifier, a location, and an issue, which MAY be empty. A continuation that answers the code owner's retirements SHALL carry a `counters` list of entries with an identifier and an argument, and SHALL change no file for them.
+The `build-review` report SHALL carry a completed role field `patches`, a list of entries with an identifier, paths, and a justification, which MAY be empty. A continuation that answers the expert's retirements SHALL carry a `counters` list of entries with an identifier and an argument, and SHALL change no file for them.
 
 #### Scenario: Empty patch list
 
@@ -35,12 +35,12 @@ The `build-review` report SHALL carry a completed role field `patches`, a list o
 
 #### Scenario: Counter-argument continuation
 
-- **WHEN** the code owner retires a patch and the review worker continues
+- **WHEN** the expert retires a patch and the review worker continues
 - **THEN** the report carries a `counters` entry with the identifier and the argument, and no file changes
 
 ### Requirement: The report validator accepts the build-review role with its own fields
 
-The worker report validator SHALL accept a `build-review` report with the `patches`, `counters`, and `findings` fields and SHALL limit those fields to that role. The report transport policy SHALL list the `build-review` role with those fields.
+The worker report validator SHALL accept a `build-review` report with the `patches` and `counters` fields and SHALL limit those fields to that role. The report transport policy SHALL list the `build-review` role with those two fields.
 
 #### Scenario: Build-review report with patches validates
 
