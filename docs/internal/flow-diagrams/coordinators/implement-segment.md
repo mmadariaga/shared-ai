@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 120.7k; with every on-demand file: 151.2k. |
+| Size | Always loaded: 120.0k; with every on-demand file: 150.5k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a test must be written or corrected) |
@@ -195,12 +195,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 120.7k; with every on-demand file: 151.2k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 120.0k; with every on-demand file: 150.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 151.3k chars
+graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 150.6k chars
 sai/commands/implement/coordinator.md  (47.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -211,7 +211,7 @@ sai/commands/implement/coordinator.md  (47.3k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/obstacle-escalation.md  (6.4k)
-  sai/policies/test-execution.md  (16.3k)
+  sai/policies/test-execution.md  (15.6k)
   sai/policies/finding-state.md  (3.4k)
   sai/policies/incremental-review.md  (4.5k)
   sai/policies/stage-machine-steps.md  (3.6k)
@@ -241,7 +241,7 @@ flowchart LR
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N10["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
+        N10["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
         N11["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
         N12["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

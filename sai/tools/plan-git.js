@@ -1725,7 +1725,6 @@ const USAGE = {
       notes: [
         'Records the status, content and index state of the working tree before one worker intervention and reports its snapshot token; the record holds the last snapshot only. Equal tokens mean equal HEAD, index, status and dirty-path contents.',
         'Call it before every intervention, then pass the token to scope after it.',
-        '--json reports modified_count and preserved_count, the number of paths each list holds, instead of the lists; the lists stay in the snapshot record on disk.',
         '--preserve-file (build mode) stores the current content and index entry of each listed path, so restore can bring it back; --keep-preserved keeps the entries of the previous snapshot, the earliest content winning, for a stage of several passes.',
         '--candidate (build mode) builds the tree finalize would commit (the last owned temporary commit plus the --paths-file paths) and refuses with candidate-mismatch when a tracked or candidate path outside the dirty baseline differs from it in the working tree (an untracked file the commit never holds does not count); take it right before the verification run, and pass its token to finalize.',
       ],
@@ -1940,16 +1939,6 @@ function renderText(payload) {
   }
 }
 
-/**
- * The JSON reply of `snapshot`: the counts of the modified and preserved paths in place of the two lists. The lists stay in
- * the snapshot record the tool saves (`plan-git-snapshot.json`), where `restore` and `scope` read them.
- */
-function snapshotCounts(payload) {
-  if (!Array.isArray(payload.modified)) return payload;
-  const { modified, preserved, ...rest } = payload;
-  return { ...rest, modified_count: modified.length, preserved_count: preserved.length };
-}
-
 function renderRefusal(refusal) {
   const lines = [`refused (${refusal.reason}): no change was made.`];
   const details = refusal.details || {};
@@ -1970,8 +1959,7 @@ function run(argv) {
   }
   const json = options.json === true;
   const write = (payload, code) => {
-    const shown = json && payload.action === 'snapshot' ? snapshotCounts(payload) : payload;
-    process.stdout.write(json ? `${JSON.stringify(shown, null, 2)}\n` : `${renderText(payload)}\n`);
+    process.stdout.write(json ? `${JSON.stringify(payload, null, 2)}\n` : `${renderText(payload)}\n`);
     return code;
   };
 
