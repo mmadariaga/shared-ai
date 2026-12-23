@@ -665,7 +665,6 @@ test('check-set pairs each verdicts file with its document, adds references with
   try {
     fs.mkdirSync(path.join(dir, 'src'));
     fs.writeFileSync(path.join(dir, 'src', 'present.js'), 'x\n');
-    assert.equal(spawnSync('git', ['-C', dir, 'init', '-q'], { encoding: 'utf8' }).status, 0);
     const run = (args) => spawnSync(process.execPath, [toolPath, 'check-set', ...args], { encoding: 'utf8', cwd: dir });
     const single = path.join(dir, 'single.md');
     fs.writeFileSync(single, documentText({ Scope: '- Uses `src/present.js` and `src/missing.js` and creates `src/banner.js`.', Change: change(['Change name: greeting-banner', 'Creates: `src/banner.js`']) }));

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-pr`) |
-| Size | Always loaded: 17.6k; with every on-demand file: 39.4k. |
+| Size | Always loaded: 17.6k; with every on-demand file: 39.2k. |
 | Sources | `skills/universal/to-pr/SKILL.md`, `unattended.md`, `risk-overflow.md`, `providers/` |
 | Tool | `sai/tools/to-pr.js` (`collect`, `resolve`, `destination`, `query`, `push-query`, `push`, `publish`, `recover`, `resume`, `plan-query`, `plan-commit`, `target`, `authorization-target`); the `<registry.json>` argument is optional: without it the tool reads its own installation's registry |
 | Wrappers | `commands/{claude,opencode}/to-pr.md` |
@@ -91,7 +91,7 @@ backlog publication), or by the `pr.publishAfterRun` setting.
 
 ## Load tree
 
-Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 17.6k; with every on-demand file: 39.4k.
+Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 17.6k; with every on-demand file: 39.2k.
 
 Raw `fetch.js` output:
 
@@ -101,7 +101,7 @@ skills/to-pr/SKILL.md  (17.6k)
   ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/tool-resolution.md  (7.8k)
       ? sai/policies/tool-call-notes.md  (2.7k)
-    ? sai/policies/tool-results.md  (3.2k)
+    ? sai/policies/tool-results.md  (3.0k)
   ? skills/to-pr/risk-overflow.md  (1.6k)
 ```
 
@@ -113,7 +113,7 @@ flowchart LR
         N2["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N5["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N5["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
         N6["skills/to-pr/risk-overflow.md (1.6k)<br/>ratings block overflow"]
     end
     N0 -.->|"a SAI coordinator holds a recorded publication answer"| N1

@@ -11,20 +11,15 @@
  * reference of a section body is classified as a path, a `path:line`, or a
  * symbol.
  *
- *   - a path must exist under `--cwd`; a path with a slash that does not exist
- *     from the root is an abbreviated path, matched by whole-segment suffix
- *     among the tracked files and directories (`orders/application` matches
- *     `web/src/features/orders/application`): one match is reported as
- *     `resolved`, several as `candidates`, and each is still `missing`;
+ *   - a path must exist under `--cwd`;
  *   - a `path:line` (or `path:start-end`) must exist and its last line must
  *     fall inside the file;
  *   - a symbol is checked for existence only, as an exact word
  *     (`git grep -w -F -l` in `--cwd`); a dotted `Class.Method` is found by
  *     its exact form, or by a declaration of `Class` with `Method` as a word
  *     in the same file from that line on;
- *   - a bare filename, or an abbreviated path, that git cannot locate, because
- *     git cannot list the tracked files, is counted in `unchecked`, never in
- *     `missing`;
+ *   - a bare filename that git cannot locate, because git cannot list the
+ *     tracked files, is counted in `unchecked`, never in `missing`;
  *   - a reference the `Creates:` line of `## Change` declares is not checked,
  *     because the change creates it: a declared path also covers its
  *     `path:line` references and its bare filename, and a declared symbol its
@@ -34,13 +29,13 @@
  * and the exit code stays 0 whether or not anything is missing (E7). A symbol
  * the change proposes does not exist yet, so the document declares it in
  * `Creates:`. `/sai-explore` warns about `unchecked` references and resolves
- * missing paths from matches or context before asking; the unattended `/sai-plan` import
+ * `missing` ones with the user; the unattended `/sai-plan` import
  * (`issue-import.js plan`) refuses on either, because no drift check follows it. Commands, options, URLs, placeholders, globs, and plain prose
  * words are not references and are not checked; a dotted or underscored or
  * mixed-case identifier is. A path that leads outside `--cwd` (absolute, or
  * climbing with `..`) is not read: the issue text is untrusted, so such a path
  * is reported missing from the project. When `git` cannot search the tree, the
- * symbols, bare filenames and abbreviated paths it could not examine are counted in `unchecked`,
+ * symbols and bare filenames it could not examine are counted in `unchecked`,
  * never in `checked` or `missing`, so an absent symbol check is never read as "every reference
  * was found".
  *
@@ -49,11 +44,9 @@
  *
  * It prints one JSON object `{checked, unchecked, missing}`: `checked` is the
  * number of distinct references examined, `unchecked` the number of distinct
- * symbols, bare filenames, and abbreviated paths git could not search, and each
- * `missing` entry is `{kind, ref, section}`, once per reference and section,
- * with `kind` `path`, `path-line`, or `symbol` and `section` the heading the
- * reference appears in. An abbreviated path adds `resolved` (its one full
- * reference) or `candidates` (the full references of several matches).
+ * symbols and bare filenames git could not search, and each `missing` entry is
+ * `{kind, ref, section}`, once per reference and section, with `kind` `path`,
+ * `path-line`, or `symbol` and `section` the heading the reference appears in.
  * Exit codes: 0 = the check ran, whatever it found; 2 = usage or I/O error.
  */
 
@@ -107,27 +100,7 @@ function classifyReference(token) {
 /** Whether `target` is `root` or lies below it, compared lexically. */
 function isInside(root, target) {
   const relative = path.relative(root, target);
-  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
-}
-
-// Check the nearest existing ancestor too: a missing leaf may sit under an
-// external directory link. Fail closed on broken links and unreadable targets.
-function insideWorkingTree(root, target) {
-  try {
-    const realRoot = fs.realpathSync(root);
-    for (let current = target; current !== root; current = path.dirname(current)) {
-      try {
-        fs.lstatSync(current);
-      } catch (error) {
-        if (error.code === 'ENOENT' || error.code === 'ENOTDIR') continue;
-        throw error;
-      }
-      return isInside(realRoot, fs.realpathSync(current));
-    }
-    return true;
-  } catch {
-    return false;
-  }
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
 /**
@@ -142,93 +115,37 @@ function trackedFiles(context) {
   return context.tracked;
 }
 
-/** The verdict of a path or path-line reference whose target is `target`: `found` or `missing`. */
-function targetVerdict(target, entry) {
-  if (entry.kind === 'path') return 'found';
-  let lineCount;
-  try {
-    if (!fs.statSync(target).isFile()) return 'missing';
-    const text = fs.readFileSync(target, 'utf8');
-    if (entry.file.includes('/') && (!text || (entry.endLine ?? entry.line) < entry.line)) return 'missing';
-    lineCount = text.replace(/\n$/, '').split('\n').length;
-  } catch {
-    return 'missing';
-  }
-  return entry.line >= 1 && (entry.endLine ?? entry.line) <= lineCount ? 'found' : 'missing';
-}
-
-/** The tracked files and their directories, as posix paths: `null` when git cannot list them. */
-function trackedLocations(context) {
-  if (context.locations === undefined) {
-    const tracked = trackedFiles(context);
-    if (tracked === null) {
-      context.locations = null;
-    } else {
-      const locations = new Set();
-      for (const file of tracked) {
-        for (let location = file; location !== '.' && location !== ''; location = path.posix.dirname(location)) locations.add(location);
-      }
-      context.locations = [...locations].sort();
-    }
-  }
-  return context.locations;
-}
-
-/** Strips a leading `./` and a trailing slash, so `./features/orders/` names `features/orders`. */
-function normalizedAbbreviation(file) {
-  return file.replace(/^(?:\.\/)+/, '').replace(/\/+$/, '');
-}
-
 /**
- * The tracked locations (files or directories) that end with the abbreviated
- * path by whole segments and exist in the working tree (E1), or `null` when
- * git cannot list the tree.
- */
-function abbreviatedMatches(context, file) {
-  const locations = trackedLocations(context);
-  if (locations === null) return null;
-  const suffix = `/${normalizedAbbreviation(file)}`;
-  const root = path.resolve(context.cwd);
-  return locations.filter((location) => {
-    if (!location.endsWith(suffix)) return false;
-    const target = path.join(root, location);
-    return fs.existsSync(target) && insideWorkingTree(root, target);
-  });
-}
-
-/**
- * The verdict of a path or path-line reference under `cwd`: `{verdict}` with
- * `verdict` `found`, `missing`, or `unchecked`. A path as written is read
- * directly. An abbreviated path (with a slash, not found from the root) is
- * matched by whole-segment suffix among the tracked locations: a unique match
- * gives `resolved` only if any cited line exists. Multiple paths give
- * `candidates` retaining the original line for validation after selection. A bare
- * filename is found through the tracked files. When git cannot list the tracked
- * files, an unmatched reference is `unchecked`, never `missing`. A path that
- * leads outside `cwd` is `missing` and never read.
+ * The verdict of a path or path-line reference under `cwd`: `found`,
+ * `missing`, or `unchecked`. A path as written is read directly; a bare
+ * filename is found through the tracked files, and when git cannot list them
+ * it is `unchecked`, never `missing`. A path that leads outside `cwd` is
+ * `missing` and never read.
  */
 function pathVerdict(context, entry) {
   const root = path.resolve(context.cwd);
   const direct = path.resolve(root, entry.file);
-  if (!isInside(root, direct)) return { verdict: 'missing' };
-  if (entry.file.includes('/') && !insideWorkingTree(root, direct)) return { verdict: 'missing' };
-  if (fs.existsSync(direct)) return { verdict: targetVerdict(direct, entry) };
-  if (entry.file.includes('/')) return abbreviatedVerdict(context, entry);
-  const tracked = trackedFiles(context);
-  if (tracked === null) return { verdict: 'unchecked' };
-  const match = tracked.find((tracked) => path.posix.basename(tracked) === entry.file);
-  if (match === undefined) return { verdict: 'missing' };
-  return { verdict: targetVerdict(path.join(root, match), entry) };
-}
-
-function abbreviatedVerdict(context, entry) {
-  const matches = abbreviatedMatches(context, entry.file);
-  if (matches === null) return { verdict: 'unchecked' };
-  const rest = entry.ref.slice(entry.file.length);
-  // A stale line number cannot disambiguate two different paths.
-  if (matches.length > 1) return { verdict: 'missing', candidates: matches.map((location) => `${location}${rest}`) };
-  if (!matches.length || targetVerdict(path.join(context.cwd, matches[0]), entry) !== 'found') return { verdict: 'missing' };
-  return { verdict: 'missing', resolved: `${matches[0]}${rest}` };
+  if (!isInside(root, direct)) return 'missing';
+  let target = fs.existsSync(direct) ? direct : null;
+  if (target === null) {
+    if (entry.file.includes('/')) return 'missing';
+    const tracked = trackedFiles(context);
+    if (tracked === null) return 'unchecked';
+    const match = tracked.find((tracked) => path.posix.basename(tracked) === entry.file);
+    if (match === undefined) return 'missing';
+    target = path.join(root, match);
+  }
+  if (entry.kind === 'path') return 'found';
+  let stat;
+  let lineCount;
+  try {
+    stat = fs.statSync(target);
+    if (!stat.isFile()) return 'missing';
+    lineCount = fs.readFileSync(target, 'utf8').replace(/\n$/, '').split('\n').length;
+  } catch {
+    return 'missing';
+  }
+  return entry.line >= 1 && (entry.endLine ?? entry.line) <= lineCount ? 'found' : 'missing';
 }
 
 const DECLARATION_KEYWORDS = 'class|interface|struct|def|function|type';
@@ -308,12 +225,10 @@ function plainPath(value) {
 function declaredCreations(text) {
   const created = readIssue(text).change.creates.map(plainPath);
   const paths = new Set(created);
-  const createdPaths = new Set(created.map(normalizedAbbreviation));
   const names = new Set(created.filter((ref) => ref.includes('/')).map((ref) => path.posix.basename(ref)));
   return (entry) => {
     if (entry.kind === 'symbol') return paths.has(entry.ref) || paths.has(entry.ref.split('.')[0]);
     const file = plainPath(entry.file);
-    if (entry.file.includes('/') && createdPaths.has(normalizedAbbreviation(file))) return true;
     return paths.has(plainPath(entry.ref)) || paths.has(file) || (!file.includes('/') && names.has(file));
   };
 }
@@ -332,27 +247,23 @@ function checkIssue(text, { cwd }) {
     if (!entry || declared(entry)) continue;
     const key = `${entry.kind}\0${entry.ref}`;
     if (!verdicts.has(key)) {
-      let outcome;
+      let verdict;
       if (entry.kind === 'symbol') {
         const found = symbolsCheckable ? symbolExists(cwd, entry.ref) : null;
         if (found === null) symbolsCheckable = false;
-        outcome = { verdict: found === null ? 'unchecked' : (found ? 'found' : 'missing') };
+        verdict = found === null ? 'unchecked' : (found ? 'found' : 'missing');
       } else {
-        outcome = pathVerdict(context, entry);
+        verdict = pathVerdict(context, entry);
       }
-      verdicts.set(key, outcome);
-      if (outcome.verdict === 'unchecked') unchecked += 1;
+      verdicts.set(key, verdict);
+      if (verdict === 'unchecked') unchecked += 1;
       else checked += 1;
     }
-    const outcome = verdicts.get(key);
-    if (outcome.verdict !== 'missing') continue;
+    if (verdicts.get(key) !== 'missing') continue;
     const where = `${key}\0${reference.section}`;
     if (listed.has(where)) continue;
     listed.add(where);
-    const item = { kind: entry.kind, ref: entry.ref, section: reference.section };
-    if (outcome.resolved !== undefined) item.resolved = outcome.resolved;
-    if (outcome.candidates !== undefined) item.candidates = outcome.candidates;
-    missing.push(item);
+    missing.push({ kind: entry.kind, ref: entry.ref, section: reference.section });
   }
   return { checked, unchecked, missing };
 }
@@ -366,10 +277,8 @@ const USAGE = {
       notes: [
         'Checks every backticked path, path:line, and symbol of an issue against the working tree.',
         'It informs and never decides: it exits 0 whether or not references are missing, and 2 only on a usage or I/O error.',
-        'It prints {checked, unchecked, missing}: checked is the number of distinct references examined; unchecked counts the symbols, bare filenames, and abbreviated paths git',
+        'It prints {checked, unchecked, missing}: checked is the number of distinct references examined; unchecked counts the symbols and bare filenames git',
         '  could not search (never counted as missing); each missing entry is {kind: path|path-line|symbol, ref, section}, once per reference and section.',
-        '  An abbreviated path (a slash, not found from the root) matched by whole-segment suffix adds resolved (one match) or candidates (several), and stays missing.',
-        '  A path:line gets resolved only if the line exists. Candidates retain the citation for validation after the path is chosen.',
         '  A path outside --cwd is reported missing and never read.',
         'Creates: the references the "Creates:" line of "## Change" declares (comma-separated backticked references, such as `src/banner.js`, `BannerView`)',
         '  are skipped, because the change creates them: a declared path also covers its path:line references, its ./ form, and its bare filename; a',
