@@ -220,9 +220,12 @@ const COMMAND_FIELDS = Object.freeze({
   'build-review': {
     // The review worker of the /sai-build review stage, in patch mode: each patch
     // is one change it made without a commit, with its justification, and a
-    // continuation answers the expert's retirements with counter-arguments.
+    // continuation answers the code owner's retirements with counter-arguments.
+    // `findings` lists the defects that need a test change, which the worker does
+    // not patch; the coordinator keeps them as pending findings of the build.
     patches: { type: records('identifier', 'paths', 'justification'), only: ['completed'] },
     counters: { type: records('identifier', 'argument'), only: ['completed'] },
+    findings: { type: records('identifier', 'location', 'issue'), only: ['completed'] },
   },
 });
 
