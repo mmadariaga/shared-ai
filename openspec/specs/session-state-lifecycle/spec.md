@@ -96,3 +96,22 @@ Structured requests to `build-open` SHALL travel through `--input-file`: the hel
 
 - **WHEN** Deep Review calls `build-open` in phase `prepare`
 - **THEN** it binds ownership and base and records its expert answer, and the Implement run remains unopened
+
+### Requirement: Implement inspection accepts the unattended flag
+
+`implement-inspect` SHALL accept `--unattended` and SHALL refuse it together with `--expert ask`. With `--unattended`, an absent publication or expert answer SHALL resolve to its unattended default after the flag, the recorded answer, and the setting, and an expert setting of `ask` SHALL count as absent. A recorded expert `ask` SHALL be returned as recorded with the applied value `auto`, so opening the run keeps the record.
+
+#### Scenario: Unattended with expert ask is refused
+
+- **WHEN** `implement-inspect` runs with `--unattended --expert ask`
+- **THEN** it refuses with the message that `--unattended` takes no `--expert ask`
+
+#### Scenario: An expert setting of ask resolves to auto
+
+- **WHEN** `implement-inspect --unattended` runs for `build` with `expert.build` set to `ask` and no flag or recorded answer
+- **THEN** the expert answer is `auto` with source `unattended` and no question is pending
+
+#### Scenario: A recorded ask stays recorded
+
+- **WHEN** `implement-inspect --unattended` resumes a build that recorded the expert answer `ask`
+- **THEN** the answer keeps the value `ask` with source `recorded` and carries the applied value `auto`

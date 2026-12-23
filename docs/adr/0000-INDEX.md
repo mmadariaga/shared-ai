@@ -631,6 +631,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0040 — Session-scoped commit authorization lives in in-conversation working memory only](./0040-session-auth-in-memory-only.md)
 - [0044 — Preview committed-files block from intended add-list instead of git index](./0044-preview-committed-block-from-add-list-not-index.md)
 - [0045 — Pin staged file set to previewed add-list with deferred timing preserved](./0045-pin-staged-set-to-previewed-add-list.md) — Pair with 0044
+- [0373 — Unattended runs publish by default](./0373-unattended-runs-publish-by-default.md)
 
 ### Subagent dispatch & report contract
 

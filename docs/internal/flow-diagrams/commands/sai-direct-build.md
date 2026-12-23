@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 115.0k; with every on-demand file: 194.6k. |
+| Size | Always loaded: 115.0k; with every on-demand file: 195.6k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -24,7 +24,7 @@ a caller can tell a completed run from an escalated one.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 11.7k; with every on-demand file: 20.0k.
+**Prompts:** Always loaded: 12.7k; with every on-demand file: 21.0k.
 
 ```mermaid
 flowchart TD
@@ -35,7 +35,7 @@ flowchart TD
     subgraph ST["direct-build/coordinator.md (8.7k) › § Start"]
         S1>"1-2. invocation.js direct-build<br/>pasted document, file-and-hash pair, or https issue URL;<br/>--publish yes|no, --expert"]
         S1 -->|"ok: false (change name, free text, bad arguments, does not verify)"| E1["message (end, nothing written)"]
-        S1 --> S3["3. Document reference<br/>reference: as given · url: plan/issue-import.md (2.3k) · pasted: transfer directory + hash"]
+        S1 --> S3["3. Document reference<br/>reference: as given · url: plan/issue-import.md (3.3k) · pasted: transfer directory + hash"]
         S3 -->|"pasted or reference"| S4["4. Validate: change-document.js check dispatchable"]
         S3 -->|"url"| S5
         S4 --> S5
@@ -130,12 +130,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 115.0k; with every on-demand file: 194.6k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 115.0k; with every on-demand file: 195.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 19 conditional, 3 skills, 0 unresolved, 194.6k chars
+graph: 1 entries, 37 nodes, 19 conditional, 3 skills, 0 unresolved, 195.6k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (8.7k)
@@ -167,7 +167,7 @@ commands/sai-direct-build.md  (0.8k)
       ? sai/policies/obstacle-escalation.md  (6.4k)
       ? sai/policies/autonomy-audit-log.md  (0.9k)
     ? sai/policies/tool-results.md  (3.2k)
-    ? sai/commands/plan/issue-import.md  (2.3k)
+    ? sai/commands/plan/issue-import.md  (3.3k)
     ? sai/policies/block-hygiene-judgment.md  (3.4k)
       ? sai/policies/stage-machine-documents.md  (4.5k)
         ? sai/policies/stage-machine.md  (5.9k)
@@ -214,7 +214,7 @@ flowchart LR
         N28["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N29["policies/autonomy-audit-log.md (0.9k)"]
         N30["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N31["commands/plan/issue-import.md (2.3k)<br/>issue URL import"]
+        N31["commands/plan/issue-import.md (3.3k)<br/>issue URL import"]
         N32["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N33["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N34["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]

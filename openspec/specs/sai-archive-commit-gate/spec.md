@@ -199,3 +199,12 @@ For the new-commit option, the coordinator SHALL create the `sai-archive-worker`
 
 - **WHEN** the user selects the new-commit option and the plan's `closing_line` is `Closes owner/repo#N`
 - **THEN** the committed message carries that line, taken from the plan and not authored by the worker
+
+### Requirement: An unattended archive commit takes the new-commit path
+
+Under `--unattended` the archive commit gate SHALL skip the three-option selector, SHALL run the **Create a new commit** option directly, and SHALL never amend.
+
+#### Scenario: Unattended archive creates a new commit
+
+- **WHEN** `/sai-archive --unattended` reaches the commit gate with changes
+- **THEN** the gate creates a new commit without showing the selector and does not amend

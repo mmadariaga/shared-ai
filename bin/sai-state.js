@@ -1346,6 +1346,7 @@ function implementInput(verb, args, readInput = file => loadInputReader().readIn
   if (verb === 'implement-inspect' && args.generation && (expert || publication)) {
     throw new Error('A generation check takes no answer flags');
   }
+  if (args.unattended && expert === 'ask') throw new Error('--unattended takes no --expert ask');
   if (verb !== 'build-open') {
     if (caller === 'deep-review' && publication) throw new Error('Deep Review takes no publication answer');
     return {};
@@ -1858,13 +1859,14 @@ const USAGE = {
   ],
   subcommands: {
     'implement-inspect': {
-      usage: [`${SS} implement-inspect [--note <text>] ${IMPLEMENT_ARGS} [--publication <yes|no|draft>] [--expert <no|auto|ask>] [--generation <held-generation>]`],
+      usage: [`${SS} implement-inspect [--note <text>] ${IMPLEMENT_ARGS} [--publication <yes|no|draft>] [--expert <no|auto|ask>] [--unattended] [--generation <held-generation>]`],
       notes: ['Read-only. Returns the stable implement-{name} id, inspection token, run, budgets, generation and continuity (new, retry, start-over or conflict). An absent session gives the initial view; invalid or foreign state is left in place, and the refusal detail names the preserved session file.',
         'Forward parsed answer flags when present: Build takes --publication and --expert, Deep Review takes --expert only. For a non-conflict it returns answers with value and source (flag, recorded on a retry, or setting; setting includes key: pr.publishAfterRun and expert.build for Build, expert.deepReview for Deep Review), the questions still pending in order, differing flag replacements (previous and value), and settings warnings/notices. A recorded publication answer includes its matching authorized_target or null.',
+        'With --unattended (Build caller only) a publication or expert left unanswered by a flag, a recorded answer, or a yes/no setting resolves to its unattended default (publication yes, expert auto) with source unattended; an expert setting of ask counts as unanswered. A recorded expert ask keeps value ask and adds applied: auto: pass value to build-open, so the record stays, and run on applied. No question is left pending.',
         'Use --generation without answer flags to verify the held run on resumption; this skips answer resolution.', NOTE_FLAG],
       examples: [`${SS} implement-inspect --note "inspect build ownership" --name my-change --harness claude --cwd . --caller build --publication no`,
         `${SS} implement-inspect --note "inspect the deep review run" --name my-change --harness opencode --cwd . --caller deep-review --expert ask`],
-      flags: { ...IMPLEMENT_FLAGS, ...IMPLEMENT_ANSWERS, '--generation': { once: true } },
+      flags: { ...IMPLEMENT_FLAGS, ...IMPLEMENT_ANSWERS, '--generation': { once: true }, '--unattended': false },
       required: IMPLEMENT_REQUIRED, positionals: { max: 0 },
     },
     'implement-discard': {

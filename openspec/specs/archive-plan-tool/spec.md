@@ -163,3 +163,21 @@ When `openspec archive` fails after a plan that was not refused, for a validatio
 
 - **WHEN** the subcommand is invoked without `--closing-line`
 - **THEN** it prints one JSON object and exits 2
+
+### Requirement: The archive plan tool SHALL parse the unattended flag
+
+`archive-plan.js args` SHALL accept `--unattended` and return `unattended` in its result. Under `--unattended` the tool SHALL refuse a request that is not exactly one kebab-case change name with reason `change-name-missing` before any write.
+
+#### Scenario: A missing change name is refused under unattended
+
+- **WHEN** `archive-plan.js args` runs with `--unattended` and no change name
+- **THEN** it refuses with reason `change-name-missing` and writes nothing
+
+### Requirement: The archive push default under unattended
+
+Under `--unattended`, `archive-plan.js push` SHALL resolve an absent, invalid, unreadable, or `ask` setting to a default: `yes` for a branch with an upstream or a change branch, otherwise `no`. A `yes` setting on a branch without upstream that is not a change branch SHALL resolve to the same default. The tool SHALL never answer `ask` under `--unattended`.
+
+#### Scenario: A branch without upstream is not pushed by default
+
+- **WHEN** `archive-plan.js push --unattended` runs on a branch with no upstream that is not a change branch
+- **THEN** the answer is `no`

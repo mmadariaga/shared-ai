@@ -23,3 +23,10 @@ The branch and assignment questions are no longer asked here. The caller's Start
 Assignment write rules that the round's `Yes` answer relies on: run `to-backlog.js apply-assignment` with `answer` `assign` (`expected_assignees: []`) or `replace` (the assignees the round displayed), and the displayed `actor` as `expected_actor`; it rechecks the issue, actor, and assignees, writes only on a match, and verifies. On `ask`, ask the assignment question again with the returned actor and assignees, which become the expected values, before any write; any other outcome than `started` is a failure. A failure is reported in one line and the run continues.
 
 Fetch? `@skills/safe-operations/SKILL.md` before an approved assignment write if the skill has not been loaded.
+
+## Unattended
+
+With `--unattended` on `/sai-plan`, no start-up question is asked. `/sai-direct-build` is unchanged: this section never applies to it.
+
+- **Branch.** When the current branch is a change branch whose name has the form `<type>/<id>_<name>`, with `<id>` the issue number from the URL, keep it. Otherwise create the change branch from the current branch with the installed `new-change-branch` skill, supplying every answer from the run: the change name, the issue id, the current branch as the base, and the type the change document implies, or `feat` when it implies none. On success write the returned `sha` to `base.txt`, as `start-round.md` § After the round does. A detached HEAD creates no branch and publishes nothing. A creation that fails, including a name another branch already holds, stops the run before any worker starts and names the cause.
+- **Assignment.** Leave the issue's assignees as they are: run no inspection and no write.
