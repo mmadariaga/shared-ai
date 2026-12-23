@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 80.9k; with every on-demand file: 149.0k. |
+| Size | Always loaded: 80.9k; with every on-demand file: 149.2k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -107,7 +107,7 @@ with its `unattended.md` overlay when the held answer is `yes`.
 
 ## 3. Expert agent stage (Step 6c)
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 16.2k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 16.3k.
 
 ```mermaid
 flowchart TD
@@ -120,7 +120,7 @@ flowchart TD
         NR -->|no| CLS["<b>5. Close</b>"]
         CLS --> ASK(["Under ask: keep or revert the expert's final corrections"])
         ASK --> FV["<b>§ Final verification</b><br/>failures → same expert"]
-        FV --> RP["<b>§ Report</b>: findings, expert.md (9.7k) closing lines"]
+        FV --> RP["<b>§ Report</b>: findings, expert.md (9.9k) closing lines"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style ER stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -185,12 +185,12 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 80.9k; with every on-demand file: 149.0k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 80.9k; with every on-demand file: 149.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 149.2k chars
+graph: 1 entries, 26 nodes, 16 conditional, 1 skills, 0 unresolved, 149.3k chars
 sai/commands/direct-build/run.md  (21.4k)
   [skill] safe-operations
   sai/policies/test-execution.md  (16.3k)
@@ -203,7 +203,7 @@ sai/commands/direct-build/run.md  (21.4k)
   sai/orchestration/workers/bindings/direct-build-worker.md  (1.8k)
   sai/policies/slice-path-scope.md  (3.9k)
   sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
-  ? sai/policies/expert.md  (9.7k)
+  ? sai/policies/expert.md  (9.9k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
   ? sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
@@ -237,7 +237,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N12["policies/expert.md (9.7k)<br/>expert checkpoint"]
+        N12["policies/expert.md (9.9k)<br/>expert checkpoint"]
         N13["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N14["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N15["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]

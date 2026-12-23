@@ -111,9 +111,9 @@ When the startable verdict is `ok: true` and `counts.open` is above zero, Fetch?
 
 ## Expert stage
 
-This stage requires a completed fix segment. Under `no`, emit `expert_checkpoint` `skipped`, and go on. Under an applied `auto` or `ask`, when the run state holds no `expert_checkpoint`, Fetch? `@sai/commands/build/expert-checkpoint.md` and follow its § Diff and paths (without **Review base**), § Workers, § Expert stage, § Expert procedures, and § Closing report, as `/sai-build` does. Its run base and build state are this command's (§ Start step 4, § Commits). These differences apply:
+This stage requires a completed fix segment. Under `no`, emit `expert_checkpoint` `skipped`, and go on. Under an applied `auto` or `ask`, when the run state holds no `expert_checkpoint`, Fetch? `@sai/commands/build/expert-checkpoint.md` and follow its § Diff and paths, § Workers, § Expert stage, § Expert procedures, and § Closing report, as `/sai-build` does. Its § Review stage and § Code owner are `/sai-build` alone. Its run base and build state are this command's (§ Start step 4, § Commits). These differences apply:
 
-- § Review stage does not run: no `review_base` and no review worker.
+- § Review stage does not run: no review worker. The expert is the code owner wherever the shared sections name one, and no `code_owner` is emitted.
 - The `checkpoint` message of its step 8 is `chore(deep-review): temporary commit of expert stage`.
 - Its step 9 does not apply: whenever the stage closes (after step 8, after a pass that changed nothing, or after a restored failed pass), emit `expert_checkpoint` `done`, so a resumed run goes straight to the decision records and the final commit.
 - In place of its § Decision, when the applied answer is `ask`: once, after the stage's last round, only when a disagreement is left, ask through the native picker `Keep the expert's changes` (`keep`) or `Undo the expert's changes` (`undo`). An undo goes back to the expert, which undoes it by editing the files; a dismissed question keeps the changes.
