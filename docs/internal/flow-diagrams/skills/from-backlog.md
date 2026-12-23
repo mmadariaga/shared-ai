@@ -19,7 +19,7 @@ Runs only on explicit user invocation, or as the import continuation of
 
 ## Flow
 
-**Prompts:** Always loaded: 4.4k; with every on-demand file: 6.8k.
+**Prompts:** Always loaded: 4.4k; with every on-demand file: 6.5k.
 
 ```mermaid
 flowchart TD
@@ -28,7 +28,7 @@ flowchart TD
         R1 --> RS{"status"}
         RS -->|needs_input| ASK(["Ask for the missing components"]) --> R1
         RS -->|"error (exit 2)"| REJ["Explain the failed check, stop"]
-        RS -->|"complete, incomplete, or provider error"| PRV["Load only the returned provider's instructions<br/>providers/github.md (0.4k) · gitlab.md (0.8k) · azuredevops.md (1.1k)"]
+        RS -->|"complete, incomplete, or provider error"| PRV["Load only the returned provider's instructions<br/>providers/github.md (0.4k) · gitlab.md (0.8k) · azuredevops.md (0.9k)"]
         PRV --> R2{"<b>§ 2. Retrieve the content</b><br/>read status"}
         R2 -->|"incomplete"| INC(["Report retrieved and missing parts;<br/>agree retry or stop"])
         R2 -->|"provider error"| ERR["Explain the established failure, stop"]

@@ -64,7 +64,7 @@ In plan mode the script SHALL refuse a closed issue, a parent issue, a non-issue
 
 ### Requirement: Issue text is delivered complete in its stored format
 
-The script SHALL deliver the issue text with the title, the description, and every comment with its author. A Markdown description SHALL be delivered as stored. An HTML description SHALL be delivered as its Markdown conversion, and every comment SHALL be delivered unchanged. For a Bug whose Repro Steps has content, the description SHALL be the titled Markdown of both fields that the provider returns. When the intake reads a change document, it SHALL read the Description of a Bug alone when that Description holds the document's Maturity section. It SHALL NOT summarize, reword, or truncate the text. When the text does not fit one tool response, the result SHALL name the part files in the transfer directory in order, and the model SHALL read every part. An incomplete read, missing credentials, or a missing issue SHALL be refused with the current message and SHALL yield no partial text.
+The script SHALL deliver the issue text with the title, the description, and every comment with its author. A Markdown description SHALL be delivered as stored. An HTML description SHALL be delivered as its Markdown conversion, and every comment SHALL be delivered unchanged. It SHALL NOT summarize, reword, or truncate the text. When the text does not fit one tool response, the result SHALL name the part files in the transfer directory in order, and the model SHALL read every part. An incomplete read, missing credentials, or a missing issue SHALL be refused with the current message and SHALL yield no partial text.
 
 #### Scenario: Issue text exceeds one tool response
 
@@ -80,21 +80,6 @@ The script SHALL deliver the issue text with the title, the description, and eve
 
 - **WHEN** the issue description is HTML
 - **THEN** the delivered text holds the title heading followed by the description converted to Markdown, and each comment is unchanged
-
-#### Scenario: Bug with Repro Steps is delivered with both fields
-
-- **WHEN** the imported issue is a Bug whose Repro Steps has content
-- **THEN** the delivered text holds the title heading followed by the `## Description` and `## Repro Steps` sections, the first only when Description has content, and each comment is unchanged
-
-#### Scenario: Change document next to Repro Steps
-
-- **WHEN** the Description of a Bug holds a change document and its Repro Steps has content
-- **THEN** the intake reads and composes the same document as without Repro Steps, and the text files that explore mode delivers hold both fields
-
-#### Scenario: Bug without content
-
-- **WHEN** neither Description nor Repro Steps of a Bug has content
-- **THEN** the notices hold `**Description missing**`
 
 ### Requirement: HTML issue descriptions with a title are read like Markdown
 
