@@ -53,7 +53,7 @@ The run SHALL establish, from the producer's delivered proof or an independent r
 
 ### Requirement: Checkpoint positions in the three commands
 
-`/sai-explore` SHALL run the checkpoint after it prints the crystallized documents and before round 1 of its pre-route actions; `/sai-plan` SHALL run its expert pass in the plan stage after both segments completed, after its conditional temporary checkpoint and before the final local commit, with the contrast, the reconciliation, and the final verification of `plan-whole-plan-expert`; and `/sai-build` SHALL run its expert stage after segment 1 completed under the answers `auto` or `ask`, and its review stage after the expert stage or, under the answer `no`, after segment 1, both before the final verification and the final commit, and before the decision records, the change telemetry, and the publication.
+`/sai-explore` SHALL run the checkpoint after it registers the crystallized documents and before round 1 of its pre-route actions, and SHALL print the stored documents when the checkpoint completes; `/sai-plan` SHALL run its expert pass in the plan stage after both segments completed, after its conditional temporary checkpoint and before the final local commit, with the contrast, the reconciliation, and the final verification of `plan-whole-plan-expert`; and `/sai-build` SHALL run its expert stage after segment 1 completed under the answers `auto` or `ask`, and its review stage after the expert stage or, under the answer `no`, after segment 1, both before the final verification and the final commit, and before the decision records, the change telemetry, and the publication.
 
 #### Scenario: Build checkpoint placement
 

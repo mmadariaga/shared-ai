@@ -133,9 +133,9 @@ The document checkpoint of `/sai-explore` SHALL keep no recorded answer, SHALL r
 
 ### Requirement: Explore checkpoint question
 
-After printing every document of the crystallized set and before round 1, Explore SHALL read `expert.explore`, print its warnings verbatim, and print the setting id and value when it answers. A valid stored `no`, `auto`, or `ask` SHALL apply without a mode question. If the setting is absent or invalid, Explore SHALL ask the mode question once for the set through the native picker in the conversation language. The question SHALL name the crystallized documents and the expert agent's pass over them against the agreed Goal, Scope, Capabilities, and Edge cases without promising that the user decides the corrections. Its options SHALL be the Start question's options, in the same order and with the same stable values. Explore SHALL hold the resolved mode only in the conversation for this invocation, without recording it, and SHALL read the setting again on a later invocation.
+After the document emit of the crystallized set and before round 1, Explore SHALL read `expert.explore`, print its warnings verbatim, and print the setting id and value when it answers. A valid stored `no`, `auto`, or `ask` SHALL apply without a mode question. If the setting is absent or invalid, Explore SHALL ask the mode question once for the set through the native picker in the conversation language. The question SHALL name the crystallized documents and the expert agent's pass over them against the agreed Goal, Scope, Capabilities, and Edge cases without promising that the user decides the corrections. Its options SHALL be the Start question's options, in the same order and with the same stable values. Explore SHALL hold the resolved mode only in the conversation for this invocation, without recording it, and SHALL read the setting again on a later invocation.
 
-A `no` answer SHALL skip the expert agent pass and proceed to round 1 without a worker, report directory, or expert-related write. A cancelled or dismissed question SHALL NOT count as `no`: Explore SHALL repeat the question, and a failed expert report SHALL offer retry or explicit decline, while round 1 waits. `auto` and `ask` SHALL run the checkpoint using the resolved mode. In `auto`, Explore SHALL print the summary counts only when the expert agent pass returns findings. A pass without findings SHALL print one line and open no reconciliation. Kept corrections SHALL amend the documents before round 1.
+A `no` answer SHALL skip the expert agent pass and proceed to round 1 without a worker, report directory, or expert-related write. A cancelled or dismissed question SHALL NOT count as `no`: Explore SHALL repeat the question, and a failed expert report SHALL offer retry or explicit decline, while round 1 waits. `auto` and `ask` SHALL run the checkpoint using the resolved mode. In `auto`, Explore SHALL print the summary counts only when the expert agent pass returns findings. A pass without findings SHALL print one line and open no reconciliation. Kept corrections SHALL amend the documents before round 1. On completion, `no` included, Explore SHALL print the stored documents before round 1.
 
 #### Scenario: Explore question declined
 
@@ -149,7 +149,7 @@ A `no` answer SHALL skip the expert agent pass and proceed to round 1 without a 
 
 #### Scenario: Explore question with no valid setting
 
-- **WHEN** Explore has printed the complete crystallized set and `expert.explore` is absent or invalid
+- **WHEN** Explore has registered the complete crystallized set and `expert.explore` is absent or invalid
 - **THEN** it SHALL present the canonical Start options once for that set before round 1.
 
 #### Scenario: No corrections in Explore ask mode

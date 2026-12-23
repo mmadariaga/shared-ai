@@ -13,7 +13,7 @@ Resolve every `<…-path>` tool placeholder below (`sai-state.js`, `change-docum
 
 ## Expert checkpoint
 
-While the current set's checkpoint is pending, Fetch? `@sai/commands/explore/steps/expert-checkpoint.md` and complete it before anything below. It runs once per crystallized set, after the documents print, on every route.
+While the current set's checkpoint is pending, Fetch? `@sai/commands/explore/steps/expert-checkpoint.md` and complete it before anything below. It runs once per crystallized set, after the document emit, on every route; its completion prints the documents.
 
 ## Backlog question
 
