@@ -104,6 +104,10 @@ project: `docs/glossary/0000-INDEX.md` (with its context files), `SAI_LEARNINGS.
   its publication question at Start; `/to-pr` and `/to-backlog` publish only
   after their own confirmation, which `publication.autoApprove` gives in advance. Destructive or
   shared-system actions follow `skills/universal/safe-operations/SKILL.md`.
+- **PR base.** Every PR of this repository targets the version beta branch its
+  work started from (`v<version>-beta`, such as `v0.15.1-beta`), never `main`.
+  Publication tools propose the GitHub default branch, `main`: pass the beta
+  branch as the base, and show it in the publication question.
 - **Generated files.** Never edit an installed command or agent file; edit the
   source under `commands/`, `agents/`, or `sai/`, or the manifest.
 - **Decision records.** A qualifying architectural or domain decision gets its
