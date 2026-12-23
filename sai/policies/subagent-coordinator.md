@@ -18,9 +18,8 @@ A protocol call (`open`, `watch`, `receive`, `dispose.js`, a native stop) that c
 
 ## Watch
 
-With each message, launch its watch in the background (Claude Code `Bash` with `run_in_background: true` and the description `watch-<role>`; opencode shell with `background: true`): `node <transfer-path> watch --note "watch the <role> worker" --dir <dir> --path <expected file>`. Stop it (Claude Code `TaskStop`, opencode shell removal) as § Receive says. Every watch of the message, the grace watch included, carries that `--path`. A worker waiting on its own helper or a long command still writes into its directory, and the watch counts that as activity.
+With each message, launch its watch in the background (Claude Code `Bash` with `run_in_background: true` and the description `watch-<role>`; opencode shell with `background: true`): `node <transfer-path> watch --note "watch the <role> worker" --dir <dir>`. Stop it (Claude Code `TaskStop`, opencode shell removal) as § Receive says. A watch never delivers a report: the handback is the completion trigger, and a worker waiting on its own helper or a long command still writes into its directory.
 
-- `ended: delivered`, from either watch (the expected file has been saved for 60 seconds and no handback stopped the watch): receive the file as § Receive says, without waiting for the handback.
 - `ended: timeout` (a 20-minute window with no file activity in the directory): on a native route, send the ping `Write alive to <dir>/heartbeat, then go on with your work.` and launch `watch --grace` in the same response; on a cross route (`opencode-dispatch.md`, `claude-dispatch.md`), whose running turn no message reaches, launch `watch --grace` alone.
 - `--grace` ends `active`: the worker is alive, so launch a fresh watch. When the worker's closing message arrives instead, it is the handback: stop the grace watch and receive.
 - `--grace` ends `timeout`: the worker is dead. Dispose it and replace it under § Invalid reports and hung workers.
@@ -31,7 +30,7 @@ Every message you print about a wait names the role it waits on, the same `<role
 
 ## Receive
 
-On the worker's handback, or on `ended: delivered` from its watch, stop its running watch (the grace watch included) in the same response and, before reading any field, run `node <transfer-path> receive --note "receive the <role> report" --dir <dir> --path <expected file> --command <command>`. `<command>` is the one the card names for that worker (the validator's `--help` lists them). When the tool cannot be resolved, stop on that obstacle: a report is never interpreted by reading it.
+On the worker's handback, stop its running watch (the grace watch included) in the same response and, before reading any field, run `node <transfer-path> receive --note "receive the <role> report" --dir <dir> --path <expected file> --command <command>`. `<command>` is the one the card names for that worker (the validator's `--help` lists them). When the tool cannot be resolved, stop on that obstacle: a report is never interpreted by reading it.
 
 Act on what `receive` prints. Above 8,000 serialized characters, it keeps the verdict, kind, `status`, `summary`, `event`, and a needs_input `question` and `options`. For each omitted field, `validation.summarized.omitted` gives its size and exact `field` call. Read only the fields you need with those calls, following `next` until null. Never rerun `receive` or read the report directly to fetch an omitted field. Pass the report path directly to validating tools without fetching fields first. For `changed_files` claims use `plan-git.js scope --changes-report <report> --report-command <command>`.
 
@@ -40,7 +39,6 @@ Act on what `receive` prints. Above 8,000 serialized characters, it keeps the ve
 - `report-invalid`, a missing file included: § Invalid reports and hung workers.
 - A `needs_input` report keeps the worker alive: its answer reaches it as a continuation.
 - A wake or stop literal of `@sai/policies/cache-warming.md`, or the legacy `ok`, read regardless of case, surrounding whitespace, and one trailing period, is neither a handback nor a result: spend no attempt, send nothing, and keep waiting.
-- A report received through `ended: delivered` leaves its handback due. Ignore that late handback: receive nothing again, spend no attempt, and never take it as the answer to a later message. While it is due and a later message is out whose expected file does not exist, the first notice that names no report is the late one: keep waiting under the running watch. A `delivered` for a report already received is ignored the same way.
 
 ## Invalid reports and hung workers
 
@@ -52,7 +50,7 @@ An invalid report or a dead worker is an obstacle of the step under `@sai/polici
 
 ## Continue
 
-Send the next message to a worker or helper only after its turn has ended (Claude Code: its `completed` task notification; opencode and both cross routes: as the binding says). A report received through `ended: delivered` counts as an ended turn, valid or not, so the next message may go out at once, including the request of § Invalid reports and hung workers. A `busy` answer from a cross-route worker keeps the rule its binding gives. The ping is the one exception. A stop call never waits.
+Send the next message to a worker or helper only after its turn has ended (Claude Code: its `completed` task notification; opencode and both cross routes: as the binding says). The ping is the one exception. A stop call never waits.
 
 ## Dispose
 

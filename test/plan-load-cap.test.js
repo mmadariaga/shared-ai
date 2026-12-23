@@ -15,7 +15,7 @@ const root = path.join(__dirname, '..');
 const cards = [
   ['plan/coordinator.md', null, { claude: 41848, opencode: 42464 }],
   ['spec/worker.md', 'sai-1-spec-proposal-worker', { claude: 48075, opencode: 48216 }],
-  ['design/worker.md', 'sai-2-design-worker', { claude: 38847, opencode: 38904 }],
+  ['design/worker.md', 'sai-2-design-worker', { claude: 38446, opencode: 38587 }],
   ['design/red-worker.md', 'sai-2-red-worker', { claude: 33607, opencode: 33748 }],
 ];
 

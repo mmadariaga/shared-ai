@@ -19,7 +19,7 @@ The worker's completion notification reaches you when its turn ends; match it to
 
 ## Continue
 
-Send every later message to the captured handle, with the same `agent`, once its turn has ended, as `subagent-coordinator.md` § Continue says:
+Send every later message to the captured handle, with the same `agent`, after its turn has ended:
 
 ```
 subagent(agent: "{{workerName}}", description: "{{phase}} worker", sessionID: "<captured sessionID>", prompt: "<message>", background: true)

@@ -65,20 +65,17 @@ TBD - created by archiving change opencode-worker-dispatch. Update Purpose after
 
 ### Requirement: Create and continue an opencode-routed agent
 
-Before creating any agent, including a replacement, the dispatcher SHALL run the route query. When it answers `opencode`, the dispatcher SHALL write the same first message the `Agent` call would send (its `--report-dir` and `--report-file` lines and the task) to a message file in the agent's own report directory (a reserved `message-*` name), run `start` in the background through `Bash` with `run_in_background: true`, and keep the `Bash` task id. `start` SHALL write the `sessionID` of the first streamed event to `<file>.session` beside the message file as soon as it reads it, while the first turn still runs, and that `sessionID` SHALL be the worker's handle, held from launch: the dispatcher SHALL read it from that file whenever it needs the handle before the turn ends, and a successful turn's result SHALL confirm it. Each later message SHALL be a new background `continue` turn on that `sessionID` instead of `SendMessage`, started only after the earlier turn of the same worker has completed or the report of that turn was received through `ended: delivered`, and its `text` SHALL be read exactly like an `Agent` reply. Parallel workers SHALL each run their own process and be matched to their results by the kept `Bash` task id, because the `sessionID` is what the result supplies.
+Before creating any agent, including a replacement, the dispatcher SHALL run the route query. When it answers `opencode`, the dispatcher SHALL write the same first message the `Agent` call would send (its `--report-dir` and `--report-file` lines and the task) to a message file in the agent's own report directory (a reserved `message-*` name), run `start` in the background through `Bash` with `run_in_background: true`, and keep the `Bash` task id. `start` SHALL write the `sessionID` of the first streamed event to `<file>.session` beside the message file as soon as it reads it, while the first turn still runs, and that `sessionID` SHALL be the worker's handle, held from launch: the dispatcher SHALL read it from that file whenever it needs the handle before the turn ends, and a successful turn's result SHALL confirm it. Each later message SHALL be a new background `continue` turn on that `sessionID` instead of `SendMessage`, started only after the earlier turn of the same worker has completed, and its `text` SHALL be read exactly like an `Agent` reply. Parallel workers SHALL each run their own process and be matched to their results by the kept `Bash` task id, because the `sessionID` is what the result supplies.
 
 #### Scenario: Handle held while the first turn runs
-
 - **WHEN** a coordinator must dispose an opencode-routed worker whose first turn still runs
 - **THEN** it reads the handle from the `<file>.session` file that `start` wrote and passes it to `dispose.js` with route `opencode-routed`, and stops the turn through its `Bash` task id while it holds it
 
 #### Scenario: Worker continued through a new turn
-
 - **WHEN** a coordinator sends a later message to an opencode-routed worker
 - **THEN** it writes the message to a new file and runs a background `continue --session <sessionID>` turn instead of `SendMessage`
 
 #### Scenario: Parallel workers
-
 - **WHEN** several opencode-routed workers are created in one batch
 - **THEN** each runs its own `opencode run` process, each result carries its own `sessionID`, and the dispatcher matches each result to its worker by the kept `Bash` task id
 

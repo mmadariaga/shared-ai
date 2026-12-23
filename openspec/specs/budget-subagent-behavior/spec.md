@@ -27,7 +27,6 @@ When the task defines its own result shape, the subagent SHALL return exactly th
 - **THEN** the subagent returns exactly that shape and no completion-report field
 
 ### Requirement: structured completion report
-
 When the task defines no result shape, the subagent SHALL return:
 
     status: success | partial | failed
@@ -37,20 +36,17 @@ When the task defines no result shape, the subagent SHALL return:
       - <what failed>: <why, in one line>
     output: <key result, when small enough to put in the report>
 
-`failures` is omitted when nothing failed, and `output` when there is no result or it is too large to put in the report. `success` means the result is achieved; `partial` means the call cap arrived with part of the result achieved, and `failures` lists the remaining work; `failed` means the call cap arrived with nothing achieved, or a permission block stopped the task. `actions_taken` and `failures` together SHALL report what was tried: every approach, and how each one ended. The result SHALL be the content of the report file its dispatcher named, saved as `sai/policies/subagent-worker.md` says, and the subagent SHALL deliver its closing line by the rule of `sai/policies/subagent-worker.md` § Save and close, so the closing line is the last thing it sends.
+`failures` is omitted when nothing failed, and `output` when there is no result or it is too large to put in the report. `success` means the result is achieved; `partial` means the call cap arrived with part of the result achieved, and `failures` lists the remaining work; `failed` means the call cap arrived with nothing achieved, or a permission block stopped the task. `actions_taken` and `failures` together SHALL report what was tried: every approach, and how each one ended. The result SHALL be the content of the report file its dispatcher named, saved as `sai/policies/subagent-worker.md` says, and the subagent's final message SHALL be a closing line.
 
 #### Scenario: success report
-
 - **WHEN** the result is achieved
 - **THEN** the report has `status: success`, a populated `actions_taken` list, and an optional `output` field
 
 #### Scenario: partial completion report
-
 - **WHEN** the call cap arrives with part of the result achieved
 - **THEN** the report has `status: partial`, lists the completed actions in `actions_taken`, and lists the remaining work in `failures`
 
 #### Scenario: failure report
-
 - **WHEN** the call cap arrives with nothing achieved or a permission block stops the task
 - **THEN** the report has `status: failed`, an `actions_taken` list reflecting what was attempted, and a populated `failures` section
 

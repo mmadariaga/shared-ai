@@ -18,10 +18,10 @@ one of its segment workers) talks to the subagents it creates. Every routed work
 and every budget agent starts with its task in the creation message, with no
 handshake. Each worker has its own **report directory**, and every message names
 the **expected file** its answer goes to: the worker saves that file with `put`,
-which validates it first, and closes its turn with a closing line. The coordinator
+which validates it first, and ends its turn with a closing line. The coordinator
 **receives** the file before reading any field, runs one **watch** per message
-on the worker's directory, with the expected file as `--path`, and ends every
-worker it creates with an unconditional **dispose**. Budget agents use the same named-file transport with no schema and
+on the worker's directory, and ends every worker it creates with an unconditional
+**dispose**. Budget agents use the same named-file transport with no schema and
 no watch. Only the dispatcher calls differ per harness. The binding holds those
 calls; `subagent-coordinator.md` states the coordinator side once, and each card
 adds only its own data (report `--command`, extra envelope lines, run-state
@@ -32,35 +32,33 @@ records, hand-overs, dispose points, exceptions).
 | Handle | The identifier of a created worker, held from launch on every route and taken from the creation call or its dispatch tool, never from worker text (section 6). Lives in conversation state, and in the run state where the caller records it (Implement). |
 | Report directory | A private directory under the SAI temp root, opened with `subagent-reports.js open` for each worker (a replacement included); every message to the worker starts with it as `--report-dir`. A helper of a worker gets a subdirectory (`open --parent`). |
 | Expected file | The file the coordinator names in every message with `--report-file <role>-<n>.json` (`<n>` counts the messages sent into that directory from 1). It holds whatever the worker answers to that message: a progress report or a terminal one. |
-| Closing line | The closing message of a subagent's turn: a routed worker's is `Saved <name>.`, a helper's is its text. Either delivers it with `SubagentHandback` when its session offers that tool (on Claude Code, `SendMessage` to the launching agent when that call is refused), else as text. It only signals the end of the turn; the file carries the result. |
+| Closing line | The closing message of a subagent's turn: a routed worker's is `Saved <name>.`, a helper's is its text. It only signals the end of the turn; the file carries the result. |
 | Heartbeat | Activity that proves a worker alive: any new or changed file in its directory, nested helper directories included. `run-logged.js` touches `heartbeat` at start and every 10 minutes while a long command runs; a ping is answered by writing `alive` to it. |
 | Watch window | 20 minutes with no activity in the worker's directory: the watch ends with `timeout`. Each message gets a new watch. |
-| Delivered | The result of a watch with `--path`: the expected file has stayed unchanged for 60 seconds, so the watch ends `delivered` and stands in for a closing line that never arrived. `receive` still validates the file. |
 | Grace | The 5-minute watch that follows a timeout: activity or the worker's closing message means alive, nothing means dead (20 + 5 minutes of inactivity in all). |
 | Protocol literal | The wake and stop literals of `cache-warming.md`: never a result. |
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 14.1k; with every on-demand file: 14.1k.
+**Prompts:** Always loaded: 12.7k; with every on-demand file: 12.7k.
 
 The coordinator loads `subagent-coordinator.md` (through the binding); the
 worker loads `subagent-worker.md`.
 
 ```mermaid
 sequenceDiagram
-    participant C as Coordinator<br/>policies/subagent-coordinator.md (10.1k)
+    participant C as Coordinator<br/>policies/subagent-coordinator.md (9.1k)
     participant T as subagent-reports.js
     box rgba(37,99,235,0.12) Subagents
-        participant W as Routed worker<br/>policies/subagent-worker.md (4.0k)
+        participant W as Routed worker<br/>policies/subagent-worker.md (3.6k)
     end
     C->>T: open --harness --agent --cwd → report dir of this worker + its route (notice once)
     C->>W: create: --report-dir · --report-file <role>-1.json · card envelope lines · task · warming switch
     Note over C: handle held from launch (section 6)
     C->>C: record the handle and the dir (Implement: record ref=worker)
-    C->>T: watch --dir --path <role>-1.json (background), launched with the message
+    C->>T: watch --dir (background), launched with the message
     W->>T: put --exclusive --command <cmd> (validates, then writes the expected file)
-    W-->>C: closing line (SubagentHandback when offered)
-    Note over C,T: no closing line: the watch with --path ends delivered 60 s after the file was saved
+    W-->>C: closing line
     C->>T: stop the watch · receive --path <role>-1.json --command <cmd>
     T-->>C: accepted: kind terminal or progress, full or summarized payload
     C->>W: continuation (--report-file <role>-2.json), after the turn has ended
@@ -81,21 +79,21 @@ until the answer arrives as a continuation.
 
 ## 2. Report transport
 
-**Prompts:** Always loaded: 14.1k; with every on-demand file: 14.1k.
+**Prompts:** Always loaded: 12.7k; with every on-demand file: 12.7k.
 
 ```mermaid
 flowchart TD
-    subgraph AUTH["subagent-worker.md (4.0k) › § Save and close"]
+    subgraph AUTH["subagent-worker.md (3.6k) › § Save and close"]
         A1["Compose the answer of its contract"]
         A1 --> A2["Write &lt;dir&gt;/&lt;name&gt;.draft with the native file tool"]
         A2 --> A3>"subagent-reports.js put --exclusive --command &lt;cmd&gt;<br/>validates, then writes the named file"]
         A3 -->|"outcome: report-invalid<br/>(nothing written)"| A2
         A3 -->|"state: gone"| A4["Write nothing more, arm no wait,<br/>end with the stop literal"]
-        A3 -->|written| A5["Close the turn with one closing line<br/>SubagentHandback when the session offers it"]
+        A3 -->|written| A5["End the turn with one closing line"]
         LC>"§ Long commands: run-logged.js --dir --log -- &lt;command&gt;<br/>output log + heartbeat in the dir"]
     end
     A5 --> R1
-    subgraph RECV["subagent-coordinator.md (10.1k) › § Receive"]
+    subgraph RECV["subagent-coordinator.md (9.1k) › § Receive"]
         R1>"subagent-reports.js receive --path &lt;expected file&gt; --command &lt;cmd&gt;<br/>kind from content · validate"]
         R1 -->|"accepted, kind terminal"| ACT["Act on validation.payload<br/>field for needed omissions · follow next"]
         R1 -->|"accepted, kind progress"| PRG>"sai-state emit --progress --report-dir --report-file<br/>advances the step machine, then the next pointer"]
@@ -125,11 +123,11 @@ directly, with no `receive` and no watch.
 
 ## 3. Invalid reports and hung workers
 
-**Prompts:** Always loaded: 10.1k; with every on-demand file: 19.8k.
+**Prompts:** Always loaded: 9.1k; with every on-demand file: 18.8k.
 
 ```mermaid
 flowchart TD
-    subgraph INV["subagent-coordinator.md (10.1k) › § Invalid reports and hung workers"]
+    subgraph INV["subagent-coordinator.md (9.1k) › § Invalid reports and hung workers"]
         I1["First invalid report<br/>→ same worker, validator errors, no work redone"]
         I1 -->|"second consecutive, or a dead worker"| I2["Replace the worker: new dir, new worker,<br/>hand-over written by the coordinator"]
         I2 --> I3(["Budget of 3 attempts exhausted → the caller's obstacle rule<br/>(escalate; Deep Review audits record failed)"])
@@ -138,13 +136,11 @@ flowchart TD
         E1["Expert: first invalid report back once to the same expert;<br/>then the caller's outcome (Plan/default: one closing-report line ·<br/>Build: failed pass + revert · Deep Review: stop, no final commit ·<br/>Explore: Retry / Decline)"]
     end
     I1 -.->|"expert worker"| E1
-    subgraph WCH["subagent-coordinator.md (10.1k) › § Watch"]
-        U0>"watch --dir --path &lt;expected file&gt; (background), one per message<br/>any file activity in the dir restarts the 20-minute window"]
-        U0 -->|"ended: delivered"| DLV["Receive the expected file as § Receive says"]
+    subgraph WCH["subagent-coordinator.md (9.1k) › § Watch"]
+        U0>"watch --dir (background), one per message<br/>any file activity in the dir restarts the 20-minute window"]
         U0 -->|"ended: timeout"| RT{"Route"}
-        RT -->|"native"| PG["Ping: Write alive to &lt;dir&gt;/heartbeat …<br/>+ watch --grace --path in the same response"]
-        RT -->|"cross route"| GR["No ping (a running turn receives no message):<br/>watch --grace --path alone"]
-        PG & GR -->|"ended: delivered"| DLV
+        RT -->|"native"| PG["Ping: Write alive to &lt;dir&gt;/heartbeat …<br/>+ watch --grace in the same response"]
+        RT -->|"cross route"| GR["No ping (a running turn receives no message):<br/>watch --grace alone"]
         PG & GR -->|"ended: active, or the closing line"| ALIVE["Alive: launch a fresh watch"]
         PG & GR -->|"ended: timeout"| DEAD["Dead: dispose, then replace"]
         U0 -->|"ended: closed"| CL["Dir disposed: nothing follows"]
@@ -170,12 +166,12 @@ with `ended: closed` once `dispose.js` renames the directory (section 5).
 
 ## 4. Continuations
 
-**Prompts:** Always loaded: 28.6k; with every on-demand file: 28.6k.
+**Prompts:** Always loaded: 27.7k; with every on-demand file: 27.7k.
 
 ```mermaid
 flowchart TD
-    subgraph CT["subagent-coordinator.md (10.1k) › § Continue"]
-        TE{"Worker's turn has ended?<br/>(Claude Code: completed notification;<br/>opencode and cross routes: as the binding says;<br/>or a report received through ended: delivered)"}
+    subgraph CT["subagent-coordinator.md (9.1k) › § Continue"]
+        TE{"Worker's turn has ended?<br/>(Claude Code: completed notification;<br/>opencode and cross routes: as the binding says)"}
         TE -->|yes| H{"Binding § Continue: handle check<br/>result names the captured handle?"}
         TE -->|"no (the ping only)"| PING["Ping: the one message sent into a running turn<br/>(native routes)"]
         H -->|"another session"| ST["Stop that session,<br/>resend once to the captured handle"]
@@ -191,7 +187,7 @@ flowchart TD
     STOP -->|no| PENDING{"Re-arm only on continue.<br/>Required put unsent and wait not known closed?"}
     PENDING -->|yes| RESUME["Resume this turn · keep any explorer wait<br/>then Save and close"]
     PENDING -->|no| ACK["Wake literal only"]
-    WK["subagent-coordinator.md (10.1k) › § Receive<br/>wake or stop literal, or the legacy ok: never a result"]
+    WK["subagent-coordinator.md (9.1k) › § Receive<br/>wake or stop literal, or the legacy ok: never a result"]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class ST,SEND,PING,STOP,HALT,PENDING,RESUME,ACK subagent
 ```
@@ -208,11 +204,11 @@ alive, and its answer reaches it as a continuation.
 
 ## 5. Dispose
 
-**Prompts:** Always loaded: 10.1k; with every on-demand file: 10.1k.
+**Prompts:** Always loaded: 9.1k; with every on-demand file: 9.1k.
 
 ```mermaid
 flowchart TD
-    subgraph DP["subagent-coordinator.md (10.1k) › § Dispose"]
+    subgraph DP["subagent-coordinator.md (9.1k) › § Dispose"]
         P1["¶ Last use"] & P2["¶ Replacement"] & P3["¶ Abandon or stop"] & P4["¶ Close<br/>before the closing report, every outcome"] --> B
         B["One response per point:<br/>one dispose.js call for every worker of the point<br/>and the native stops; no watch stop"]
     end

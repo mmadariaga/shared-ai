@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 82.3k; with every on-demand file: 254.0k. |
+| Size | Always loaded: 81.2k; with every on-demand file: 252.6k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -82,7 +82,7 @@ A rerun that reuses `review.md` marks each audit whose `surface_touched` value
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 47.9k; with every on-demand file: 47.9k.
+**Prompts:** Always loaded: 47.4k; with every on-demand file: 47.4k.
 
 ```mermaid
 sequenceDiagram
@@ -91,7 +91,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant RV as sai-4-review-worker<br/>review/worker.md (4.6k)
         participant AU as sai-5/6/7 audit workers<br/>security/worker.md (1.5k)<br/>performance/worker.md (1.6k)<br/>accessibility/worker.md (2.1k)
-        participant X as expert agent<br/>expert/worker.md (10.2k)
+        participant X as expert agent<br/>expert/worker.md (9.8k)
         participant G as sai-3-green-worker (+ sai-3-red-worker)<br/>implement/green-worker.md (2.6k)
     end
     U->>C: /sai-deep-review <name> [options]
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 82.3k; with every on-demand file: 254.0k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 81.2k; with every on-demand file: 252.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 254.1k chars
+graph: 1 entries, 38 nodes, 26 conditional, 5 skills, 0 unresolved, 252.7k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.2k)
@@ -171,14 +171,14 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/finding-state.md  (3.4k)
     sai/policies/stage-machine-steps.md  (3.6k)
       sai/policies/stage-machine.md  (5.9k)
-    sai/policies/subagent-coordinator.md  (10.1k)
+    sai/policies/subagent-coordinator.md  (9.1k)
     sai/policies/chat-language.md  (3.1k)
     sai/commands/review/coordinator.md  (4.1k)
       sai/policies/obstacle-escalation.md  (6.4k)
-      sai/orchestration/workers/bindings/review-worker.md  (1.8k)
+      sai/orchestration/workers/bindings/review-worker.md  (1.7k)
     ? sai/policies/implement-ownership.md  (1.1k)
     ? sai/policies/expert.md  (9.7k)
-      ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
+      ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/commands/audit/coordinator.md  (4.6k)
     ? sai/commands/implement/coordinator.md  (48.8k)
@@ -188,9 +188,9 @@ commands/sai-deep-review.md  (1.0k)
         ? sai/policies/tool-results.md  (3.2k)
       ? sai/policies/incremental-review.md  (4.5k)
       ? sai/policies/artifact-review-contract.md  (4.8k)
-      ? sai/orchestration/workers/bindings/green-worker.md  (1.8k)
+      ? sai/orchestration/workers/bindings/green-worker.md  (1.7k)
       ? sai/commands/implement/proof.md  (3.5k)
-      ? sai/orchestration/workers/bindings/red-worker.md  (1.8k)
+      ? sai/orchestration/workers/bindings/red-worker.md  (1.7k)
       ? sai/policies/inherent-risk.md  (5.2k)
       ? sai/policies/sai-learnings-format.md  (6.9k)
       ? sai/policies/decision-record-creation.md  (5.1k)
@@ -219,16 +219,16 @@ flowchart LR
         N9["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
         N10["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N12["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N12["policies/subagent-coordinator.md (9.1k)<br/>run, receive, and dispose workers"]
         N13["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N14["🔗 commands/review/coordinator.md (4.1k)<br/>review segment"]
         N15["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N16["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
+        N16["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N17["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N18["policies/expert.md (9.7k)<br/>expert checkpoint"]
-        N19["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
+        N19["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N20["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N21["🔗 commands/audit/coordinator.md (4.6k)<br/>audit cycle"]
         N22["🔗 commands/implement/coordinator.md (48.8k)<br/>implement segment"]
@@ -238,9 +238,9 @@ flowchart LR
         N26["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N27["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N28["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
-        N29["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]
+        N29["🔗 orchestration/workers/bindings/green-worker.md (1.7k)<br/>binding: creates sai-3-green-worker"]
         N30["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
-        N31["🔗 orchestration/workers/bindings/red-worker.md (1.8k)<br/>binding: creates sai-3-red-worker"]
+        N31["🔗 orchestration/workers/bindings/red-worker.md (1.7k)<br/>binding: creates sai-3-red-worker"]
         N32["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N33["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N34["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]

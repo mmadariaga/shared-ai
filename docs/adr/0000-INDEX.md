@@ -704,7 +704,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0349 — A budget agent loads each rule once](./0349-a-budget-agent-loads-each-rule-once.md) — Refs 0231, Refs 0256
 - [0350 — A budget binding keeps only what its dispatcher acts on](./0350-a-budget-binding-keeps-only-what-its-dispatcher-acts-on.md) — Refs 0202, Refs 0256
 - [0367 — Workers fix what follows from approved decisions and delegate changes of approved behavior](./0367-workers-fix-what-follows-from-approved-decisions-and-delegate-changes-of-approved-behavior.md)
-- [0368 — The watch reports a saved report whose handback did not arrive](./0368-the-watch-reports-a-saved-report-whose-handback-did-not-arrive.md) — **Amends** 0299
 
 ### Testability routing & RED → GREEN
 
@@ -908,7 +907,6 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0364](./0364-design-delivers-a-verified-test-command.md) | amends | [0070](./0070-test-command-carries-parameterised-scoping-idiom.md) |
 | [0365](./0365-explore-hands-direct-build-off.md) | refs | [0226](./0226-direct-build-run-state-in-store-on-explore-route.md) |
 | [0366](./0366-claude-coordinators-inherit-session-model.md) | amends | [0257](./0257-install-claude-code-commands-per-project.md) |
-| [0368](./0368-the-watch-reports-a-saved-report-whose-handback-did-not-arrive.md) | amends | [0299](./0299-hung-workers-are-detected-by-directory-activity.md) |
 
 ## Superseded ADRs (historical)
 
