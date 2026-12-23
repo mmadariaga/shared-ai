@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 52.5k; with every on-demand file: 85.6k. |
+| Size | Always loaded: 52.4k; with every on-demand file: 85.1k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -27,7 +27,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 28.7k; with every on-demand file: 35.7k.
+**Prompts:** Always loaded: 28.6k; with every on-demand file: 35.4k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -41,7 +41,7 @@ flowchart TD
     F --> BH
     subgraph BODY["sai/commands/explore/body.md (4.2k)"]
         BH["🔗 <b>§ Behaviors</b><br/>budget-explorer skill · research → budget-explorer<br/>explorers live until the hand-off or close"]
-        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.1k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.8k)"]
+        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.0k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.8k)"]
         LI --> INV{"Invocation turn?"}
         INV -->|yes| SPR[("sai-state spawn --key &lt;stable-key&gt;<br/>--reset explore-idea@1 --reset explore-slice@1")]
         INV -->|"no (recovery load)"| SP[("sai-state spawn --key &lt;stable-key&gt;")]
@@ -62,7 +62,7 @@ flowchart TD
     D2 -->|"read-failed"| RF(["retry / stop"])
     RF -->|retry| D1
     RF -->|stop| RFS["Exploration stays active, no candidate idea"]
-    D2 -.->|imported| INTAKE[["🔗 steps/issue-intake.md (4.6k) (section 3)"]]
+    D2 -.->|imported| INTAKE[["🔗 steps/issue-intake.md (4.5k) (section 3)"]]
     INTAKE --> RUN
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class INTAKE lazy
@@ -83,7 +83,7 @@ the latest `/sai-explore` invocation. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 23.1k; with every on-demand file: 23.8k.
+**Prompts:** Always loaded: 23.0k; with every on-demand file: 23.7k.
 
 ```mermaid
 flowchart TD
@@ -97,7 +97,7 @@ flowchart TD
     NX -.->|resume-explore| RES[["steps/resume.md (0.7k)<br/><b>§ Resume</b>: recovery load + intent=resume"]]
     R -->|yes| H
     L --> H
-    subgraph INS["instructions.md (8.1k)"]
+    subgraph INS["instructions.md (8.0k)"]
         H["Handle the message"] --> R3{"<b>2. Direct-looking request classification</b><br/>'Implement / Fix / Add …'?"}
         R3 -->|yes| IDEA["Initial content of a candidate idea<br/>(never an authorization)"]
         R3 -->|no| LV{"<b>3. Leave confirmation</b><br/>dominant intent leads out?"}
@@ -157,16 +157,16 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 
 ### 3.2 Decisions per stage
 
-**Prompts:** Always loaded: 27.2k; with every on-demand file: 37.0k.
+**Prompts:** Always loaded: 24.8k; with every on-demand file: 34.2k.
 
 ```mermaid
 flowchart TD
-    subgraph INTAKE["steps/issue-intake.md (4.6k) (when an issue enters: URL import or 4 of 6 issue headings)"]
+    subgraph INTAKE["steps/issue-intake.md (4.5k) (when an issue enters: URL import or 4 of 6 issue headings)"]
         IR["<b>¶ Intake reading</b><br/>change-document.js sections"] --> PRE["<b>¶ Precheck</b><br/>when a section is seeded agreed"]
         PRE --> WQ(["<b>¶ Work question</b> round<br/>work / context + <b>§ Drift check</b>"])
         WQ -->|context| CTX["<b>¶ On context</b>: reference only"]
     end
-    subgraph WORK["steps/issue-intake-work.md (3.4k) (on work)"]
+    subgraph WORK["steps/issue-intake-work.md (3.3k) (on work)"]
         SEED["<b>¶ Seed</b> → <b>¶ Drift</b> → <b>¶ Resume</b><br/>goto crystallize; fast path when Ready to propose + all agreed + clean"]
     end
     WQ -->|work| SEED
@@ -198,18 +198,15 @@ flowchart TD
     end
     MQ -->|next-step| E2
     DQ -->|Continue| E2
-    subgraph RE["steps/review-edge-cases.md (2.6k) + list-writing.md (6.2k)"]
-        E2["<b>¶ Edge-case review gate</b><br/>terminology, E list, lightweight probe"] --> PCK["<b>¶ Path check</b><br/>expand abbreviated paths before display"] --> E2Q(["<b>¶ Display and question</b><br/>confirm E1..En"])
+    subgraph RE["steps/review-edge-cases.md (2.6k) + list-writing.md (3.7k)"]
+        E2["<b>¶ Edge-case review gate</b><br/>terminology, E list, lightweight probe"] --> E2Q(["<b>¶ Display and question</b><br/>confirm E1..En"])
     end
-    E2 -->|empty| LST
     E2Q --> PCC{"<b>¶ Presentation currency</b><br/>latest list includes every agreed change?"}
     PCC -->|no| E2
     PCC -->|yes| LST["<b>¶ List stages</b><br/>emit next-step (empty E: no question)"]
     LST --> I3
-    subgraph ID["steps/implementation-details.md (1.3k) + list-writing.md (6.2k)"]
-        I3["<b>¶ Implementation details stage</b><br/>I list, or proposed '- None'"] --> PCK2["<b>¶ Path check</b><br/>expand abbreviated paths before display"] --> I3Q(["<b>¶ Display and question</b><br/>confirm I1..In"])
-        I3 -->|empty| I3Q
-        I3Q -->|revision| I3
+    subgraph ID["steps/implementation-details.md (1.3k) + list-writing.md (3.7k)"]
+        I3["<b>¶ Implementation details stage</b><br/>I list, or proposed '- None'"] --> I3Q(["<b>¶ Display and question</b><br/>confirm I1..In"])
         I3Q --> LSS["<b>¶ Later native stage selector</b> (optional)"]
     end
     LSS -->|next-step| CR[["🔗 Crystallize (section 4)"]]
@@ -229,12 +226,12 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 31.3k; with every on-demand file: 37.2k.
+**Prompts:** Always loaded: 30.8k; with every on-demand file: 36.7k.
 
 ```mermaid
 flowchart TD
     E["Enter crystallize"] --> FP
-    subgraph IIW["steps/issue-intake-work.md (3.4k)"]
+    subgraph IIW["steps/issue-intake-work.md (3.3k)"]
         FP{"<b>¶ Resume</b><br/>ready_to_propose_form, all sections agreed from issue, no drift?"}
         FP -->|yes| FPS{"<b>¶ Fast path</b><br/>intake reading has change.name?"}
         FPS -->|no| FSA{"slicing assessment slices it?"}
@@ -243,7 +240,7 @@ flowchart TD
         FNS --> CMP>"change-document.js compose"]
     end
     FSA -->|yes| OD
-    subgraph CP["steps/crystallization-protocol.md (9.3k)"]
+    subgraph CP["steps/crystallization-protocol.md (8.9k)"]
         OD{"<b>¶ Open decisions first</b><br/>undefined behaviors left?"}
         NS(["<b>¶ No-specs question</b><br/>only when no specs is recommended"])
         EO>"<b>¶ Explore origin</b><br/>change-telemetry.js explore-origin"]
@@ -253,7 +250,7 @@ flowchart TD
         S0["<b>¶ Slice 0</b>"]
         CHK>"<b>¶ Crystallization-turn close › 1. Check</b><br/>change-document.js check-set --cwd"]
         HY{"check-set result"}
-        PRE["<b>¶ Reference precheck</b><br/>Creates: first; paths → resolved / context / ask with candidates; recheck"]
+        PRE["<b>¶ Reference precheck</b><br/>missing → Creates: / replace / ask"]
         EM[("<b>2. Emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
         PRINT["<b>3. Print</b>"]
         ROUTE["<b>4. Route</b><br/>next.follow → route-selector.md (12.4k)"]
@@ -392,22 +389,22 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 52.5k; with every on-demand file: 85.6k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 52.4k; with every on-demand file: 85.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 22 nodes, 12 conditional, 4 skills, 0 unresolved, 85.6k chars
+graph: 1 entries, 22 nodes, 12 conditional, 4 skills, 0 unresolved, 85.0k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.2k)
     sai/policies/public-chat.md  (4.4k)
     [skill] budget-explorer
-    sai/commands/explore/instructions.md  (8.1k)
+    sai/commands/explore/instructions.md  (8.0k)
       sai/commands/explore/steps/common.md  (10.8k)
-        ? sai/commands/explore/steps/issue-intake.md  (4.6k)
-          ? sai/policies/tool-results.md  (3.2k)
-          ? sai/commands/explore/steps/issue-intake-work.md  (3.4k)
+        ? sai/commands/explore/steps/issue-intake.md  (4.5k)
+          ? sai/policies/tool-results.md  (3.0k)
+          ? sai/commands/explore/steps/issue-intake-work.md  (3.3k)
         ? sai/commands/explore/steps/resume.md  (0.7k)
         ? sai/commands/explore/steps/stage-selectors.md  (1.1k)
         ? sai/commands/explore/steps/poc-entry.md  (1.8k)
@@ -434,7 +431,7 @@ flowchart LR
         N2["commands/explore/body.md (4.2k)<br/>explore card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["🔗 budget-explorer skill"]
-        N5["commands/explore/instructions.md (8.1k)<br/>explore contract, step loading"]
+        N5["commands/explore/instructions.md (8.0k)<br/>explore contract, step loading"]
         N6["commands/explore/steps/common.md (10.8k)<br/>stage rules"]
         N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N15["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -445,9 +442,9 @@ flowchart LR
         N20["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N7["commands/explore/steps/issue-intake.md (4.6k)<br/>issue intake"]
-        N8["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N9["commands/explore/steps/issue-intake-work.md (3.4k)"]
+        N7["commands/explore/steps/issue-intake.md (4.5k)<br/>issue intake"]
+        N8["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N9["commands/explore/steps/issue-intake-work.md (3.3k)"]
         N10["commands/explore/steps/resume.md (0.7k)<br/>resume-explore"]
         N11["commands/explore/steps/stage-selectors.md (1.1k)<br/>native stage selectors"]
         N12["commands/explore/steps/poc-entry.md (1.8k)<br/>POC go/no-go"]
