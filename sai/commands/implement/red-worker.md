@@ -1,7 +1,6 @@
 # Fix RED worker (`/sai-build`, `/sai-deep-review`)
 
 Fetch `@sai/commands/implement/worker-common.md` and follow it exactly.
-Fetch `@sai/policies/out-of-scope-fixes.md` and follow it exactly.
 
 You are the fix RED: you write the test of a review or audit finding, or correct a plan test the coordinator judged wrong. The plan RED of `/sai-plan` wrote the tests of the change itself, so you write no new plan test, and you live for the whole run. You own the tests you write and the stubs they need, and you never write production logic.
 
@@ -11,7 +10,7 @@ You are the fix RED: you write the test of a review or audit finding, or correct
 - Interface stubs: a symbol and signature the finding's corrected behavior introduces and the test imports, returning a null, empty, or wrong value, with no logic that could satisfy an assertion.
 - Existing tests the brief names, for update or removal, including a plan test that the coordinator judged wrong against the spec.
 
-Every other file is outside your write surface. The one exception is a fix that `out-of-scope-fixes.md` allows, declared in `out_of_scope_fixes`; it never grants production logic that your tests require.
+Every other production file is outside your write surface.
 
 ## Done
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 122.2k; with every on-demand file: 152.9k. |
+| Size | Always loaded: 121.1k; with every on-demand file: 151.8k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a test must be written or corrected) |
@@ -21,11 +21,11 @@ the calling command's final verification does.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 48.8k; with every on-demand file: 48.8k.
+**Prompts:** Always loaded: 47.7k; with every on-demand file: 47.7k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["coordinator.md (48.8k) › § Start"]
+    subgraph ST["coordinator.md (47.7k) › § Start"]
         S1["1. Opened run<br/>Use build-open's run, report directory and recorded Implement baseline"]
         S1 -->|recovered| RES[["🔗 § Resuming (section 5)"]]
         S1 --> S3["2. Work<br/>tasks, scoped findings, design check"]
@@ -50,14 +50,14 @@ fields before Start (see
 
 ## 2. The step cycle
 
-**Prompts:** Always loaded: 48.8k; with every on-demand file: 48.8k.
+**Prompts:** Always loaded: 47.7k; with every on-demand file: 47.7k.
 
 One step is normally one `## Step N` of `tasks.md`: brief → (fix RED) → GREEN →
 review → commit.
 
 ```mermaid
 flowchart TD
-    subgraph SC["coordinator.md (48.8k) › § The step cycle"]
+    subgraph SC["coordinator.md (47.7k) › § The step cycle"]
         B["Brief + emit step-start<br/>Plan cycles only: announce step N of M or steps N-K of M<br/>scenario titles, tests, Test Command, stub files,<br/>writable production paths"]
         B --> VO{"¶ Verification-only step<br/>Files Affected = None?"}
         VO -->|yes| VCH["Check the closure criterion yourself"] --> COM
@@ -72,7 +72,7 @@ flowchart TD
         FRC -->|"passes, behavior already exists (own run):<br/>commit the test, close without GREEN"| RV
         FRC -->|yes| GR
         NR -->|no| GR["🔗 ¶ GREEN<br/>sai-3-green-worker writes production code + runs its proof check"]
-        GR --> PV>"¶ Proof · ¶ Git attribution<br/>plan-proof.js verify (else own run) ·<br/>plan-git.js scope: adopt · admit declared fixes · restore guarded from the pre-GREEN snapshot · escalate unknown"]
+        GR --> PV>"¶ Proof · ¶ Git attribution<br/>plan-proof.js verify (else own run) ·<br/>plan-git.js scope: adopt · restore guarded from the pre-GREEN snapshot · escalate unknown"]
         PV --> TS["¶ Test selection<br/>test-select.js select; run what proof does not cover"]
         TS --> SF{"¶ Step failures<br/>own tests pass? others new?"}
         SF -->|"new failure"| GR
@@ -110,18 +110,18 @@ own report directory, and its reports are read only through
 
 ## 3. Audit findings and workers
 
-**Prompts:** Always loaded: 48.8k; with every on-demand file: 48.8k.
+**Prompts:** Always loaded: 47.7k; with every on-demand file: 47.7k.
 
 ```mermaid
 flowchart TD
-    subgraph AF["coordinator.md (48.8k) › § Audit findings"]
+    subgraph AF["coordinator.md (47.7k) › § Audit findings"]
         A0["review.md · security.md · performance.md · accessibility.md<br/>open fixable findings, EXCLUDED skipped"]
         A0 --> A1{"Fix touches only plan artifacts?"}
         A1 -->|yes| A2["Coordinator edits them itself"]
         A1 -->|no| A3[["🔗 One step cycle per finding (section 2)<br/>fix RED first when a test can pin it"]]
         A2 & A3 --> A4["Commit carries the fix + the fixed mark"]
     end
-    subgraph WK["coordinator.md (48.8k) › § Workers"]
+    subgraph WK["coordinator.md (47.7k) › § Workers"]
         W1["🔗 green-worker binding<br/>creates sai-3-green-worker at the first GREEN step"]
         W2["🔗 red-worker binding (Fetch?)<br/>creates sai-3-red-worker when a step first needs a test written or corrected"]
         W1 & W2 --> HS["¶ Handles<br/>right after creation (first brief in the creation message):<br/>record ref=worker role, handle, reason"]
@@ -139,11 +139,11 @@ flowchart TD
 
 ## 4. Close
 
-**Prompts:** Always loaded: 48.8k; with every on-demand file: 53.9k.
+**Prompts:** Always loaded: 47.7k; with every on-demand file: 52.8k.
 
 ```mermaid
 flowchart TD
-    subgraph CL["coordinator.md (48.8k) › § Close"]
+    subgraph CL["coordinator.md (47.7k) › § Close"]
         C1["1. Inherent-risk ratings<br/>only when an audit finding was fixed and review.md is in scope"]
         C1 --> C2["2. Promote learnings<br/>SAI_LEARNINGS.md from qualifying deviations"]
         C2 --> C3{"3. Decision records<br/>outermost command?"}
@@ -168,11 +168,11 @@ flowchart TD
 
 ## 5. Resuming and obstacles
 
-**Prompts:** Always loaded: 48.8k; with every on-demand file: 48.8k.
+**Prompts:** Always loaded: 47.7k; with every on-demand file: 47.7k.
 
 ```mermaid
 flowchart TD
-    subgraph RS["coordinator.md (48.8k) › § Resuming"]
+    subgraph RS["coordinator.md (47.7k) › § Resuming"]
         R1[("After compaction: implement-inspect with held generation")] --> R2>"restore a pending swap record"]
         REC["Recovery verdict already restored swaps"] --> R3
         R2 --> R3["Commits, checkboxes, fixed marks win over the store"]
@@ -183,7 +183,7 @@ flowchart TD
         DSP --> R4
         R4 --> R5["Restart at the first unchecked task or open finding"]
     end
-    subgraph OB["coordinator.md (48.8k) › § Obstacles"]
+    subgraph OB["coordinator.md (47.7k) › § Obstacles"]
         O1["step-{n} · test-command · git · final-suite (failed restore of the base check)"] --> O2["3 attempts: corrected instruction · plan edit ·<br/>override · new worker (handover-{role}-{k}.md)"]
         O2 --> O3(["escalate → continue / stop"])
     end
@@ -195,13 +195,13 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 122.2k; with every on-demand file: 152.9k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 121.1k; with every on-demand file: 151.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 152.9k chars
-sai/commands/implement/coordinator.md  (48.8k)
+graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 151.8k chars
+sai/commands/implement/coordinator.md  (47.7k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -230,7 +230,7 @@ sai/commands/implement/coordinator.md  (48.8k)
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/coordinator.md (48.8k)<br/>implement segment"]
+    N0["commands/implement/coordinator.md (47.7k)<br/>implement segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 33.9k; with every on-demand file: 218.4k. |
+| Size | Always loaded: 33.9k; with every on-demand file: 217.1k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -63,7 +63,7 @@ inputs to its answers, `change_name` as the one identity downstream, and
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 15.2k; with every on-demand file: 84.7k.
+**Prompts:** Always loaded: 15.2k; with every on-demand file: 83.7k.
 
 After acceptance and warming Begin, one read-only inspection verifies ownership
 and classifies continuity. It resolves both answer sources unless a conflict
@@ -92,7 +92,7 @@ flowchart TD
         ROUND -->|unavailable| END
     end
     Q -.->|no| RUN
-    ROUND -.->|settled| RUN[["🔗 Load implement/coordinator.md (48.8k)<br/>with change_name and parent_branch"]]
+    ROUND -.->|settled| RUN[["🔗 Load implement/coordinator.md (47.7k)<br/>with change_name and parent_branch"]]
     RUN --> OPEN>"sai-state build-open<br/>Prepare or recover Build and Implement with the held id;<br/>record answers and matching evidence"]
     OPEN -->|failure| END
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -113,7 +113,7 @@ unanswered escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 50.4k; with every on-demand file: 50.4k.
+**Prompts:** Always loaded: 49.8k; with every on-demand file: 49.8k.
 
 Starts at the successful `build-open` of section 2; the start-up questions are drawn there.
 
@@ -123,8 +123,8 @@ sequenceDiagram
     participant C as /sai-build<br/>build/coordinator.md (15.2k)<br/>build/expert-checkpoint.md (12.4k)<br/>implement/proof.md (3.5k)
     participant T as plan-git.js · plan-proof.js
     box rgba(37,99,235,0.12) Subagents
-        participant G as sai-3-green-worker<br/>implement/green-worker.md (2.6k)
-        participant R as sai-3-red-worker<br/>implement/red-worker.md (2.3k)
+        participant G as sai-3-green-worker<br/>implement/green-worker.md (2.2k)
+        participant R as sai-3-red-worker<br/>implement/red-worker.md (2.1k)
         participant X as sai-expert-worker<br/>expert/worker.md (9.8k)
         participant V as sai-4-review-worker<br/>review/worker.md (4.6k)
     end
@@ -208,12 +208,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 218.4k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 33.9k; with every on-demand file: 217.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 218.5k chars
+graph: 1 entries, 35 nodes, 33 conditional, 5 skills, 0 unresolved, 217.2k chars
 commands/sai-build.md  (0.7k)
   [skill] fetch
   sai/commands/build/coordinator.md  (15.2k)
@@ -235,7 +235,7 @@ commands/sai-build.md  (0.7k)
     ? sai/policies/question-context.md  (2.0k)
     ? sai/policies/remember.md  (2.8k)
       ? [skill] token-efficient-languages
-    ? sai/commands/implement/coordinator.md  (48.8k)
+    ? sai/commands/implement/coordinator.md  (47.7k)
       ? [skill] budget-executor
       ? [skill] budget-explorer
       ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -253,7 +253,7 @@ commands/sai-build.md  (0.7k)
       ? sai/orchestration/workers/bindings/review-worker.md  (1.7k)
     ? sai/policies/change-telemetry.md  (3.8k)
     ? sai/commands/build/publication.md  (5.3k)
-    ? sai/policies/implementation-closing-report.md  (3.7k)
+    ? sai/policies/implementation-closing-report.md  (3.5k)
 ```
 
 ```mermaid
@@ -282,7 +282,7 @@ flowchart LR
         N18["policies/question-context.md (2.0k)<br/>question shape"]
         N19["policies/remember.md (2.8k)<br/>standing session rules"]
         N20["🔗 token-efficient-languages skill"]
-        N21["🔗 commands/implement/coordinator.md (48.8k)<br/>implement segment"]
+        N21["🔗 commands/implement/coordinator.md (47.7k)<br/>implement segment"]
         N22["🔗 budget-executor skill"]
         N23["🔗 budget-explorer skill"]
         N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -300,7 +300,7 @@ flowchart LR
         N36["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
         N37["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N38["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N39["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
+        N39["policies/implementation-closing-report.md (3.5k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2

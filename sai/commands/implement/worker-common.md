@@ -28,11 +28,10 @@ A `needs_input` report adds `question` and `options` (`{label, value}` items) af
 - `summary`: at most three plain sentences. For `needs_input` and `failed`, name the obstacle, the affected path, and why your allowed files cannot absorb the fix.
 - `changed_files`: every repo-relative path you created, modified, or removed in this step, scratch and the report file excluded. An empty list is valid.
 - `notes`: differences from the plan and anything the coordinator should know, or an empty string.
-- `out_of_scope_fixes`, only when your card loads `out-of-scope-fixes.md`: each fix you made under it (`path`, `change`, `reason`), and each such path also in `changed_files`; omitted when you made none.
 
 ## Boundaries
 
 - Run no git command that changes the repository, and create no commit.
-- Leave `tasks.md`, `proposal.md`, `design.md`, `specs/`, the audit reports (`review.md`, `security.md`, `performance.md`, `accessibility.md`), every checkbox, and every fixed mark to the coordinator. The exception is a fix that the `out-of-scope-fixes.md` policy your card loads allows; a card that does not load it has no such exception.
+- Leave `tasks.md`, `proposal.md`, `design.md`, `specs/`, the audit reports (`review.md`, `security.md`, `performance.md`, `accessibility.md`), every checkbox, and every fixed mark to the coordinator.
 - Run no `openspec` command and dispatch no subagent.
 - Scratch lives in your report directory, outside the repository; list no scratch path in `changed_files`.

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 14.7k; with every on-demand file: 41.1k. |
+| Size | Always loaded: 10.2k; with every on-demand file: 36.6k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Plan brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
@@ -18,13 +18,13 @@ reviewer's view of the plan.
 
 ## Flow
 
-**Prompts:** Always loaded: 20.8k; with every on-demand file: 20.8k.
+**Prompts:** Always loaded: 20.6k; with every on-demand file: 20.6k.
 
 ```mermaid
 flowchart TD
     T["Creation message: one brief for the whole change, with the verified Test Command"]
     T --> AF
-    subgraph RW["design/red-worker.md (5.6k)"]
+    subgraph RW["design/red-worker.md (5.4k)"]
         AF["§ Allowed files<br/>the one source of the test bound and the stub rule<br/>§ Decisions: owns design.md"]
         AF --> W["Decide interfaces, write stubs and one test per scenario<br/>(name per red-step.md (2.5k) § Plan brief)"]
         W --> RUN["§ Report<br/>run each step's test command"]
@@ -53,17 +53,16 @@ first `plan_tests` entry, or the approved manifest verification for closure-only
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 14.7k; with every on-demand file: 41.1k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 10.2k; with every on-demand file: 36.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 4 conditional, 1 skills, 0 unresolved, 41.0k chars
-sai/commands/design/red-worker.md  (5.6k)
-  sai/commands/implement/worker-common.md  (3.5k)
+graph: 1 entries, 7 nodes, 4 conditional, 1 skills, 0 unresolved, 36.5k chars
+sai/commands/design/red-worker.md  (5.4k)
+  sai/commands/implement/worker-common.md  (3.1k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
-  sai/policies/out-of-scope-fixes.md  (3.9k)
   ? sai/commands/design/steps/tasks.md  (12.7k)
     ? sai/policies/tool-resolution.md  (7.8k)
       ? sai/policies/tool-call-notes.md  (2.7k)
@@ -72,29 +71,27 @@ sai/commands/design/red-worker.md  (5.6k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/red-worker.md (5.6k)"]
+    N0["commands/design/red-worker.md (5.4k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (3.1k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
         N3["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
-        N4["policies/out-of-scope-fixes.md (3.9k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N5["commands/design/steps/tasks.md (12.7k)"]
-        N6["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N8["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N4["commands/design/steps/tasks.md (12.7k)"]
+        N5["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N7["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N1 --> N2
     N1 --> N3
-    N0 --> N4
-    N0 -.->|"on demand"| N5
+    N0 -.->|"on demand"| N4
+    N4 --> N5
     N5 --> N6
-    N6 --> N7
-    N5 -.->|"before reading a tool result"| N8
+    N4 -.->|"before reading a tool result"| N7
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N5,N6,N7,N8 lazy
+    class N4,N5,N6,N7 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
