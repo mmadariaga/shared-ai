@@ -8,12 +8,12 @@ Define the crystallized handoff format and closing behavior for `sai-explore`.
 
 ### Requirement: Close crystallization with the three named routes
 
-The shared crystallization close SHALL emit every change document and the ordered `recordedList`, and complete the inventory checkpoint only after the ordered event succeeds in `waiting`; it SHALL create and clear no panel entries. After that successful checkpoint, it SHALL follow the returned pointer. When the pointer names the route selector, the selector SHALL complete the expert checkpoint and resolve the backlog answer before any route question, omitting it on `publish-stop`. The close SHALL not emit `route-choice`, select a route, or dispatch work until a valid picker answer arrives in a later turn. No route SHALL be selected automatically.
+The shared crystallization close SHALL register every change document and the ordered `recordedList`, and complete the inventory checkpoint only after the ordered event succeeds in `waiting`; it SHALL create and clear no panel entries. After that successful checkpoint, it SHALL follow the returned pointer. When the pointer names the route selector, the selector SHALL complete the expert checkpoint and resolve the backlog answer before any route question, omitting it on `publish-stop`. The close SHALL not emit `route-choice`, select a route, or dispatch work until a valid picker answer arrives in a later turn. No route SHALL be selected automatically.
 
 #### Scenario: shared close remains final
 
 - **WHEN** a crystallization document or slice set is emitted in the same turn and ordered inventory recording succeeds
-- **THEN** the selector runs the expert checkpoint after document display and no route starts in Explore
+- **THEN** the selector runs the expert checkpoint, which displays the documents when it completes, and no route starts in Explore
 
 ### Requirement: Three mandatory decision-facet sections in the single-change Ready to Propose block
 
@@ -72,17 +72,17 @@ The companion `explore-handoff-edge-cases` capability governs the same `**Edge C
 
 ### Requirement: Close crystallization with selector
 
-`sai-explore` SHALL define one authoritative crystallization-turn close in `sai/commands/explore/steps/crystallization-protocol.md`. The single-change and sliced-feature items SHALL compose their blocks and reference that definition rather than restating its emission sequence. No inline proposal refusal path exists outside the shared close. The shared close SHALL run, in order: the `change-document.js check-set` check of the composed block or blocks; the block emit that validates them and records the ordered inventory; printing the blocks exactly as sent; and following the actual `next.follow` the successful emit returned. When no slice is active, that pointer SHALL load `route-selector.md`, whose optional actions SHALL start after the printed blocks and whose native picker SHALL wait until both actions finish or are explicitly skipped. When a slice remains active, its returned pointer SHALL remain authoritative and new optional questions SHALL wait until it closes. A later valid picker answer SHALL control the hand-off: `Direct build` and `Plan` SHALL print their `plan-handoff` block once, and `Parar` SHALL open the leave selector.
+`sai-explore` SHALL define one authoritative crystallization-turn close in `sai/commands/explore/steps/crystallization-protocol.md`. The single-change and sliced-feature items SHALL compose their blocks and reference that definition rather than restating its emission sequence. No inline proposal refusal path exists outside the shared close. The shared close SHALL run, in order: the `change-document.js check-set` check of the composed block or blocks; the block emit that validates them and records the ordered inventory; and following the actual `next.follow` the successful emit returned. When no slice is active, that pointer SHALL load `route-selector.md`, whose expert checkpoint SHALL print the blocks when it completes, whose optional actions SHALL start after those printed blocks, and whose native picker SHALL wait until both actions finish or are explicitly skipped. When a slice remains active, its returned pointer SHALL remain authoritative and new optional questions SHALL wait until it closes. A later valid picker answer SHALL control the hand-off: `Direct build` and `Plan` SHALL print their `plan-handoff` block once, and `Parar` SHALL open the leave selector.
 
 #### Scenario: single-change handoff uses the shared close
 
 - **WHEN** `sai-explore` composes the single-change `Ready to Propose` block in the same turn
-- **THEN** the **Single change** paragraph invokes the protocol-owned shared close, which checks the block with `check-set`, records the inventory through the block emit, prints the block, and starts optional pre-route actions without starting a route
+- **THEN** the **Single change** paragraph invokes the protocol-owned shared close, which checks the block with `check-set`, records the inventory through the block emit, and follows the returned pointer to the expert checkpoint, which prints the block before the optional pre-route actions, without starting a route
 
 #### Scenario: sliced output closes once after the final slice
 
 - **WHEN** `sai-explore` composes one `Ready to Propose` block per slice in the same turn
-- **THEN** the **Sliced set** paragraph invokes the protocol-owned shared close once for the complete ordered set, whose block emit extracts the names in display order and records the inventory once, with optional actions starting only after every block is printed and the picker waiting for their completion or explicit skip
+- **THEN** the **Sliced set** paragraph invokes the protocol-owned shared close once for the complete ordered set, whose block emit extracts the names in display order and records the inventory once, with optional actions starting only after the expert checkpoint has printed every block and the picker waiting for their completion or explicit skip
 
 #### Scenario: inline proposal refusal uses the shared close
 

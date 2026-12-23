@@ -8,17 +8,17 @@ TBD - created by archiving change verify-code-references-at-crystallization. Upd
 
 ### Requirement: Crystallization checks references before a document is registered or shown
 
-Before a change document is registered or shown, the crystallization SHALL run the reference precheck of `sai/tools/issue-precheck.js` on every document of the set through the pre-emit `change-document.js check-set` call with the project root as `--cwd`, which returns each document's `references`. It SHALL read the `missing` list and the `unchecked` count of each document's `references` and SHALL NOT decide from the exit code. A missing reference that the document's own text says the change adds, creates, or introduces SHALL be added to the `Creates:` line of `## Change`, which the precheck skips, and the document SHALL be checked again. For all other missing slashed paths, including path-and-line references in Goal, Scope and agreed `E` and `I` items, crystallization SHALL apply `resolved` without asking or use conversation context to select among `candidates` or supply an existing correction when none are listed. It SHALL ask only when the context is insufficient, showing all candidates when present. For symbols and bare filenames it SHALL ask in agreed content and otherwise replace once with an existing equivalent, asking when none is clear or the replacement is still missing. It SHALL recheck each correction before registration and show each replacement with the document in one line naming the section and original and replacement references.
+Before a change document is registered or shown, the crystallization SHALL run the reference precheck of `sai/tools/issue-precheck.js` on every document of the set through the pre-emit `change-document.js check-set` call with the project root as `--cwd`, which returns each document's `references`. It SHALL read the `missing` list and the `unchecked` count of each document's `references` and SHALL NOT decide from the exit code. A missing reference that the document's own text says the change adds, creates, or introduces SHALL be added to the `Creates:` line of `## Change`, which the precheck skips, and the document SHALL be checked again. For all other missing slashed paths, including path-and-line references in Goal, Scope and agreed `E` and `I` items, crystallization SHALL apply `resolved` without asking or use conversation context to select among `candidates` or supply an existing correction when none are listed. It SHALL ask only when the context is insufficient, showing all candidates when present. For symbols and bare filenames it SHALL ask in agreed content and otherwise replace once with an existing equivalent, asking when none is clear or the replacement is still missing. It SHALL recheck each correction before registration and show each replacement next to the document when it prints, never before it, in one line naming the section and original and replacement references.
 
 #### Scenario: An agreed path has one match
 
 - **WHEN** an agreed item cites a slashed path with `resolved` that the change does not create
-- **THEN** crystallization replaces it without asking, checks again and announces the correction
+- **THEN** crystallization replaces it without asking, checks again and announces the correction next to the document when it prints
 
 #### Scenario: Missing reference with an existing equivalent is corrected
 
 - **WHEN** the precheck lists a symbol outside agreed content in `missing` that the change does not create, and the repository holds an existing equivalent
-- **THEN** the crystallization replaces the reference in the document, checks the document again, shows the replacement in one line, and registers and shows only the corrected document
+- **THEN** the crystallization replaces the reference in the document, checks the document again, registers and shows only the corrected document, and shows the replacement in one line next to it
 
 #### Scenario: Reference that the change creates is declared
 

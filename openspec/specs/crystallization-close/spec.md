@@ -7,12 +7,12 @@ TBD - created by archiving change fix-crystallization-close-selector. Update Pur
 
 ### Requirement: Crystallization-close emission guarantee on every crystallization path
 
-The crystallization-close SHALL invoke the shared close exactly once for the complete change document set of a single-change turn or a sliced-feature turn. The close SHALL handle the stage panel. It SHALL then write each composed change document, exactly as it will be displayed and in display order, to its own file in a private `subagent-reports.js open` directory, run `change-document.js check-set` once with every document file in display order, the verdicts file of each judged document, and `--cwd <project-root>`, as the single pre-emit check of the set (structure, set rules, hygiene judgment, and reference precheck), and only after it passes send the set through exactly one document emit (`sai-state emit <id> explore-slice@1 --document-file <path> [--verdicts-file <path>] [--document-file <path> ...]`), preparing the files with the harness-native file-write tool so that no document content passes through a shell command. The emit validates the set, extracts each document's `Change name:` line in dependency order, and records the ordered inventory before any document is displayed. The close SHALL complete only when that emit succeeds in the `waiting` state and every document has then been printed exactly as sent. When no slice is active, the successful emit SHALL return the route-selector pointer, which SHALL present the native picker after the printed documents in the same assistant turn. The close SHALL not emit a route intent, create a route entry, or dispatch a worker until a valid picker answer arrives in a later turn. No inline-refusal path exists outside this close: every change document is printed through it.
+The crystallization-close SHALL invoke the shared close exactly once for the complete change document set of a single-change turn or a sliced-feature turn. The close SHALL handle the stage panel. It SHALL then write each composed change document, exactly as it will be displayed and in display order, to its own file in a private `subagent-reports.js open` directory, run `change-document.js check-set` once with every document file in display order, the verdicts file of each judged document, and `--cwd <project-root>`, as the single pre-emit check of the set (structure, set rules, hygiene judgment, and reference precheck), and only after it passes send the set through exactly one document emit (`sai-state emit <id> explore-slice@1 --document-file <path> [--verdicts-file <path>] [--document-file <path> ...]`), preparing the files with the harness-native file-write tool so that no document content passes through a shell command. The emit validates the set, extracts each document's `Change name:` line in dependency order, and records the ordered inventory before any document is displayed. The close SHALL complete when that emit succeeds in the `waiting` state, and after a valid emit it SHALL print no document: the expert checkpoint prints the stored documents when it completes. When no slice is active, the successful emit SHALL return the route-selector pointer, which SHALL run the expert checkpoint and present the route picker only after the checkpoint has printed the documents. The close SHALL not emit a route intent, create a route entry, or dispatch a worker until a valid picker answer arrives in a later turn. No inline-refusal path exists outside this close: every change document is registered through it.
 
 #### Scenario: Single crystallization emits selector after recommendation
 
 - **WHEN** a single-change crystallization turn composes its complete change document
-- **THEN** it invokes one shared close, records the extracted name through the file-form document emit before printing the document, presents the picker after the printed document, and presents no route work before a later valid picker answer
+- **THEN** it invokes one shared close, records the extracted name through the file-form document emit without printing the document, follows the returned pointer to the expert checkpoint, and presents no route work before a later valid picker answer
 
 #### Scenario: Invalid dependencies reject the whole set
 
@@ -22,7 +22,7 @@ The crystallization-close SHALL invoke the shared close exactly once for the com
 #### Scenario: One check-set call per round precedes the emit
 
 - **WHEN** a crystallization turn closes its composed set
-- **THEN** it runs one `change-document.js check-set` call over every document with `--cwd`, acts on its judgment and `references`, runs `check-set` again after any correction, and only then sends the document emit, prints the documents, and follows the returned pointer
+- **THEN** it runs one `change-document.js check-set` call over every document with `--cwd`, acts on its judgment and `references`, runs `check-set` again after any correction, and only then sends the document emit and follows the returned pointer without printing the documents
 
 ### Requirement: Only native-picker selector counts with fixed English titles
 
@@ -53,7 +53,7 @@ A selector presentation after a missing, cancelled, invalid, or deferred respons
 
 ### Requirement: Same-turn block guard blocks premature selector
 
-The crystallization close SHALL invoke no route selector when no complete change document set was validated by a document emit and printed in the same turn. When a valid document set exists, the close SHALL expose the selector only after the document emit records the inventory and every document is printed. Route interpretation and dispatch SHALL require a later valid picker answer.
+The crystallization close SHALL invoke no route selector when no complete change document set was validated by a document emit in the same turn. When a valid document set exists, the close SHALL expose the selector only after the document emit records the inventory, and the selector SHALL present no backlog or route question before the expert checkpoint completes and prints the documents. Route interpretation and dispatch SHALL require a later valid picker answer.
 
 #### Scenario: Close without same-turn block emits no selector
 
@@ -80,12 +80,12 @@ The crystallization close SHALL discard a premature selector from a prior turn t
 
 ### Requirement: Crystallization close ends at block emission with cleared TODO
 
-The shared close SHALL compose the blocks inside the block emit and SHALL NOT print them before it; a printed final `---` SHALL never complete the close by itself. It SHALL create and clear no panel entries. It SHALL record the inventory through exactly one block emit, never through a hand-composed `recordedList`. Only after a valid emit SHALL it print the blocks exactly as sent, and then follow the returned pointer, which is the selector pointer when no active slice remains. Presenting the picker SHALL not resolve route-choice; the route remains pending until a later valid picker answer.
+The shared close SHALL compose the blocks inside the block emit and SHALL NOT print them before it; a printed final `---` SHALL never complete the close by itself. It SHALL create and clear no panel entries. It SHALL record the inventory through exactly one block emit, never through a hand-composed `recordedList`. After a valid emit it SHALL print no block and SHALL follow the returned pointer, which is the selector pointer when no active slice remains. Presenting the picker SHALL not resolve route-choice; the route remains pending until a later valid picker answer.
 
 #### Scenario: Single crystallization stops after block with empty panel
 
 - **WHEN** a crystallization turn composes its block ending at `---`
-- **THEN** the turn creates and clears no panel entries, records the inventory through the block emit, prints the block, presents the picker after it, and starts no route before the later picker answer
+- **THEN** the turn creates and clears no panel entries, records the inventory through the block emit, prints no block after it, follows the returned pointer, and starts no route before the later picker answer
 
 ### Requirement: Crystallization protocol carries zero selector references
 
@@ -107,12 +107,12 @@ The shared close SHALL preserve the uncertainty POC pause without fusing it with
 
 ### Requirement: Pre-selector checkpoint blocks selector until ordered close completes
 
-The shared close SHALL not expose the route selector until three things hold, in order: the stage TODO has been handled; the block emit has validated the complete set and succeeded without an `error` or `rejected` result, entering `waiting`; and every block has then been printed. On an inactive slice, the successful result SHALL return the selector pointer for picker presentation. A later valid picker answer SHALL cause `route-choice` activation. A different successful pointer SHALL be followed according to its `next.follow`. An emit error, rejection, or follow-load failure SHALL stop the close.
+The shared close SHALL not expose the route selector until two things hold, in order: the stage TODO has been handled; and the block emit has validated the complete set and succeeded without an `error` or `rejected` result, entering `waiting`. On an inactive slice, the successful result SHALL return the selector pointer for picker presentation. A later valid picker answer SHALL cause `route-choice` activation. A different successful pointer SHALL be followed according to its `next.follow`. An emit error, rejection, or follow-load failure SHALL stop the close and, except for a delivery failure, SHALL print the document set.
 
 #### Scenario: Selector waits for ordered close state
 
 - **WHEN** a crystallization turn reaches the shared close with its block set composed
-- **THEN** the turn records the ordered inventory through the block emit, prints the blocks, exposes the selector pointer, and keeps route activation pending until a later valid picker answer
+- **THEN** the turn records the ordered inventory through the block emit, exposes the selector pointer, and keeps route activation pending until a later valid picker answer
 
 #### Scenario: Machine enforces block-first order
 
@@ -122,16 +122,16 @@ The shared close SHALL not expose the route selector until three things hold, in
 #### Scenario: Inventory failure blocks route choice
 
 - **WHEN** the block emit returns an error or rejection, or its returned step cannot be loaded
-- **THEN** the close follows the existing error path, waits for instructions, and presents no route selector or picker
+- **THEN** the close prints the document set (except on a delivery failure), waits for instructions, and presents no route selector or picker
 
 ### Requirement: Single shared checkpoint runs once after last separator
 
-The checkpoint SHALL run once for the complete set, on the single and sliced paths alike, through one block emit that carries every block. It SHALL never run once per block. The set SHALL be validated as a whole: when any block fails, no name SHALL be recorded. The checkpoint SHALL record the complete ordered set and, after success, follow the actual pointer so the selector may present the picker after the printed blocks. It SHALL not select or dispatch a route in the block-emission turn.
+The checkpoint SHALL run once for the complete set, on the single and sliced paths alike, through one block emit that carries every block. It SHALL never run once per block. The set SHALL be validated as a whole: when any block fails, no name SHALL be recorded. The checkpoint SHALL record the complete ordered set and, after success, follow the actual pointer so the selector may run the expert checkpoint, which prints the blocks when it completes. It SHALL not select or dispatch a route in the block-emission turn.
 
 #### Scenario: Sliced path uses one checkpoint after last block
 
 - **WHEN** a sliced crystallization turn composes several blocks ending at separators
-- **THEN** one block emit carries the whole set and records the inventory once in display order, the blocks print without pausing, and no route work starts before a later picker answer
+- **THEN** one block emit carries the whole set and records the inventory once in display order, the blocks print together and in order when the expert checkpoint completes, and no route work starts before a later picker answer
 
 ### Requirement: Checkpoint preserves exclusion and failure behavior
 
@@ -144,12 +144,12 @@ No inline-refusal path bypasses the checkpoint with an immediate handoff. When t
 
 ### Requirement: Shared close single-source lives in crystallization protocol
 
-`sai/commands/explore/steps/crystallization-protocol.md` SHALL hold the sole full statement of the shared crystallization-turn close (the `check-set` check, the document emit, the document print, and the route follow of the returned pointer, in that order), including its failure handling and fast-track behavior. `sai/commands/explore/instructions.md`, `steps/common.md`, and `steps/route-selector.md` SHALL reference that sequence without contradicting its order. `route-selector.md` SHALL open with the instruction that, after the printed blocks, the native picker is the one remaining action. After a successful block emit, it SHALL consume the returned pointer to present the native picker, and it SHALL not duplicate the close procedure. A later valid picker answer SHALL be required before any route intent or dispatch.
+`sai/commands/explore/steps/crystallization-protocol.md` SHALL hold the sole full statement of the shared crystallization-turn close (the `check-set` check, the document emit, and the route follow of the returned pointer, in that order), including its failure handling and fast-track behavior. `sai/commands/explore/instructions.md`, `steps/common.md`, and `steps/route-selector.md` SHALL reference that sequence without contradicting its order. After a successful block emit, `route-selector.md` SHALL run the pending expert checkpoint, whose completion prints the blocks, before it presents a backlog or route question, and it SHALL not duplicate the close procedure. A later valid picker answer SHALL be required before any route intent or dispatch.
 
 #### Scenario: Close sequence resolves from protocol
 
 - **WHEN** the block set is composed
-- **THEN** the protocol's single-source sequence governs the ordered close and exposes the selector picker only after the block emit succeeds and the blocks are printed, and the selector consumes the later picker answer without repeating the close
+- **THEN** the protocol's single-source sequence governs the ordered close and exposes the selector picker only after the block emit succeeds and the expert checkpoint has printed the blocks, and the selector consumes the later picker answer without repeating the close
 
 ### Requirement: Block validation failures retry within a bounded limit and show only confirmed hygiene violations
 
