@@ -8,12 +8,12 @@ TBD - created by archiving change budget-agents-deliver-file-references. Update 
 
 ### Requirement: Budget agents save every result into the file their dispatcher names
 
-`sai/policies/subagent-worker.md` SHALL be the single source of how `budget-explorer`, `budget-subagent`, and `budget-executor` save their results, whoever dispatches them. Every message to a budget agent SHALL open with `--report-dir <dir>` and `--report-file <name>`. The agent SHALL save its complete answer, its task's output contract, with `subagent-reports.js put --exclusive` and no `--command` into that named file, and SHALL end its turn with one short closing line. There is no inline-text mode, no `{path, sha256}` return, and no `warming:` line.
+`sai/policies/subagent-worker.md` SHALL be the single source of how `budget-explorer`, `budget-subagent`, and `budget-executor` save their results, whoever dispatches them. Every message to a budget agent SHALL open with `--report-dir <dir>` and `--report-file <name>`. The agent SHALL save its complete answer, its task's output contract, with `subagent-reports.js put --exclusive` and no `--command` into that named file, and SHALL deliver one short closing line by the rule of `sai/policies/subagent-worker.md` § Save and close: `SubagentHandback` when its session offers that tool, otherwise as its final text. There is no inline-text mode, no `{path, sha256}` return, and no `warming:` line.
 
 #### Scenario: an explorer saves its result
 
 - **WHEN** a dispatcher sends a `budget-explorer` a task with `--report-dir <dir>` and `--report-file explorer-1.md`
-- **THEN** the explorer saves its result in `<dir>/explorer-1.md` with `put --exclusive` and no `--command`, and its final message is a closing line
+- **THEN** the explorer saves its result in `<dir>/explorer-1.md` with `put --exclusive` and no `--command`, and it delivers its closing line by that rule
 
 #### Scenario: a task without the envelope lines
 
