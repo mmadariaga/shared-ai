@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.2k; with every on-demand file: 219.1k. |
+| Size | Always loaded: 33.2k; with every on-demand file: 220.0k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -203,12 +203,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 219.1k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 220.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 219.3k chars
+graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 220.2k chars
 sai/commands/build/coordinator.md  (15.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -246,7 +246,7 @@ sai/commands/build/coordinator.md  (15.2k)
     ? sai/orchestration/workers/bindings/review-worker.md  (1.8k)
   ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/build/publication.md  (5.3k)
-  ? sai/policies/implementation-closing-report.md  (3.7k)
+  ? sai/policies/implementation-closing-report.md  (4.6k)
 ```
 
 ```mermaid
@@ -291,7 +291,7 @@ flowchart LR
         N34["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
         N35["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N36["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N37["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
+        N37["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2

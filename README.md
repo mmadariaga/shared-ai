@@ -103,7 +103,7 @@ changes should not undo casually. SAI proposes one when all three criteria apply
 The record is written when the implementing command (`/sai-build`, `/sai-deep-review`, or Direct Build) completes, so it describes the code that was built.
 
 ### Consistent project terminology
-Project terms live in `GLOSSARY.md`. Planning reuses them in names, and review checks that new code stays consistent with the project's language.
+Project terms live in `docs/glossary/`, indexed by `docs/glossary/0000-INDEX.md`, with one file per domain context. Planning reuses them in names, and review checks that new code stays consistent with the project's language.
 
 ## How to use it
 

@@ -77,7 +77,7 @@ Every agent that reads, writes, or audits `SAI_LEARNINGS.md` SHALL conform to th
 
 ### Requirement: Absence of the file is a silent no-op
 
-When `SAI_LEARNINGS.md` does not exist at the project root, every reader SHALL skip its consumption step silently: no warning, no error, no prompt, and no halt. This mirrors the established handling of an absent root `GLOSSARY.md`, which causes the corresponding review category to be skipped entirely.
+When `SAI_LEARNINGS.md` does not exist at the project root, every reader SHALL skip its consumption step silently: no warning, no error, no prompt, and no halt. This mirrors the established handling of an absent glossary (`docs/glossary/0000-INDEX.md`, or the old root `GLOSSARY.md`), which causes the corresponding review category to be skipped entirely.
 
 A repository without `SAI_LEARNINGS.md` SHALL behave exactly as it does today.
 

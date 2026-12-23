@@ -15,9 +15,20 @@ The repository SHALL provide a single runnable validator at `sai/tools/lint.js` 
 - **AND** exit 0 when all checks pass, exit 1 with per-violation line reports when failures are found
 
 #### Scenario: glossary-format check validates GLOSSARY.md structure
-- **WHEN** the glossary-format check is invoked on a GLOSSARY.md file
-- **THEN** it validates H1 heading presence, Language section, Relationships section, term definitions with quotes, and *Avoid* lines for each term
+- **WHEN** the glossary-format check is invoked on a single-file glossary
+- **THEN** it validates H1 heading presence, Language section, Relationships section, and *Avoid* lines for each term
 - **AND** exit 0 when all checks pass, exit 1 with findings when structure is violated
+
+#### Scenario: glossary-index check validates the index and its context files
+- **WHEN** the glossary-index check is invoked on `docs/glossary/0000-INDEX.md`
+- **THEN** it validates that each index entry has the entry form, appears once per term and context, links to a context file that exists, and carries the aliases and sentence of that file
+- **AND** it validates that each context file has an H1 heading, a Language section, a Relationships section, one quoted definition per term followed by an *Avoid* line, and no term missing from the index
+- **AND** exit 0 when all checks pass, exit 1 with findings when one fails
+
+#### Scenario: glossary-index check covers the old glossary
+- **WHEN** the glossary-index check is invoked with `--old GLOSSARY.md`
+- **THEN** it reads the term entries of every block of the old file and exits 1 with `OLD_TERM_NOT_INDEXED` for each term the index lacks and `OLD_ENTRY_UNREADABLE` for each entry it cannot read
+- **AND** a file with text and no term entry exits 1 with `OLD_ENTRY_UNREADABLE`
 
 #### Scenario: ready-to-propose check validates crystallized block structure
 - **WHEN** the change-document check, which replaces the retired ready-to-propose check, is invoked on a crystallized change document

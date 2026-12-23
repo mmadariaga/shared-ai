@@ -38,7 +38,7 @@ Implement the change directly from the document. Read it by its headings: the
 non-authoritative starting points only, and read **Additional notes**, when
 present, as non-authoritative context in the same way — it adds no scope and no
 requirement. Follow the project's existing code conventions,
-glossary terms where `GLOSSARY.md` exists, and format rules. When the root
+glossary terms where the glossary exists (the index `docs/glossary/0000-INDEX.md` and the context files it matches, or the old root `GLOSSARY.md` when no index exists), and format rules. When the root
 `SAI_LEARNINGS.md` exists, read it once as context about the repository: it
 records how the repository builds, tests, and behaves. It adds no requirement,
 scope, or file, and when an entry contradicts the document the document prevails. Ignore
@@ -90,6 +90,8 @@ reject it when it weakens or removes an assertion the document requires, even
 when the justification reads well. Leave every file as it is, add no change of your own,
 and return the ordinary closed lifecycle result with `changed_files` unchanged.
 A later list is the next feedback round of the same loop, answered the same way.
+
+**Glossary order.** When the coordinator continues this worker with a glossary order, record in the glossary the new and redefined domain terms of the order and those that arose during implementation, which the document may not carry. With neither, write nothing. Otherwise Fetch? `@sai/policies/glossary-format.md` and follow it; Fetch? `@sai/policies/glossary-migration.md` too when the root `GLOSSARY.md` exists, even beside an index. `Glossary dirty: yes` means that the glossary had uncommitted changes when the run started: write no term. Use the context the order gives a term, and choose one for a term without it. Return the ordinary closed lifecycle result with the glossary facts to report in `summary`, and add every written path, the old glossary's deletion included, to `changed_files`. The order adds no requirement, scope, or result field.
 
 **Decision-record order.** When the coordinator continues this worker with a decision-record order, write exactly the records and index entries it lists, as `@sai/policies/decision-record-creation.md` directs (Fetch it when the order names it). The order carries the families, numbers, titles, and paths, already checked against what exists and against the ignore rules. Records describe the code you implemented and cite any departure from the document's decision with its reason. Never edit an existing record. Return the ordinary closed lifecycle result and add every written path to `changed_files`; the order adds no requirement, scope, or result field.
 

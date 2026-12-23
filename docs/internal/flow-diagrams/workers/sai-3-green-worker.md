@@ -20,17 +20,17 @@ the expert's changes.
 
 ## Flow
 
-**Prompts:** Always loaded: 7.1k; with every on-demand file: 8.0k.
+**Prompts:** Always loaded: 7.3k; with every on-demand file: 8.2k.
 
 ```mermaid
 flowchart TD
     C["Creation message: --report-dir + first step brief"] --> M{"Message kind"}
-    M -->|"step brief (Active step: … — follow green-step.md (1.0k))"| TI
+    M -->|"step brief (Active step: … — follow green-step.md (1.2k))"| TI
     subgraph WC["implement/worker-common.md (3.5k) › § Step message"]
         TI["Read the brief · fetch the step file once"]
     end
     TI --> G1
-    subgraph GS["implement/steps/green-step.md (1.0k)"]
+    subgraph GS["implement/steps/green-step.md (1.2k)"]
         G1["1. Read the step's tests and what the brief names<br/>(plan references or findings) · replace stub bodies<br/>(learnings policy if SAI_LEARNINGS.md is named)"]
         G1 --> G2["2. Minimal production code"]
         G2 --> G3["3. Run the tests as the card's § Done says, iterate<br/>(closure-criterion step: run the command or read the file)"]

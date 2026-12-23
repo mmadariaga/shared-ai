@@ -35,7 +35,7 @@ The command ends with `Direct build ok: <action>.` as the last line, only when t
 [complete-draft OpenSpec validation as standalone backfill](sai-backfill.md#in-detail),
 in a private temporary project against current specifications. Changed inputs
 require validation again; a rejected or incomplete check authorizes no draft
-writes. Independent archive checks still run. The run consults an existing `SAI_LEARNINGS.md` as repository context, and it creates the ADR or DDR records of the document's qualifying decisions, written by the implementer on the coordinator's order, inside the final commit.
+writes. Independent archive checks still run. The run consults an existing `SAI_LEARNINGS.md` as repository context, and it creates the ADR or DDR records of the document's qualifying decisions, written by the implementer on the coordinator's order, inside the final commit. It also writes the domain terms of the document, and the terms that arise during implementation, into the glossary `docs/glossary/` (the old root `GLOSSARY.md` is migrated on the first term write); the closing report's glossary block lists the new, redefined, and pending terms, the created contexts, the resolved conflicts, and a failed migration. No question is asked: you review the terms in the pull request. When the glossary has uncommitted changes at the start, or git ignores `docs/glossary/`, the run writes no term and lists them as pending.
 
 A stopped run does not resume. Run the command again to restart the change, or use [`/sai-backfill`](sai-backfill.md), [`/sai-archive`](sai-archive.md), and [`/sai-commit`](sai-commit.md) by hand for what remains.
 

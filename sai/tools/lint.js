@@ -14,6 +14,10 @@
  *   commit-rules <file>                  Check that a commit message follows commit rules.
  *   pr-title-rules <text>                Check that a PR title follows title rules.
  *   glossary-format <file>               Check that GLOSSARY.md follows glossary format.
+ *   glossary-index <index-file> [--old <file>]
+ *                                        Check docs/glossary/0000-INDEX.md and its context files
+ *                                        (sai/policies/glossary-format.md); with --old, also check
+ *                                        that every term of the old GLOSSARY.md is in the index.
  *   change-document <file>               Check that a file is a dispatchable change document
  *                                        (delegates to sai/tools/change-document.js, the structural checks).
  *   artifact-review <file>               Check that artifact review findings follow the contract.
@@ -30,6 +34,7 @@
  *   node sai/tools/lint.js commit-rules <file> [--json] [--cwd <dir>]
  *   node sai/tools/lint.js pr-title-rules <text> [--json]
  *   node sai/tools/lint.js glossary-format <file> [--json] [--cwd <dir>]
+ *   node sai/tools/lint.js glossary-index <index-file> [--old <file>] [--json] [--cwd <dir>]
  *   node sai/tools/lint.js change-document <file> [--json] [--cwd <dir>]
  *   node sai/tools/lint.js artifact-review <file> [--json] [--cwd <dir>]
  *   node sai/tools/lint.js audit-report <file> --audit <security|performance|accessibility> [--json] [--cwd <dir>]
@@ -235,6 +240,175 @@ function checkGlossaryFormat(content) {
           problem: 'MISSING_AVOID_LINE',
           detail: `term "${termName}" must be followed by *Avoid*: line`,
         });
+      }
+    }
+  }
+
+  return violations;
+}
+
+// Index entry: - **Term** (context) — *Avoid*: aliases. Sentence [context](./context.md). The text between
+// the marker and the link is compared whole with the context file, because an alias or a sentence may hold ". ".
+const GLOSSARY_INDEX_ENTRY = /^- \*\*(.+?)\*\* \(([a-z0-9-]+)\) — \*Avoid\*: (.+) \[([a-z0-9-]+)\]\(\.\/([a-z0-9-]+)\.md\)$/;
+// Context term: **Term**: "definition" directly followed by *Avoid*: aliases
+const GLOSSARY_CONTEXT_TERM = /^\*\*(.+?)\*\*: "(.+)"$/;
+// Old term entry: the term is what the check needs, so a list marker or an unquoted definition stays readable.
+const GLOSSARY_OLD_TERM = /^(?:[-*+] )?\*\*([^*]+)\*\*:/;
+// Sections of an old block that hold no term entries, whatever suffix their heading carries.
+const GLOSSARY_OTHER_SECTION = /^#{1,6} +(?:Relationships|Example dialogues?|Flagged ambiguit(?:y|ies))\b/i;
+
+/** The bold-led lines of a context file's ## Language section: its terms, and the lines that are no readable entry. */
+function parseGlossaryContext(content) {
+  const lines = content.split('\n');
+  const terms = [];
+  const unreadable = [];
+  let inLanguage = false;
+  lines.forEach((line, index) => {
+    if (/^## /.test(line)) {
+      inLanguage = /^## Language\s*$/.test(line);
+      return;
+    }
+    if (!inLanguage || !line.startsWith('**')) return;
+    const match = line.match(GLOSSARY_CONTEXT_TERM);
+    if (!match) {
+      unreadable.push(index + 1);
+      return;
+    }
+    const avoid = (lines[index + 1] || '').match(/^\*Avoid\*: (.*)$/);
+    terms.push({ term: match[1], definition: match[2], aliases: avoid ? avoid[1].trim() : null, line: index + 1 });
+  });
+  return { terms, unreadable };
+}
+
+/**
+ * The term entries of every block of an old GLOSSARY.md, and the lines that show an entry this reader cannot read:
+ * a bold-led line that names no term, an *Avoid* line that belongs to no entry, and text with no entry at all.
+ * In a relationship, dialogue, or ambiguity section only an unbulleted entry with a quoted definition is a term.
+ */
+function parseOldGlossary(content) {
+  const terms = [];
+  const unreadable = [];
+  let otherLevel = 0;
+  let inEntry = false;
+  let afterBlank = true;
+  let firstText = null;
+  content.split('\n').forEach((line, index) => {
+    if (line.trim() === '') {
+      afterBlank = true;
+      return;
+    }
+    const heading = line.match(/^(#{1,6}) /);
+    if (heading) {
+      const level = heading[1].length;
+      if (GLOSSARY_OTHER_SECTION.test(line)) otherLevel = level;
+      else if (level <= otherLevel) otherLevel = 0;
+      inEntry = false;
+      return;
+    }
+    if (firstText === null) firstText = index + 1;
+    const match = line.match(GLOSSARY_OLD_TERM);
+    if (match && (otherLevel === 0 || GLOSSARY_CONTEXT_TERM.test(line))) {
+      terms.push({ term: match[1].trim(), line: index + 1 });
+      inEntry = true;
+    } else if (/^\*Avoid\*/.test(line)) {
+      if (!inEntry) unreadable.push(index + 1);
+      inEntry = true;
+    } else if (otherLevel === 0 && /^(?:[-*+] )?\*\*/.test(line)) {
+      unreadable.push(index + 1);
+      inEntry = true;
+    } else if (afterBlank) {
+      inEntry = false;
+    }
+    afterBlank = false;
+  });
+  if (terms.length === 0 && unreadable.length === 0 && firstText !== null) unreadable.push(firstText);
+  return { terms, unreadable };
+}
+
+/**
+ * Check the glossary index and its context files per sai/policies/glossary-format.md.
+ *   - every index line that starts an entry matches the entry form, once per term and context
+ *   - each entry links to the context file it names, which defines the term
+ *   - the entry's aliases and sentence equal the context file's *Avoid* and definition
+ *   - every context file keeps the glossary structure, defines each term once, and lists every term in the index;
+ *     a file with no index entry and no ## Language section is no context file
+ *   - with oldContent (sai/policies/glossary-migration.md), every old term is in the index
+ *     and every old term entry is readable
+ */
+function checkGlossaryIndex(indexContent, { file = 'docs/glossary/0000-INDEX.md', contexts = new Map(), oldContent = null } = {}) {
+  const violations = [];
+  const indexed = new Set();
+  const indexedTerms = new Set();
+  const linked = new Set();
+  const normalize = text => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const texts = new Map([...contexts].map(([context, content]) => [context, normalize(content)]));
+  const parsed = new Map([...texts].map(([context, content]) => [context, parseGlossaryContext(content)]));
+  const indexLines = normalize(indexContent).split('\n');
+
+  if (!indexLines[0].startsWith('# ')) {
+    violations.push({ file, line: 1, problem: 'MISSING_H1', detail: 'the index must start with a level-1 heading (# Glossary Index)' });
+  }
+  indexLines.forEach((line, index) => {
+    if (!line.startsWith('- ')) return;
+    const match = line.match(GLOSSARY_INDEX_ENTRY);
+    if (!match) {
+      violations.push({ file, line: index + 1, problem: 'INDEX_ENTRY_MALFORMED', detail: 'index entry must read "- **Term** (context) — *Avoid*: aliases. Sentence [context](./context.md)"' });
+      return;
+    }
+    const [, term, context, text, label, linkSlug] = match;
+    const key = `${term}\u0000${context}`;
+    if (indexed.has(key)) {
+      violations.push({ file, line: index + 1, problem: 'DUPLICATE_INDEX_ENTRY', detail: `"${term}" has more than one entry for context ${context}` });
+    }
+    indexedTerms.add(term);
+    indexed.add(key);
+    if (linkSlug !== context || label !== context) {
+      violations.push({ file, line: index + 1, problem: 'INDEX_LINK_MISMATCH', detail: `entry for "${term}" names context ${context} but links [${label}](./${linkSlug}.md)` });
+      return;
+    }
+    if (!parsed.has(context)) {
+      violations.push({ file, line: index + 1, problem: 'CONTEXT_FILE_MISSING', detail: `context file ${context}.md for "${term}" does not exist` });
+      return;
+    }
+    linked.add(context);
+    const entry = parsed.get(context).terms.find(t => t.term === term);
+    if (!entry) {
+      violations.push({ file, line: index + 1, problem: 'INDEX_TERM_NOT_IN_CONTEXT', detail: `"${term}" is not defined in ${context}.md` });
+      return;
+    }
+    if (text !== `${entry.aliases}. ${entry.definition}`) {
+      violations.push({ file, line: index + 1, problem: 'INDEX_ENTRY_MISMATCH', detail: `entry for "${term}" differs from its definition in ${context}.md (sentence or aliases)` });
+    }
+  });
+
+  for (const [context, content] of texts) {
+    if (!linked.has(context) && !/^## Language\s*$/m.test(content)) continue;
+    const contextFile = `${context}.md`;
+    violations.push(...checkGlossaryFormat(content).map(violation => ({ ...violation, file: contextFile })));
+    const { terms, unreadable } = parsed.get(context);
+    for (const line of unreadable) {
+      violations.push({ file: contextFile, line, problem: 'CONTEXT_ENTRY_MALFORMED', detail: 'term entry must read **Term**: "definition"' });
+    }
+    const defined = new Set();
+    for (const entry of terms) {
+      if (defined.has(entry.term)) {
+        violations.push({ file: contextFile, line: entry.line, problem: 'DUPLICATE_CONTEXT_TERM', detail: `"${entry.term}" has more than one definition in this context` });
+      }
+      defined.add(entry.term);
+      if (!indexed.has(`${entry.term}\u0000${context}`)) {
+        violations.push({ file: contextFile, line: entry.line, problem: 'CONTEXT_TERM_NOT_INDEXED', detail: `"${entry.term}" is not listed in the index` });
+      }
+    }
+  }
+
+  if (oldContent !== null) {
+    const { terms, unreadable } = parseOldGlossary(normalize(oldContent));
+    for (const line of unreadable) {
+      violations.push({ file: 'GLOSSARY.md', line, problem: 'OLD_ENTRY_UNREADABLE', detail: 'old term entry cannot be read as **Term**: definition' });
+    }
+    for (const { term, line } of terms) {
+      if (!indexedTerms.has(term)) {
+        violations.push({ file: 'GLOSSARY.md', line, problem: 'OLD_TERM_NOT_INDEXED', detail: `old term "${term}" is not in the index` });
       }
     }
   }
@@ -961,6 +1135,10 @@ const USAGE = {
       messages: { positional: 'file or text argument required' },
     },
     'glossary-format': FILE_CHECK('glossary-format', 'Validates the format of GLOSSARY.md.', { example: 'GLOSSARY.md' }),
+    'glossary-index': {
+      ...FILE_CHECK('glossary-index', 'Validates docs/glossary/0000-INDEX.md and its context files: each entry matches its context file, every context term is indexed, and with --old every term of the old GLOSSARY.md is in the index.', { example: 'docs/glossary/0000-INDEX.md', flags: { '--old': true } }),
+      usage: [`${LINT} glossary-index <index-file> [--old <file>] [--json] [--cwd <dir>]`],
+    },
     'change-document': FILE_CHECK('change-document', 'Validates the format of a change document.'),
     'artifact-review': FILE_CHECK('artifact-review', 'Validates the format of an artifact review finding list.', { example: 'review-findings.md' }),
     'audit-report': {
@@ -1003,6 +1181,8 @@ function parseArgs(argv) {
       opts.cwd = argv[++i];
     } else if (arg === '--audit') {
       opts.audit = argv[++i];
+    } else if (arg === '--old') {
+      opts.old = argv[++i];
     } else if (arg.startsWith('--')) {
       return { error: `unknown flag: ${arg}` };
     } else if (opts.check === null) {
@@ -1055,6 +1235,27 @@ function main(argv) {
     }
     violations = checkPrTitleRules(opts.file);
     relPath = 'pull request';
+  } else if (opts.check === 'glossary-index') {
+    // The index and its sibling context files, with the old single-file glossary when --old names it.
+    const indexPath = path.resolve(opts.cwd, opts.file);
+    const dir = path.dirname(indexPath);
+    let indexContent;
+    let oldContent = null;
+    const contexts = new Map();
+    try {
+      indexContent = readFileOrFail(indexPath);
+      if (opts.old) oldContent = readFileOrFail(path.resolve(opts.cwd, opts.old));
+      for (const name of fs.readdirSync(dir)) {
+        if (name.endsWith('.md') && name !== path.basename(indexPath)) {
+          contexts.set(name.slice(0, -3), readFileOrFail(path.join(dir, name)));
+        }
+      }
+    } catch (err) {
+      process.stderr.write(`${err.message}\n`);
+      return 2;
+    }
+    relPath = path.relative(opts.cwd, indexPath);
+    violations = checkGlossaryIndex(indexContent, { file: relPath, contexts, oldContent });
   } else if (opts.check === 'fetch-directives') {
     // A file or a directory: every Markdown file below a directory is checked.
     const target = path.resolve(opts.cwd, opts.file);
@@ -1158,6 +1359,7 @@ module.exports = {
   checkCommitRules,
   checkPrTitleRules,
   checkGlossaryFormat,
+  checkGlossaryIndex,
   checkChangeDocument,
   checkArtifactReview,
   checkAuditReport,

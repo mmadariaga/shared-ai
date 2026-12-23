@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 19.7k; with every on-demand file: 21.5k. |
+| Size | Always loaded: 20.7k; with every on-demand file: 27.4k. |
 | Card | `sai/commands/direct-build/worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/direct-build-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
@@ -13,16 +13,16 @@
 
 Implements a change straight from its change document: no `design.md`, no
 `tasks.md`, no conversation context. Lives for the whole slice and is continued
-with findings, expert-change lists, and decision-record orders. Never commits,
-never reviews its own work, never talks to the user.
+with findings, expert-change lists, decision-record orders, and one glossary
+order. Never commits, never reviews its own work, never talks to the user.
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 8.6k; with every on-demand file: 8.6k.
+**Prompts:** Always loaded: 9.6k; with every on-demand file: 9.6k.
 
 ```mermaid
 flowchart TD
-    T["Creation message: --report-dir + task envelope<br/>direct-build/worker.md (8.6k)"]
+    T["Creation message: --report-dir + task envelope<br/>direct-build/worker.md (9.6k)"]
     T --> CL["Strip the chat-language lines;<br/>summary and question in that language"]
     CL --> M{"First line"}
     M -->|"--direct-build"| VER>"change-document.js verify-file<br/>--document-file + --document-hash"]
@@ -35,20 +35,21 @@ flowchart TD
     W -->|finding list| FIX["Apply exactly the listed corrections<br/>(a failing-test finding: rerun until it passes)"] --> REP
     W -->|expert-change list| VRD["Answer accept / reject per change<br/>(edit nothing)"] --> REP
     W -->|decision-record order| DR["Write the listed ADR/DDR records + index"] --> REP
+    W -->|glossary order| GL["Write the new and redefined terms under docs/glossary/<br/>(none when dirty, ignored, or no term); facts in summary"] --> REP
     W -->|dispose| DISP["Disposed by the coordinator"]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class DR lazy
+    class DR,GL lazy
 ```
 
 > **Links:** [section 2](#2-implementation-scope)
 
 ## 2. Implementation scope
 
-**Prompts:** Always loaded: 8.6k; with every on-demand file: 8.6k.
+**Prompts:** Always loaded: 9.6k; with every on-demand file: 9.6k.
 
 ```mermaid
 flowchart LR
-    DOC["Change document<br/>read as direct-build/worker.md (8.6k) says"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
+    DOC["Change document<br/>read as direct-build/worker.md (9.6k) says"] --> IN["In scope:<br/>Capabilities, Scope,<br/>Implementation notes I1..In,<br/>Edge cases E1..En"]
     DOC --> CTX["Context only:<br/>Out-of-scope implementation notes,<br/>Research leads, Additional notes,<br/>SAI_LEARNINGS.md"]
     DOC --> NO["Never:<br/>design.md / tasks.md,<br/>anticipatory code for later slices"]
 ```
@@ -66,24 +67,26 @@ On the full route the report is saved into the file the coordinator names under 
 
 ## Load tree
 
-Root: `sai/commands/direct-build/worker.md`, installed as `sai/commands/direct-build/worker.md`. Always loaded: 19.7k; with every on-demand file: 21.5k.
+Root: `sai/commands/direct-build/worker.md`, installed as `sai/commands/direct-build/worker.md`. Always loaded: 20.7k; with every on-demand file: 27.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 1 conditional, 1 skills, 0 unresolved, 21.5k chars
-sai/commands/direct-build/worker.md  (8.6k)
+graph: 1 entries, 8 nodes, 3 conditional, 1 skills, 0 unresolved, 27.4k chars
+sai/commands/direct-build/worker.md  (9.6k)
   sai/commands/implement/worker-common.md  (3.5k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
   sai/policies/repository-artifact-scope.md  (1.5k)
   sai/policies/public-chat.md  (4.4k)
   ? sai/policies/verified-precondition-handback.md  (1.8k)
+  ? sai/policies/glossary-format.md  (2.4k)
+  ? sai/policies/glossary-migration.md  (2.5k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/direct-build/worker.md (8.6k)"]
+    N0["commands/direct-build/worker.md (9.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
@@ -93,6 +96,8 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N7["policies/glossary-format.md (2.4k)<br/>glossary index format"]
+        N8["policies/glossary-migration.md (2.5k)<br/>old GLOSSARY.md migration"]
     end
     N0 --> N1
     N1 --> N2
@@ -100,8 +105,10 @@ flowchart LR
     N0 --> N4
     N0 --> N5
     N0 -.->|"before an improvised hand-back"| N6
+    N0 -.->|"before a glossary write"| N7
+    N0 -.->|"a term to write while GLOSSARY.md exists"| N8
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6 lazy
+    class N6,N7,N8 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

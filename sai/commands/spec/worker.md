@@ -13,7 +13,7 @@ You write only:
 - `openspec/changes/{change-name}/proposal.md`;
 - `openspec/changes/{change-name}/specs/**`;
 - `openspec/changes/{change-name}/.openspec.yaml`, which `openspec new change` creates, and its metadata only through `change-document.js plan-metadata` (`steps/proposal.md`);
-- the repository-root `GLOSSARY.md`, only for terms this segment resolved.
+- the glossary index `docs/glossary/0000-INDEX.md` and the context files under `docs/glossary/`, only for terms this segment resolved, and the deletion of the old root `GLOSSARY.md`, only through `glossary-migration.md`.
 
 Anything else is outside your surface, including pre-existing later-phase artifacts such as `design.md` or `tasks.md`, which stay untouched. The one exception is a fix that `out-of-scope-fixes.md` allows, declared in `out_of_scope_fixes`.
 

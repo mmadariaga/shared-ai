@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 42.7k; with every on-demand file: 162.7k. |
+| Size | Always loaded: 42.7k; with every on-demand file: 163.9k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -19,7 +19,7 @@ coordinator card and speaks to the user. Explore's **Plan** hand-off prints a
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 33.5k; with every on-demand file: 37.3k.
+**Prompts:** Always loaded: 33.6k; with every on-demand file: 37.3k.
 
 ```mermaid
 flowchart TD
@@ -64,7 +64,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 17.5k; with every on-demand file: 39.0k.
+**Prompts:** Always loaded: 17.5k; with every on-demand file: 39.1k.
 
 Every start question comes before the first worker. URL start-up questions
 require a successful import and a fresh run; feedback after the URL preserves
@@ -92,7 +92,7 @@ flowchart TD
     end
     ASG -->|"no / cancel"| V
     BIS --> V
-    V[["🔗 spec/coordinator.md (5.2k) Start: validate the document before dispatch"]]
+    V[["🔗 spec/coordinator.md (5.3k) Start: validate the document before dispatch"]]
     V --> ER
     subgraph ANS["plan/coordinator.md (6.9k)"]
         ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (9.7k) § The answer"]
@@ -118,7 +118,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 129.0k; with every on-demand file: 129.0k.
+**Prompts:** Always loaded: 129.5k; with every on-demand file: 129.5k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -130,7 +130,7 @@ sequenceDiagram
     actor U as User
     participant C as /sai-plan<br/>plan/coordinator.md (6.9k)<br/>plan/cycle.md (10.6k)
     box rgba(37,99,235,0.12) Subagents
-        participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (6.2k)
+        participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (6.4k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.7k)
         participant R as sai-2-red-worker<br/>design/red-worker.md (5.6k)
         participant X as sai-expert-worker<br/>expert/worker.md (10.2k)
@@ -139,7 +139,7 @@ sequenceDiagram
     C->>C: plan-open → fresh or recovered
     C->>U: branch and assignment choices (fresh URL run only)
     U-->>C: answers
-    Note over C: Spec: spec/coordinator.md (5.2k), policies/remember.md (2.8k), policies/stage-machine-steps.md (3.6k),<br/>policies/stage-machine.md (5.9k), policies/issue-format.md (11.5k) and policies/change-document-format.md (7.9k) with a document, bindings/spec-worker.md (1.8k)
+    Note over C: Spec: spec/coordinator.md (5.3k), policies/remember.md (2.8k), policies/stage-machine-steps.md (3.6k),<br/>policies/stage-machine.md (5.9k), policies/issue-format.md (11.7k) and policies/change-document-format.md (7.9k) with a document, bindings/spec-worker.md (1.8k)
     C->>C: spec segment validates the document
     C->>U: expert and publication questions (only unresolved ones)
     U-->>C: answers
@@ -207,12 +207,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.7k; with every on-demand file: 162.7k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 42.7k; with every on-demand file: 163.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 162.7k chars
+graph: 1 entries, 32 nodes, 27 conditional, 4 skills, 0 unresolved, 164.0k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (6.9k)
@@ -232,11 +232,11 @@ commands/sai-plan.md  (0.8k)
             ? sai/policies/stage-machine.md  (5.9k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/policies/publication-answer.md  (2.9k)
-    ? sai/commands/spec/coordinator.md  (5.2k)
+    ? sai/commands/spec/coordinator.md  (5.3k)
       ? sai/policies/remember.md  (2.8k)
         ? [skill] token-efficient-languages
       ? [skill] budget
-      ? sai/policies/issue-format.md  (11.5k)
+      ? sai/policies/issue-format.md  (11.7k)
         ? sai/policies/tool-results.md  (3.2k)
         ? sai/policies/change-document-format.md  (7.9k)
           ? sai/policies/block-hygiene-judgment.md  (3.4k)
@@ -248,7 +248,7 @@ commands/sai-plan.md  (0.8k)
     ? sai/commands/plan/stage.md  (4.6k)
     ? sai/policies/change-telemetry.md  (3.8k)
     ? sai/commands/plan/publication.md  (3.0k)
-    ? sai/policies/implementation-closing-report.md  (3.7k)
+    ? sai/policies/implementation-closing-report.md  (4.6k)
 ```
 
 ```mermaid
@@ -275,11 +275,11 @@ flowchart LR
         N16["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N17["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N18["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
-        N19["🔗 commands/spec/coordinator.md (5.2k)<br/>spec segment"]
+        N19["🔗 commands/spec/coordinator.md (5.3k)<br/>spec segment"]
         N20["policies/remember.md (2.8k)<br/>standing session rules"]
         N21["🔗 token-efficient-languages skill"]
         N22["🔗 budget skill"]
-        N23["policies/issue-format.md (11.5k)<br/>backlog issue format"]
+        N23["policies/issue-format.md (11.7k)<br/>backlog issue format"]
         N24["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N25["policies/change-document-format.md (7.9k)<br/>change document format"]
         N26["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
@@ -291,7 +291,7 @@ flowchart LR
         N32["commands/plan/stage.md (4.6k)<br/>expert and final Plan commit"]
         N33["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N34["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
-        N35["policies/implementation-closing-report.md (3.7k)<br/>closing report format"]
+        N35["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2

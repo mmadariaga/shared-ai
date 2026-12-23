@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 18.8k; with every on-demand file: 23.0k. |
+| Size | Always loaded: 19.3k; with every on-demand file: 26.0k. |
 | Card | `sai/commands/spec/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/spec/steps/{common,research,proposal,specs,validation}.md` |
 | Binding | `sai/orchestration/workers/bindings/spec-worker.md` |
@@ -17,7 +17,7 @@ spec segment; each message serves one step pointer.
 
 ## Flow
 
-**Prompts:** Always loaded: 18.3k; with every on-demand file: 18.3k.
+**Prompts:** Always loaded: 18.6k; with every on-demand file: 18.6k.
 
 ```mermaid
 flowchart TD
@@ -25,14 +25,14 @@ flowchart TD
         M["Creation message: --report-dir · Active step pointer · brief<br/>later messages: continuations"]
     end
     M --> IN
-    subgraph SW["spec/worker.md (6.2k)"]
+    subgraph SW["spec/worker.md (6.4k)"]
         IN{"§ Intake (spec-intake)<br/>mode?"}
         IN -->|Creation| CR["document_file = only input<br/>¶ No-specs declaration → proposal only"]
         IN -->|Refinement| RF["Existing artifacts + feedback file"]
     end
     CR & RF --> RS
     subgraph STEPS["spec/steps/*.md (one per pointer)"]
-        RS["🔗 research.md (1.7k)<br/>§ Research guide → budget-explorer"] --> PR["steps/proposal.md (1.7k)"]
+        RS["🔗 research.md (1.9k)<br/>§ Research guide → budget-explorer"] --> PR["steps/proposal.md (1.7k)"]
         PR --> PM>"change-document.js plan-metadata<br/>origins, skip_specs → .openspec.yaml;<br/>with --proposal: Request Additional Notes"]
         PM --> SP["specs.md (2.3k)<br/>§ Exact values in scenarios"]
         SP --> VA["validation.md (2.1k)<br/>Spec proof per worker-common § Messages<br/>§ Completion: summary, warnings"]
@@ -52,7 +52,10 @@ literals**. `glossary-format.md` loads before a term is written and
 `bounded-dispatch-retry.md` before the first explorer dispatch.
 
 **§ Write surface:** `proposal.md`, `specs/**`, `.openspec.yaml` (origins,
-`skip_specs`, through `plan-metadata`), and `GLOSSARY.md` for resolved terms.
+`skip_specs`, through `plan-metadata`), and the index and context files under
+`docs/glossary/` for resolved terms, with the deletion of the old root
+`GLOSSARY.md` once `glossary-migration.md` moved its terms. The glossary facts
+go in `notes`.
 
 > **Links:** [budget-explorer](budget-explorer.md) ·
 > [spec segment](../coordinators/plan-spec-segment.md)
@@ -67,42 +70,45 @@ reports.
 
 ## Load tree
 
-Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 18.8k; with every on-demand file: 23.0k.
+Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 19.3k; with every on-demand file: 26.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 2 conditional, 1 skills, 0 unresolved, 23.0k chars
-sai/commands/spec/worker.md  (6.2k)
+graph: 1 entries, 7 nodes, 3 conditional, 1 skills, 0 unresolved, 25.9k chars
+sai/commands/spec/worker.md  (6.4k)
   sai/commands/plan/worker-common.md  (4.3k)
-  sai/commands/spec/steps/common.md  (4.4k)
+  sai/commands/spec/steps/common.md  (4.7k)
     [skill] budget-ro
     ? sai/policies/glossary-format.md  (2.4k)
+    ? sai/policies/glossary-migration.md  (2.5k)
     ? sai/policies/bounded-dispatch-retry.md  (1.8k)
   sai/policies/out-of-scope-fixes.md  (3.9k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/spec/worker.md (6.2k)"]
+    N0["commands/spec/worker.md (6.4k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/plan/worker-common.md (4.3k)<br/>plan worker rules"]
-        N2["commands/spec/steps/common.md (4.4k)<br/>spec step rules"]
+        N2["commands/spec/steps/common.md (4.7k)<br/>spec step rules"]
         N3["🔗 budget-ro skill"]
-        N6["policies/out-of-scope-fixes.md (3.9k)"]
+        N7["policies/out-of-scope-fixes.md (3.9k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N4["policies/glossary-format.md (2.4k)<br/>GLOSSARY.md format"]
-        N5["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
+        N4["policies/glossary-format.md (2.4k)<br/>glossary index format"]
+        N5["policies/glossary-migration.md (2.5k)<br/>old GLOSSARY.md migration"]
+        N6["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
-    N2 -.->|"before a GLOSSARY.md write"| N4
-    N2 -.->|"first explorer dispatch"| N5
-    N0 --> N6
+    N2 -.->|"before a glossary write"| N4
+    N2 -.->|"a term to write while GLOSSARY.md exists"| N5
+    N2 -.->|"first explorer dispatch"| N6
+    N0 --> N7
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N4,N5 lazy
+    class N4,N5,N6 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
