@@ -1,6 +1,7 @@
 # Tool Resolution
 
 Fetch `@sai/policies/tool-call-notes.md`
+Fetch `@sai/policies/tool-source.md`
 
 Single source for tool-location resolution. Every command that runs
 `sai/tools/*.js` or `bin/sai-state.js` fetches this file and SHALL NOT

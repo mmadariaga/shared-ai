@@ -94,3 +94,46 @@ The shared tool-resolution policy SHALL name `node <tool-path> <subcommand> --he
 
 - **WHEN** a command card or another policy runs a tool
 - **THEN** it keeps its exact invocation line at the point of use and does not defer to `--help`
+
+### Requirement: Tool source is read only for unexplained results
+
+The shared tool-resolution policy and the subagent worker policy SHALL direct an agent to act on a SAI tool's `--help` and output, and SHALL allow reading that tool's source only for a result the agent must act on that stays unexplained after them. The rule SHALL be stated once in `sai/policies/tool-source.md`, fetched by `sai/policies/tool-resolution.md` and `sai/policies/subagent-worker.md`, and SHALL apply identically on Claude Code and opencode. The expert worker prompt, which reads no policy, SHALL carry the rule in short form. The rule SHALL cover SAI tools (`sai/tools/`, `bin/sai-state.js`, and the fetch and wait scripts) and no project or third-party tool.
+
+#### Scenario: Help explains the result
+
+- **WHEN** an agent acts on a SAI tool result that the tool's `--help` and output explain
+- **THEN** the agent opens no source file of that tool
+
+#### Scenario: Unexplained result
+
+- **WHEN** a result the agent must act on stays unexplained after the `--help` and the output
+- **THEN** the agent searches the source for the message the tool printed, or for the subcommand or field that produced the result when there is no message, and reads only the part the search finds
+
+#### Scenario: Help cannot run
+
+- **WHEN** the tool's `--help` call is denied or crashes
+- **THEN** the agent may read the part of the source that matches its call, and names the cause as the gap
+
+#### Scenario: Change or audit of the tool
+
+- **WHEN** the task is to change, review, or audit the tool itself
+- **THEN** the rule does not limit reading its source
+
+### Requirement: A tool source read is named as a gap
+
+Each gap that made an agent read a SAI tool's source SHALL be named in the closing report of its command as the tool and the missing information, one entry per gap, even when the outcome is unchanged; without a read there SHALL be no entry. A worker or budget agent SHALL name the gap in its answer (`summary` for a routed worker), with no new report field, and the coordinator SHALL carry it to the closing report. A run that stops early, or that has no closing report, SHALL name the gap in its final or stop message.
+
+#### Scenario: Gap named in the closing report
+
+- **WHEN** a command completes after it read a SAI tool's source for an unexplained result
+- **THEN** the closing report names that tool and the missing information in one entry, even when the outcome is unchanged
+
+#### Scenario: Worker names the gap
+
+- **WHEN** a routed worker reads a SAI tool's source for an unexplained result
+- **THEN** its `summary` names the tool and the missing information, and the coordinator carries the gap to the closing report
+
+#### Scenario: Stopped run names the gap
+
+- **WHEN** a run that has no closing report, or that stops early, made such a read
+- **THEN** its final or stop message names the tool and the missing information

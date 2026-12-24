@@ -250,6 +250,9 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Tool Fence**: "The Claude Code `allowed-tools` frontmatter list on a routed coordinator entrypoint that grants the coordinator's declared lifecycle tools while excluding capabilities outside that entrypoint's contract; opencode carries no equivalent and keeps the prose contract."
 *Avoid*: allowed-tools list, tool scoping, tool restriction, bare "fence", opencode fence
 
+**Tool Gap**: "Information missing from a SAI tool's `--help` or output that made an agent read the tool's source; the agent names the tool and the missing information, and the closing report carries it as a warning."
+*Avoid*: tool bug, tool defect, source read, gap (without "Tool")
+
 **Tracked Crystallized Set**: "The chat-scoped, in-conversation-only list of every `**Change name**` value that this `sai-explore` chat's crystallization turns emitted, held in first-emission order and never derived from repository state."
 *Avoid*: crystallized changes, change list, session changes, active changes
 

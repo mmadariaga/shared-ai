@@ -26,7 +26,7 @@ The last line states the state and the action in one sentence:
 
 ## Warnings
 
-- Always warn about uncovered work. Include other warnings, including tool incidents and telemetry, only when they change the result or need an action from the user. Treat stage, test, audit, publication and telemetry reporting instructions as sources of facts, not additional output formats.
+- Always warn about uncovered work. Include other warnings, including tool incidents and telemetry, only when they change the result or need an action from the user. A tool gap named under `tool-source.md` is a warning even when it changes no result and needs no user action: name the tool and the missing information, one line each. Treat stage, test, audit, publication and telemetry reporting instructions as sources of facts, not additional output formats.
 - Put the stage reports of `/sai-build` (segment, expert, review) into the warnings and the decision to review. Do not print them as blocks of their own.
 - Keep the artifacts (`telemetry.md`, the expert report, the review report) as they are. The report names them when the user must open them.
 

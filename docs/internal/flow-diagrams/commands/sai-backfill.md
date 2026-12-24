@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 59.2k; with every on-demand file: 78.6k. |
+| Size | Always loaded: 60.8k; with every on-demand file: 80.2k. |
 | Wrappers | `commands/claude/sai-backfill.md`, `commands/opencode/sai-backfill.md` |
 | Card | `sai/commands/backfill/coordinator.md` (only this command loads it) |
 | Worker | [`sai-backfill-worker`](../workers/sai-backfill-worker.md) (`backfill/worker.md` router → `instructions.md` on this route) |
@@ -129,12 +129,12 @@ references, and the symptom.
 
 ## Load tree
 
-Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 59.2k; with every on-demand file: 78.6k.
+Root: `commands/claude/sai-backfill.md`, installed as `commands/sai-backfill.md`. Always loaded: 60.8k; with every on-demand file: 80.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 17 nodes, 5 conditional, 2 skills, 0 unresolved, 78.6k chars
+graph: 1 entries, 18 nodes, 5 conditional, 2 skills, 0 unresolved, 80.2k chars
 commands/sai-backfill.md  (0.6k)
   [skill] fetch
   sai/commands/backfill/coordinator.md  (6.5k)
@@ -143,6 +143,7 @@ commands/sai-backfill.md  (0.6k)
       [skill] token-efficient-languages
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/no-commit-guard.md  (11.0k)
     sai/orchestration/workers/bindings/backfill-worker.md  (1.7k)
@@ -167,19 +168,20 @@ flowchart LR
         N5["🔗 token-efficient-languages skill"]
         N6["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N8["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N9["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N10["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
-        N11["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
-        N15["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N16["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
+        N8["policies/tool-source.md (1.6k)"]
+        N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N10["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N11["🔗 orchestration/workers/bindings/backfill-worker.md (1.7k)<br/>binding: creates sai-backfill-worker"]
+        N12["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N16["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N17["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N12["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N13["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N14["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N17["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N15["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N18["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N19["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N0 --> N2
@@ -188,19 +190,20 @@ flowchart LR
     N4 --> N5
     N2 --> N6
     N6 --> N7
-    N2 --> N8
+    N6 --> N8
     N2 --> N9
     N2 --> N10
-    N10 --> N11
-    N11 -.->|"progress report to a step machine"| N12
-    N12 --> N13
-    N10 -.->|"route query answers opencode"| N14
-    N2 --> N15
+    N2 --> N11
+    N11 --> N12
+    N12 -.->|"progress report to a step machine"| N13
+    N13 --> N14
+    N11 -.->|"route query answers opencode"| N15
     N2 --> N16
-    N2 -.->|"before an improvised hand-back"| N17
-    N2 -.->|"before reading a tool result"| N18
+    N2 --> N17
+    N2 -.->|"before an improvised hand-back"| N18
+    N2 -.->|"before reading a tool result"| N19
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N12,N13,N14,N17,N18 lazy
+    class N13,N14,N15,N18,N19 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

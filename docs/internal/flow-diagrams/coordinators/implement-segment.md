@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 123.8k; with every on-demand file: 154.1k. |
+| Size | Always loaded: 125.4k; with every on-demand file: 155.7k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a test must be written or corrected) |
@@ -86,26 +86,13 @@ flowchart TD
         OF -->|"wrong or missing test"| FR
         OF -->|"none, or after round 3 (→ findings.md)"| COM>"¶ Commit<br/>tasks.md checkboxes, **Verified** ·<br/>plan-git.js checkpoint (own message, private index) ·<br/>leftover: follow-up commit or escalate · emit step-done"]
     end
-    COM --> ROT{"¶ GREEN rotation<br/>GREEN worked on the step?<br/>context-size.js > threshold?"}
-    ROT -->|"no, or no task left"| NEXT{"Unchecked task left?"}
-    ROT -->|"yes: hand-off request, dispose,<br/>successor at the next GREEN step"| HO>"hand-off file: handoff record,<br/>successor gets Hand-off: read path"]
-    HO --> NEXT
+    COM --> NEXT{"Unchecked task left?"}
     NEXT -->|yes| B
     NEXT -->|no| CHG>"scenario-coverage.js change"]
     CHG --> AUD[["🔗 § Audit findings (section 3)"]]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class FR,GR,TS,SF,RVJ subagent
 ```
-
-**¶ GREEN rotation:** after a step the GREEN worker worked on closes, the
-coordinator measures the worker with `sai/tools/context-size.js` and compares it
-with `implement.greenHandoffTokens` (read once at Start; 300000 by default). Above
-the threshold, and while a step is left, the worker writes its hand-off to the run
-directory, the `handoff` event records it, the worker is disposed, and the next
-GREEN step creates the successor (`record` reason `rotate`, then `handoff-received`).
-An invalid report, a dead worker, or a missing or empty file makes the coordinator write
-the hand-off itself, with no retry and no attempt. A measure failure is a notice, and
-the same worker goes on.
 
 **¶ Git attribution:** nothing is staged in the real index; `plan-git.js` takes a
 snapshot before and a scope after every worker intervention and makes each step
@@ -165,7 +152,7 @@ flowchart TD
         DRC --> C4["4. Read deviations, overrides, findings<br/>inside Build: pending-findings.md → build directory"]
         C4 --> C5D["5. Stop the proof broker · dispose GREEN, fix RED, live explorer<br/>(dispose.js + native stops, one batch; keep GREEN only when completed and the caller's expert stage runs next)"]
         C5D --> C5{"Run completed?"}
-        C5 -->|yes| C5R["Pending hand-off → handoff-green-pending.md in the build directory ·<br/>remove the run directory · close every report directory<br/>of run.report_dirs but the kept worker's"]
+        C5 -->|yes| C5R["Remove the run directory · close every report directory<br/>of run.report_dirs but the kept worker's"]
         C5 -->|"stopped, blocked, unanswered escalation"| C5K["Keep both directories"]
         C5R & C5K --> C6["6. Prepare the closing report"]
         C6 --> C7["7. Emit close · reset step machines"]
@@ -189,7 +176,7 @@ flowchart TD
         R1[("After compaction: implement-inspect with held generation")] --> R2>"restore a pending swap record"]
         REC["Recovery verdict already restored swaps"] --> R3
         R2 --> R3["Commits, checkboxes, fixed marks win over the store"]
-        R4["Recreate workers (reason resume) + hand-over summary<br/>(pending hand-off: GREEN is the rotation's successor, reason rotate)"]
+        R4["Recreate workers (reason resume) + hand-over summary"]
         R3 --> RD{"last report directory of the run view still there?"}
         RD -->|no| RR["stop: Rerun /sai-{caller} {name}"]
         RD -->|yes| DSP>"Dispose the role's last recorded handle (one batch):<br/>dispose.js on the handle and its recorded dir + native stop<br/>(No task found / none = disposed)"]
@@ -208,12 +195,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 123.8k; with every on-demand file: 154.1k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 125.4k; with every on-demand file: 155.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 154.1k chars
+graph: 1 entries, 22 nodes, 7 conditional, 4 skills, 0 unresolved, 155.7k chars
 sai/commands/implement/coordinator.md  (51.7k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -223,6 +210,7 @@ sai/commands/implement/coordinator.md  (51.7k)
   [skill] budget-explorer
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/tool-source.md  (1.6k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/test-execution.md  (15.6k)
   sai/policies/finding-state.md  (3.4k)
@@ -253,24 +241,25 @@ flowchart LR
         N6["🔗 budget-explorer skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N10["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
-        N11["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
-        N12["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
-        N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N15["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
-        N16["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
-        N17["🔗 orchestration/workers/bindings/green-worker.md (1.7k)<br/>binding: creates sai-3-green-worker"]
+        N9["policies/tool-source.md (1.6k)"]
+        N10["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N11["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
+        N12["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
+        N13["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
+        N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N16["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N17["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
+        N18["🔗 orchestration/workers/bindings/green-worker.md (1.7k)<br/>binding: creates sai-3-green-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N18["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N19["commands/implement/proof.md (3.3k)<br/>worker test runs with execution proof"]
-        N20["🔗 orchestration/workers/bindings/red-worker.md (1.7k)<br/>binding: creates sai-3-red-worker"]
-        N21["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N22["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
-        N23["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
-        N24["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
+        N19["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N20["commands/implement/proof.md (3.3k)<br/>worker test runs with execution proof"]
+        N21["🔗 orchestration/workers/bindings/red-worker.md (1.7k)<br/>binding: creates sai-3-red-worker"]
+        N22["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N23["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
+        N24["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
+        N25["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
     end
     N0 --> N1
     N0 --> N2
@@ -280,24 +269,25 @@ flowchart LR
     N0 --> N6
     N0 --> N7
     N7 --> N8
-    N0 --> N9
+    N7 --> N9
     N0 --> N10
     N0 --> N11
     N0 --> N12
     N0 --> N13
-    N13 --> N14
-    N0 --> N15
+    N0 --> N14
+    N14 --> N15
     N0 --> N16
     N0 --> N17
-    N0 -.->|"before reading a tool result"| N18
-    N0 -.->|"first worker run of a step's tests"| N19
-    N0 -.->|"a step first needs a test written or corrected"| N20
-    N20 -.->|"route query answers opencode"| N21
-    N0 -.->|"Close 1, audit finding fixed"| N22
-    N0 -.->|"Close 2, a deviation qualifies"| N23
-    N0 -.->|"Close 3, invoked directly"| N24
+    N0 --> N18
+    N0 -.->|"before reading a tool result"| N19
+    N0 -.->|"first worker run of a step's tests"| N20
+    N0 -.->|"a step first needs a test written or corrected"| N21
+    N21 -.->|"route query answers opencode"| N22
+    N0 -.->|"Close 1, audit finding fixed"| N23
+    N0 -.->|"Close 2, a deviation qualifies"| N24
+    N0 -.->|"Close 3, invoked directly"| N25
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N18,N19,N20,N21,N22,N23,N24 lazy
+    class N19,N20,N21,N22,N23,N24,N25 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

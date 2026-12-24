@@ -667,7 +667,7 @@ test('the validator closes verification_receipts to the six identity fields and 
       : command === 'archive' ? { resolved_change_name: 'x' } : {};
     const verdict = validator.validateText(JSON.stringify({ ...base, ...extra, verification_receipts: [receipt] }), 'terminal', { command });
     assert.equal(verdict.ok, false, command);
-    assert.ok(verdict.errors.includes(`verification_receipts is not a field of a ${command} report`), JSON.stringify(verdict.errors));
+    assert.ok(verdict.errors.some((e) => e.startsWith(`verification_receipts is not a field of a ${command} report`)), JSON.stringify(verdict.errors));
   }
   const design = { ...base, step_ids: [], warnings: [], notes: '' };
   const rejected = (change, pattern) => {
@@ -697,9 +697,9 @@ test('the expert report carries the implement test facts as one optional pair, a
   assert.deepEqual(validator.validateText(JSON.stringify(expert), 'terminal', { command: 'expert' }).errors, []);
   assert.deepEqual(validator.declaredTestCommands(expert), ['node --test test/example.test.js']);
   const half = validator.validateText(JSON.stringify({ ...base, plan_tests: [plan] }), 'terminal', { command: 'expert' });
-  assert.ok(half.errors.includes('modified_tests is missing (required with plan_tests)'), JSON.stringify(half.errors));
+  assert.ok(half.errors.includes('modified_tests is missing (required with plan_tests; expected list of {path, reason} (strings))'), JSON.stringify(half.errors));
   const otherHalf = validator.validateText(JSON.stringify({ ...base, modified_tests: [] }), 'terminal', { command: 'expert' });
-  assert.ok(otherHalf.errors.includes('plan_tests is missing (required with modified_tests)'), JSON.stringify(otherHalf.errors));
+  assert.ok(otherHalf.errors.some((e) => e.startsWith('plan_tests is missing (required with modified_tests; expected list of {step, ')), JSON.stringify(otherHalf.errors));
   assert.deepEqual(validator.validateText(JSON.stringify(base), 'terminal', { command: 'expert' }).errors, [], 'the pair is optional');
   const failed = validator.validateText(JSON.stringify({ ...expert, status: 'failed' }), 'terminal', { command: 'expert' });
   assert.ok(failed.errors.includes('plan_tests is allowed only on a completed report'));

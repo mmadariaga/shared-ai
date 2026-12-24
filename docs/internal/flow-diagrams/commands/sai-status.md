@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 24.5k; with every on-demand file: 32.7k. |
+| Size | Always loaded: 26.1k; with every on-demand file: 34.3k. |
 | Wrappers | `commands/claude/sai-status.md`, `commands/opencode/sai-status.md` |
 | Card | `sai/commands/status/body.md` (only this command loads it) |
 | Tools | `sai/tools/change-picker.js resolve --bulk-option`, `sai/tools/status.js` (`panel`, `bulk`) |
@@ -20,7 +20,7 @@ session prints its text.
 
 ## 1. Flow
 
-**Prompts:** Always loaded: 24.4k; with every on-demand file: 24.4k.
+**Prompts:** Always loaded: 24.5k; with every on-demand file: 24.5k.
 
 ```mermaid
 flowchart TD
@@ -63,12 +63,12 @@ Escalate to the user (`Fetch?`).
 
 ## Load tree
 
-Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 24.5k; with every on-demand file: 32.7k.
+Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 26.1k; with every on-demand file: 34.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 9 nodes, 2 conditional, 2 skills, 0 unresolved, 32.7k chars
+graph: 1 entries, 10 nodes, 2 conditional, 2 skills, 0 unresolved, 34.3k chars
 commands/sai-status.md  (0.5k)
   [skill] fetch
   sai/commands/status/body.md  (3.2k)
@@ -76,6 +76,7 @@ commands/sai-status.md  (0.5k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     ? sai/policies/verified-precondition-handback.md  (1.8k)
@@ -92,12 +93,13 @@ flowchart LR
         N4["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N5["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N7["policies/remember.md (2.8k)<br/>standing session rules"]
-        N8["🔗 token-efficient-languages skill"]
+        N7["policies/tool-source.md (1.6k)"]
+        N8["policies/remember.md (2.8k)<br/>standing session rules"]
+        N9["🔗 token-efficient-languages skill"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N9["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N10["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N10["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N11["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     N0 --> N1
     N0 --> N2
@@ -105,12 +107,13 @@ flowchart LR
     N2 --> N4
     N2 --> N5
     N5 --> N6
-    N2 --> N7
-    N7 --> N8
-    N2 -.->|"before an improvised hand-back"| N9
-    N2 -.->|"a stop on an error"| N10
+    N5 --> N7
+    N2 --> N8
+    N8 --> N9
+    N2 -.->|"before an improvised hand-back"| N10
+    N2 -.->|"a stop on an error"| N11
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N9,N10 lazy
+    class N10,N11 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

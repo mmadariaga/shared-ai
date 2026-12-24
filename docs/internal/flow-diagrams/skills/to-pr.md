@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-pr`) |
-| Size | Always loaded: 17.0k; with every on-demand file: 38.6k. |
+| Size | Always loaded: 17.0k; with every on-demand file: 40.2k. |
 | Sources | `skills/universal/to-pr/SKILL.md`, `unattended.md`, `risk-overflow.md`, `providers/` |
 | Tool | `sai/tools/to-pr.js` (`collect`, `resolve`, `destination`, `query`, `push-query`, `push`, `publish`, `recover`, `resume`, `plan-query`, `plan-commit`, `target`, `authorization-target`); the `<registry.json>` argument is optional: without it the tool reads its own installation's registry |
 | Wrappers | `commands/{claude,opencode}/to-pr.md` |
@@ -91,7 +91,7 @@ backlog publication), or by the `pr.publishAfterRun` setting.
 
 ## Load tree
 
-Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 17.0k; with every on-demand file: 38.6k.
+Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 17.0k; with every on-demand file: 40.2k.
 
 Raw `fetch.js` output:
 
@@ -101,6 +101,7 @@ skills/to-pr/SKILL.md  (17.0k)
   ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/tool-resolution.md  (7.8k)
       ? sai/policies/tool-call-notes.md  (2.7k)
+      ? sai/policies/tool-source.md  (1.6k)
     ? sai/policies/tool-results.md  (3.0k)
   ? skills/to-pr/risk-overflow.md  (1.6k)
 ```
@@ -113,16 +114,18 @@ flowchart LR
         N2["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N5["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N6["skills/to-pr/risk-overflow.md (1.6k)<br/>ratings block overflow"]
+        N5["policies/tool-source.md (1.6k)"]
+        N6["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N7["skills/to-pr/risk-overflow.md (1.6k)<br/>ratings block overflow"]
     end
     N0 -.->|"a SAI coordinator holds a recorded publication answer"| N1
     N0 -.->|"stored ratings stale or absent"| N2
     N2 --> N3
     N3 --> N4
-    N2 -.->|"before reading a tool result"| N5
-    N0 -.->|"description over the provider limit"| N6
+    N3 --> N5
+    N2 -.->|"before reading a tool result"| N6
+    N0 -.->|"description over the provider limit"| N7
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N1,N2,N3,N4,N5,N6 lazy
+    class N1,N2,N3,N4,N5,N6,N7 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```

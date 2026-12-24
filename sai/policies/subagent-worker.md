@@ -4,6 +4,8 @@ Single source for how a routed worker or a budget agent receives a message, save
 
 `<transfer-path>` is `sai/tools/subagent-reports.js` and `<run-logged-path>` is `sai/tools/run-logged.js`, resolved per `@sai/policies/tool-resolution.md`.
 
+Fetch `@sai/policies/tool-source.md` and follow it for every SAI tool result you act on; name a tool gap in your answer (`summary` for a routed worker).
+
 ## Envelope
 
 A task opens with `--report-dir <dir>` and `--report-file <name>`: strip both before reading the rest. Keep the directory for your lifetime; each task names its own file. A task without them gets no work: reply with one line that names the missing line. Pings and wakes need neither.

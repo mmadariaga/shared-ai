@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 54.3k; with every on-demand file: 102.2k. |
+| Size | Always loaded: 55.9k; with every on-demand file: 103.8k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Worker | [`sai-merge-worker`](../workers/sai-merge-worker.md) (`merge/worker.md` → `steps/*.md`), created at the first judgment step (resolve, reuse, final-tree or test correction), one per run |
@@ -217,12 +217,12 @@ the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 54.3k; with every on-demand file: 102.2k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 55.9k; with every on-demand file: 103.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 8 conditional, 3 skills, 0 unresolved, 102.2k chars
+graph: 1 entries, 17 nodes, 8 conditional, 3 skills, 0 unresolved, 103.8k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (26.4k)
@@ -232,6 +232,7 @@ commands/sai-merge.md  (0.7k)
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/tool-results.md  (3.0k)
@@ -256,18 +257,19 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N9["policies/tool-source.md (1.6k)"]
+        N10["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N11["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N11["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
-        N12["🔗 orchestration/workers/bindings/merge-worker.md (1.7k)<br/>binding: creates sai-merge-worker"]
-        N13["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
-        N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N16["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N17["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
-        N18["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
+        N12["policies/tool-results.md (3.0k)<br/>meaning of tool outputs"]
+        N13["🔗 orchestration/workers/bindings/merge-worker.md (1.7k)<br/>binding: creates sai-merge-worker"]
+        N14["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N16["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N17["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N18["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
+        N19["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
     end
     N0 --> N1
     N0 --> N2
@@ -277,18 +279,19 @@ flowchart LR
     N2 --> N6
     N2 --> N7
     N7 --> N8
-    N2 --> N9
+    N7 --> N9
     N2 --> N10
-    N2 -.->|"before reading a tool result"| N11
-    N2 -.->|"first judgment step needs the worker"| N12
-    N12 --> N13
-    N13 -.->|"progress report to a step machine"| N14
-    N14 --> N15
-    N12 -.->|"route query answers opencode"| N16
-    N2 -.->|"first review pass of a stop (step 3 or 6)"| N17
-    N2 -.->|"Final 2, conflicted or corrected files"| N18
+    N2 --> N11
+    N2 -.->|"before reading a tool result"| N12
+    N2 -.->|"first judgment step needs the worker"| N13
+    N13 --> N14
+    N14 -.->|"progress report to a step machine"| N15
+    N15 --> N16
+    N13 -.->|"route query answers opencode"| N17
+    N2 -.->|"first review pass of a stop (step 3 or 6)"| N18
+    N2 -.->|"Final 2, conflicted or corrected files"| N19
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N11,N12,N13,N14,N15,N16,N17,N18 lazy
+    class N12,N13,N14,N15,N16,N17,N18,N19 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
