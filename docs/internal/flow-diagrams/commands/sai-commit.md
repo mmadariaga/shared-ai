@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 47.7k; with every on-demand file: 70.5k. |
+| Size | Always loaded: 49.3k; with every on-demand file: 72.1k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md`) |
@@ -100,12 +100,12 @@ The worker is disposed before the closing text, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 47.7k; with every on-demand file: 70.5k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 49.3k; with every on-demand file: 72.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 5 conditional, 3 skills, 0 unresolved, 70.5k chars
+graph: 1 entries, 16 nodes, 5 conditional, 3 skills, 0 unresolved, 72.1k chars
 commands/sai-commit.md  (0.6k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (5.1k)
@@ -115,6 +115,7 @@ commands/sai-commit.md  (0.6k)
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/no-commit-guard.md  (11.0k)
     sai/policies/chat-language.md  (3.1k)
     sai/orchestration/workers/bindings/commit-worker.md  (1.7k)
@@ -138,17 +139,18 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N11["🔗 orchestration/workers/bindings/commit-worker.md (1.7k)<br/>binding: creates sai-commit-worker"]
-        N12["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
+        N9["policies/tool-source.md (1.6k)"]
+        N10["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N11["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N12["🔗 orchestration/workers/bindings/commit-worker.md (1.7k)<br/>binding: creates sai-commit-worker"]
+        N13["policies/subagent-coordinator.md (8.5k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N13["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N15["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N16["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N17["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N16["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N17["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N18["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     N0 --> N1
     N0 --> N2
@@ -158,17 +160,18 @@ flowchart LR
     N2 --> N6
     N2 --> N7
     N7 --> N8
-    N2 --> N9
+    N7 --> N9
     N2 --> N10
     N2 --> N11
-    N11 --> N12
-    N12 -.->|"progress report to a step machine"| N13
-    N13 --> N14
-    N11 -.->|"route query answers opencode"| N15
-    N2 -.->|"before an improvised hand-back"| N16
-    N2 -.->|"first obstacle, permission denial, or force majeure"| N17
+    N2 --> N12
+    N12 --> N13
+    N13 -.->|"progress report to a step machine"| N14
+    N14 --> N15
+    N12 -.->|"route query answers opencode"| N16
+    N2 -.->|"before an improvised hand-back"| N17
+    N2 -.->|"first obstacle, permission denial, or force majeure"| N18
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N13,N14,N15,N16,N17 lazy
+    class N14,N15,N16,N17,N18 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

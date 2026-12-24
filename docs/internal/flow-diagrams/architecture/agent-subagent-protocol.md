@@ -40,7 +40,7 @@ records, hand-overs, dispose points, exceptions).
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 12.0k; with every on-demand file: 12.0k.
+**Prompts:** Always loaded: 12.2k; with every on-demand file: 12.2k.
 
 The coordinator loads `subagent-coordinator.md` (through the binding); the
 worker loads `subagent-worker.md`.
@@ -50,7 +50,7 @@ sequenceDiagram
     participant C as Coordinator<br/>policies/subagent-coordinator.md (8.5k)
     participant T as subagent-reports.js
     box rgba(37,99,235,0.12) Subagents
-        participant W as Routed worker<br/>policies/subagent-worker.md (3.6k)
+        participant W as Routed worker<br/>policies/subagent-worker.md (3.7k)
     end
     C->>T: open --harness --agent --cwd → report dir of this worker + its route (notice once)
     C->>W: create: --report-dir · --report-file <role>-1.json · card envelope lines · task · warming switch
@@ -79,11 +79,11 @@ until the answer arrives as a continuation.
 
 ## 2. Report transport
 
-**Prompts:** Always loaded: 12.0k; with every on-demand file: 12.0k.
+**Prompts:** Always loaded: 12.2k; with every on-demand file: 12.2k.
 
 ```mermaid
 flowchart TD
-    subgraph AUTH["subagent-worker.md (3.6k) › § Save and close"]
+    subgraph AUTH["subagent-worker.md (3.7k) › § Save and close"]
         A1["Compose the answer of its contract"]
         A1 --> A2["Write &lt;dir&gt;/&lt;name&gt;.draft with the native file tool"]
         A2 --> A3>"subagent-reports.js put --exclusive --command &lt;cmd&gt;<br/>validates, then writes the named file"]

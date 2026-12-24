@@ -89,7 +89,7 @@ test('progress emit (E1): shape-invalid payload returns validation.ok false, exi
     assert.deepEqual(Object.keys(json), ['received_at', 'validation']);
     assert.match(json.received_at, RECEIVED_AT_PATTERN);
     assert.equal(json.validation.ok, false);
-    assert.ok(json.validation.errors.includes('step_ids is missing'));
+    assert.ok(json.validation.errors.some((e) => e.startsWith('step_ids is missing')));
     assert.equal(json.validation.validated_at, undefined);
     assert.equal(readRecord(id), before, 'an invalid payload never reaches the machine');
   } finally {
