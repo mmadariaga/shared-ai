@@ -47,7 +47,7 @@ const TOOLS = [
   { name: 'archive-plan', file: 'sai/tools/archive-plan.js', kind: 'json', keep: { ok: false }, subcommands: ['plan', 'order', 'footer', 'args', 'push', 'declare', 'correct', 'stage', 'origin'] },
   { name: 'check-cited-paths', file: 'sai/tools/check-cited-paths.js', kind: 'text', subcommands: ['sai-1', 'sai-2', 'audit-report'] },
   { name: 'lint', file: 'sai/tools/lint.js', kind: 'text', subcommands: ['commit-rules', 'pr-title-rules', 'glossary-format', 'glossary-index', 'change-document', 'artifact-review', 'audit-report', 'review-report', 'sai-learnings-format', 'worker-emission-ownership', 'fetch-directives'] },
-  { name: 'merge', file: 'sai/tools/merge.js', kind: 'json', keep: { outcome: 'failure' }, subcommands: ['preflight', 'provenance', 'simulate', 'conflicts', 'shortcut', 'correction', 'bundle', 'write', 'valid', 'resolution', 'verify', 'collision', 'renumber', 'duplicates', 'status'] },
+  { name: 'merge', file: 'sai/tools/merge.js', kind: 'json', keep: { outcome: 'failure' }, subcommands: ['preflight', 'provenance', 'simulate', 'conflicts', 'bundle', 'valid', 'verify', 'collision', 'duplicates', 'status'] },
   { name: 'worktree', file: 'sai/tools/worktree.js', kind: 'text', subcommands: ['inventory', 'create', 'index', 'remove', 'delete-branch', 'destroy'] },
   { name: 'review-delta', file: 'sai/tools/review-delta.js', kind: 'text', subcommands: ['snapshot', 'delta', 'restore'] },
   { name: 'slice-path-scope', file: 'sai/tools/slice-path-scope.js', kind: 'text', subcommands: ['snapshot', 'verify'] },
@@ -648,35 +648,11 @@ const PRODUCTION_CHECK = {
   },
   merge: ({ subcommand, text }) => {
     const merge = require('../sai/tools/merge');
-    const before = Buffer.from('const banner = false;\n');
     const input = merge.parseInputBytes(Buffer.from(text));
-    if (subcommand === 'correction') {
-      assert.deepEqual(merge.correctionPaths(input), ['src/banner.js']);
-      for (const file of input) merge.correctionFile(file, () => before);
-    }
     if (subcommand === 'collision') merge.provenanceForCollision(input);
     if (subcommand === 'duplicates') merge.provenanceForDuplicates(input);
-    if (subcommand === 'renumber') assert.throws(() => merge.renumber(ROOT, input, ''), /collision record is stale/, 'a well-formed plan reaches the validity check');
-    if (subcommand === 'shortcut') {
-      const snapshot = { data: { files: input.map(item => ({ path: item.path })) } };
-      assert.throws(() => merge.shortcut(ROOT, snapshot, input, '/nonexistent/out.md'), /complete conflict snapshot required/, 'the routes pass the input checks');
-    }
-    if (subcommand === 'write') {
-      // The resolution form: the conflict snapshot holds both files, and the payload records completely.
-      const conflict = Buffer.from('<<<<<<< ours\nconst banner = false;\n=======\nconst banner = true;\n>>>>>>> theirs\n');
-      const snapshot = { data: { files: [
-        { path: 'src/banner.js', category: 'code', before: conflict.toString('base64'), regions: merge.regions(conflict).map(region => ({ ...region, conflict_id: 'code:src/banner.js#1' })) },
-        { path: 'src/version.js', category: 'code', before: null, regions: [] },
-      ] } };
-      const { errors, texts } = merge.planRegionWrites(ROOT, snapshot, input.regions, {});
-      assert.deepEqual(errors, []);
-      assert.deepEqual(merge.resolutionPayload(snapshot, input.regions, texts, input.whole_side, input.decisions).errors, []);
-    } else if (subcommand === 'valid') {
-      const current = {
-        repository: '/path/to/project',
-        head: '0123456789abcdef0123456789abcdef01234567',
-        index: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
-      };
+    if (subcommand === 'valid') {
+      const current = { repository: '/path/to/project', head: '0123456789abcdef0123456789abcdef01234567', index: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' };
       assert.equal(merge.valid(ROOT, input, () => current).outcome, 'success');
     }
   },
@@ -799,18 +775,3 @@ test('E7 sai-state help renders the same content from the repository and both in
   }
 });
 
-test('E4 merge write rejects a competing regular stdin file for either payload spelling', () => {
-  const input = fs.openSync(path.join(ROOT, 'package.json'), 'r');
-  try {
-    for (const flag of ['--input-file', '--input']) {
-      const { status, stdout } = spawnSync(process.execPath, [
-        path.join(ROOT, 'sai/tools/merge.js'), 'write',
-        '--record', '/path/to/snapshot.json', '--record-hash', 'a'.repeat(64), flag, '/path/to/payload.json',
-      ], { stdio: [input, 'pipe', 'pipe'], env: ENVIRONMENT, encoding: 'utf8' });
-      assert.equal(status, 2, flag);
-      assert.match(JSON.parse(stdout).error, /or standard input, not both/, flag);
-    }
-  } finally {
-    fs.closeSync(input);
-  }
-});

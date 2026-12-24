@@ -48,7 +48,7 @@ function fixture(t) {
     return JSON.parse(result.stdout);
   };
   const open = (extra = [], code = 0) => run(['merge-open', '--worktree-id', WORKTREE, '--harness', 'claude', '--cwd', cwd, ...extra], code);
-  const emit = (id, fields) => run(['emit', id, 'merge-run@1', ...Object.entries(fields).flatMap(([key, value]) => ['--set-path', `${key}=${value}`])]);
+  const emit = (id, fields) => run(['emit', id, 'merge-run@2', ...Object.entries(fields).flatMap(([key, value]) => ['--set-path', `${key}=${value}`])]);
   const simulation = () => {
     const directory = fs.mkdtempSync(path.join(root, 'merge-simulation-'));
     fs.writeFileSync(path.join(directory, 'simulation.json'), '{}');
@@ -57,6 +57,36 @@ function fixture(t) {
   fs.mkdirSync(root, { recursive: true, mode: 0o700 });
   return { dir, cwd, root, git, run, tool, open, emit, simulation };
 }
+
+test('E5: probe resumes a finished rebase before staged corrections or ancestry can end the run', t => {
+  const { cwd, git, open, tool, emit } = fixture(t);
+  const args = ['--branch', 'feature'];
+  assert.equal(open([...args, '--probe']).verdict, 'none');
+  const opened = open(args);
+  const head = git('rev-parse', 'HEAD').out;
+  tool('merge.js', ['provenance', '--source-ref', 'refs/heads/feature', '--method', 'rebase', '--squash', 'no',
+    '--record', path.join(opened.run_dir, 'provenance.json'), '--cwd', cwd]);
+  emit(opened.id, { kind: 'launch', method: 'rebase', branch: 'feature', head, baseline: opened.baseline });
+  assert.equal(open([...args, '--probe']).verdict, 'none');
+  assert.equal(git('rebase', '-Xtheirs', 'feature').status, 0);
+  fs.writeFileSync(path.join(cwd, 'f.txt'), 'correction\n');
+  git('add', 'f.txt');
+  const resumed = open([...args, '--probe']);
+  assert.equal(resumed.verdict, 'resumed');
+  assert.equal(resumed.run.head, head);
+  assert.equal(open(args).operation, 'rebase-finished');
+  assert.equal(git('diff', '--cached', '--name-only').out, 'f.txt');
+});
+
+test('E5: a live session alone does not own a manual operation on the same branch', t => {
+  const { cwd, open, git, tool } = fixture(t);
+  const opened = open(['--branch', 'feature']);
+  tool('merge.js', ['provenance', '--source-ref', 'refs/heads/feature', '--method', 'rebase', '--squash', 'no',
+    '--record', path.join(opened.run_dir, 'provenance.json'), '--cwd', cwd]);
+  assert.equal(git('merge', '--no-ff', '--no-commit', 'feature').status, 1);
+  assert.equal(open(['--branch', 'feature', '--probe']).verdict, 'foreign');
+  assert.equal(git('rev-parse', '--verify', 'MERGE_HEAD').status, 0);
+});
 
 test('a fresh opening creates the run directory, the pre-launch records, and the run; a stale run closes stopped', t => {
   const { cwd, root, git, open, run, simulation } = fixture(t);
@@ -68,7 +98,7 @@ test('a fresh opening creates the run directory, the pre-launch records, and the
   assert.match(path.basename(opened.run_dir), /^merge-/);
   assert.equal(fs.readFileSync(opened.baseline, 'utf8'), ' M f.txt\n');
   assert.equal(fs.readFileSync(opened.stash_base, 'utf8'), 'none\n');
-  const status = run(['emit', opened.id, 'merge-run@1', '--set', 'kind=status']);
+  const status = run(['emit', opened.id, 'merge-run@2', '--set', 'kind=status']);
   assert.equal(status.stage, 'running');
   assert.equal(status.run.dir, opened.run_dir);
   assert.deepEqual(status.run.simulations, [sim]);
@@ -77,7 +107,7 @@ test('a fresh opening creates the run directory, the pre-launch records, and the
   const stale = open(['--branch', 'feature', '--simulation', simulation()]);
   assert.equal(stale.verdict, 'stale-closed');
   assert.equal(stale.id, opened.id);
-  assert.equal(run(['emit', opened.id, 'merge-run@1', '--set', 'kind=status']).stage, 'stopped');
+  assert.equal(run(['emit', opened.id, 'merge-run@2', '--set', 'kind=status']).stage, 'stopped');
   assert.ok(fs.existsSync(opened.run_dir), 'a stopped run keeps its directory');
   assert.deepEqual(fs.readdirSync(root).filter(name => name.startsWith('merge-simulation-')), [path.basename(path.dirname(sim))], 'the new simulation directory is removed');
   git('checkout', '--', 'f.txt');
@@ -133,7 +163,7 @@ test('a run that a close ended is never resumed: a stopped run, an old kept dire
   const fresh = open(['--branch', 'feature']);
   provenance(fresh.run_dir);
   assert.equal(git('merge', '--no-ff', '--no-commit', 'refs/heads/feature').status, 1);
-  run(['reset', fresh.id, 'merge-run@1']);
+  run(['reset', fresh.id, 'merge-run@2']);
   const rebuilt = open(['--branch', 'feature']);
   assert.deepEqual([rebuilt.verdict, rebuilt.store, rebuilt.run_dir], ['resumed', 'lost', fresh.run_dir]);
 });
@@ -210,4 +240,23 @@ test('the help examples of merge-open and merge-close are accepted by the CLI', 
       assert.ok(JSON.parse(result.stdout), line);
     }
   }
+});
+
+test('E11: a run the previous version started is never resumed: its merge stays in progress and the verdict says why', t => {
+  const { cwd, root, git, open, tool } = fixture(t);
+  const opened = open(['--branch', 'feature']);
+  tool('merge.js', ['provenance', '--source-ref', 'refs/heads/feature', '--method', 'merge', '--squash', 'not-applicable', '--record', path.join(opened.run_dir, 'provenance.json'), '--cwd', cwd]);
+  assert.equal(git('merge', '--no-ff', '--no-commit', 'refs/heads/feature').status, 1);
+  // The store holds the state of the previous version: the same session under the merge-run@1 machine id.
+  const store = path.join(root, 'sai-state');
+  for (const name of fs.readdirSync(store, { recursive: true })) {
+    const file = path.join(store, name);
+    if (!fs.statSync(file).isFile()) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    if (text.includes('merge-run@2')) fs.writeFileSync(file, text.split('merge-run@2').join('merge-run@1'));
+  }
+  const legacy = open(['--branch', 'feature']);
+  assert.equal(legacy.verdict, 'legacy');
+  assert.match(legacy.reason, /previous version of \/sai-merge/);
+  assert.equal(git('rev-parse', '-q', '--verify', 'MERGE_HEAD').status, 0, 'the operation in progress is untouched');
 });

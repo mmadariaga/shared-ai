@@ -1,7 +1,7 @@
 'use strict';
 
 // merge-open — opens, resumes, or refuses a `/sai-merge` run in one call: the
-// `merge-run@1` session keyed `merge-{worktree_id}-{branch}`, the run directory,
+// `merge-run@2` session keyed `merge-{worktree_id}-{branch}`, the run directory,
 // and the pre-launch records. With a merge or rebase in progress it creates
 // nothing and names the run that owns the operation, if any.
 
@@ -46,7 +46,7 @@ function branchesAt(cwd, commit) {
 // SAI temp root whose provenance.json names this branch in this worktree and the commit
 // the operation in progress integrates. A directory that merge-close kept (closed.txt)
 // belongs to a run that ended, never to the operation in progress.
-function lostRunDirectory(cwd, harness, tempRoot, branch, commit) {
+function lostRunDirectory(cwd, harness, tempRoot, branch, commit, operation) {
   if (!commit) return null;
   let root;
   try { root = tempRoot.resolveTempRoot(harness, { create: false }); } catch { return null; }
@@ -66,6 +66,7 @@ function lostRunDirectory(cwd, harness, tempRoot, branch, commit) {
     let repository;
     try { repository = fs.realpathSync(provenance?.state?.repository ?? ''); } catch { continue; }
     if (repository !== worktree || !refs.includes(provenance?.data?.source_ref) || provenance?.data?.source_sha !== commit) continue;
+    if (!provenance.data.target_branch || (operation && provenance.data.method !== operation)) continue;
     const mtime = fs.statSync(record).mtimeMs;
     if (!found || mtime > found.mtime) found = { directory, mtime };
   }
@@ -77,14 +78,36 @@ function removeQuietly(tempRoot, harness, directory, residue) {
   try { tempRoot.removeInside(harness, directory); } catch (error) { residue.push({ path: directory, error: error.message }); }
 }
 
-function openMerge({ branch, worktreeId, harness, cwd, simulation, autostash, tempRoot, sessionOf, emit }) {
+function pendingRebase(cwd, run) {
+  if (!['rebase', 'rebase-squash'].includes(run.method) || !run.dir || fs.existsSync(path.join(run.dir, CLOSED_MARKER))) return false;
+  let data;
+  try { ({ data } = JSON.parse(fs.readFileSync(path.join(run.dir, 'provenance.json'), 'utf8'))); } catch { return false; }
+  return data?.method === 'rebase' && data.target_sha === run.head
+    && data.target_branch === git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD')
+    && /^[a-f0-9]{40,64}$/.test(data.source_sha)
+    && gitOptional(cwd, 'merge-base', '--is-ancestor', data.source_sha, 'HEAD') !== null;
+}
+
+function openMerge({ branch, worktreeId, harness, cwd, simulation, autostash, probe, tempRoot, sessionOf, emit }) {
   const simulationDir = simulation ? path.dirname(path.resolve(simulation)) : null;
   const residue = [];
   const progress = operationInProgress(cwd);
   if (progress) {
     // An operation in progress: create nothing, and find the run that owns it.
-    const owners = branchesAt(cwd, progress.commit).map(name => ({ branch: name, ...sessionOf(name) }));
-    const live = owners.filter(owner => LIVE.includes(owner.run.status));
+    const candidates = branchesAt(cwd, progress.commit);
+    if (branch && !candidates.includes(branch)) candidates.push(branch);
+    const owners = candidates.map(name => ({ branch: name, ...sessionOf(name) }));
+    // E11: a run the previous version started is not resumed; its operation stays untouched.
+    const legacy = owners.find(owner => owner.legacy && owner.branch === branch) || owners.find(owner => owner.legacy);
+    if (legacy) return { verdict: 'legacy', operation: progress.operation, id: legacy.id, branch: legacy.branch,
+      reason: 'the run was started by the previous version of /sai-merge and is not resumed; its merge or rebase stays in progress' };
+    const live = owners.filter(({ run }) => {
+      if (!LIVE.includes(run.status) || !run.dir || fs.existsSync(path.join(run.dir, CLOSED_MARKER))) return false;
+      try {
+        const { data } = JSON.parse(fs.readFileSync(path.join(run.dir, 'provenance.json'), 'utf8'));
+        return data.method === progress.operation && data.source_sha === progress.commit && !!data.target_branch;
+      } catch { return false; }
+    });
     const same = branch ? live.find(owner => owner.branch === branch) : null;
     if (same) {
       const present = same.run.dir && fs.existsSync(same.run.dir);
@@ -93,7 +116,7 @@ function openMerge({ branch, worktreeId, harness, cwd, simulation, autostash, te
     }
     if (live.length) return { verdict: 'owned', operation: progress.operation, owner_branch: live[0].branch, id: live[0].id };
     if (branch && owners.some(owner => owner.branch === branch)) {
-      const rebuilt = lostRunDirectory(cwd, harness, tempRoot, branch, progress.commit);
+      const rebuilt = lostRunDirectory(cwd, harness, tempRoot, branch, progress.commit, progress.operation);
       if (rebuilt) {
         return { verdict: 'resumed', operation: progress.operation, id: owners.find(owner => owner.branch === branch).id, branch, store: 'lost', run: null,
           run_dir: rebuilt, run_dir_status: 'present' };
@@ -108,6 +131,12 @@ function openMerge({ branch, worktreeId, harness, cwd, simulation, autostash, te
     removeQuietly(tempRoot, harness, simulationDir, residue);
     throw error;
   }
+  if (LIVE.includes(session.run.status) && pendingRebase(cwd, session.run)) {
+    if (!probe) removeQuietly(tempRoot, harness, simulationDir, residue);
+    return { verdict: 'resumed', operation: 'rebase-finished', id: session.id, branch, store: 'present', run: session.run,
+      run_dir: session.run.dir, run_dir_status: 'present', residue };
+  }
+  if (probe) return { verdict: 'none' };
   if (LIVE.includes(session.run.status)) {
     // A live run with no operation in progress ended outside this command.
     try { emit(session, { kind: 'close', outcome: 'stopped' }); } finally { removeQuietly(tempRoot, harness, simulationDir, residue); }

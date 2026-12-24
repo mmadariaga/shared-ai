@@ -139,9 +139,10 @@ test('a command that fails to start is unavailable with its reason, apart from f
 
 test('the coordinator resolves the test command through the shared resolver and keeps no detection in merge.js', () => {
   const coordinator = fs.readFileSync(path.join(ROOT, 'sai/commands/merge/coordinator.md'), 'utf8');
+  const worker = fs.readFileSync(path.join(ROOT, 'sai/commands/merge/worker.md'), 'utf8');
   assert.match(coordinator, /`test-select\.js command --cwd <project-root>`/);
-  assert.match(coordinator, /Fetch\? `@sai\/policies\/test-execution\.md`/);
-  assert.doesNotMatch(coordinator, /merge\.js suite|verify --baseline/);
+  assert.match(worker, /Fetch\? `@sai\/policies\/test-execution\.md`/);
+  assert.doesNotMatch(coordinator + worker, /merge\.js suite|verify --baseline/);
   const help = merge.USAGE.subcommands.verify.notes.join(' ');
   assert.match(help, /unavailable_reason when a command cannot start: not a failing test and not a pass/);
   assert.doesNotMatch(help, /suite --record|baseline-record/);
@@ -155,11 +156,11 @@ test('the tool has no stage entry points: instructions travel by pointer and the
   }
   const help = spawnSync(process.execPath, [TOOL, '--help'], { encoding: 'utf8' }).stdout;
   assert.doesNotMatch(help, /enter|--reconstruct|--stage/);
-  for (const action of ['preflight', 'provenance', 'conflicts', 'bundle', 'write', 'verify', 'collision', 'status']) {
+  for (const action of ['preflight', 'provenance', 'conflicts', 'bundle', 'verify', 'collision', 'status']) {
     assert.match(help, new RegExp(action), `${action} stays`);
   }
   assert.ok(!fs.existsSync(path.join(ROOT, 'sai/commands/merge/mechanics.md')), 'the contracts live in the tool help');
-  for (const action of ['preflight', 'provenance', 'conflicts', 'shortcut', 'bundle', 'write', 'resolution', 'correction', 'verify', 'collision', 'renumber', 'status']) {
+  for (const action of ['preflight', 'provenance', 'conflicts', 'bundle', 'verify', 'collision', 'status']) {
     assert.ok(merge.USAGE.subcommands[action].notes.length, `${action} --help documents its output`);
   }
 });
@@ -259,11 +260,10 @@ test('existing projections install the tool and every merge card for both harnes
     const destinationRoot = Object.fromEntries(['commands', 'sai', 'skills', 'agents', 'config', 'root'].map(name => [name, path.join(root, name)]));
     const expanded = expandInstallManifest(loadInstallManifest(ROOT), { harness, repoRoot: ROOT, destinationRoot });
     for (const name of ['tools/merge.js', 'commands/merge/coordinator.md', 'commands/merge/worker.md',
-      'commands/merge/steps/common.md', 'commands/merge/steps/resolve.md', 'commands/merge/steps/reuse.md',
-      'commands/merge/steps/final-correction.md', 'commands/merge/steps/test-correction.md', 'sai-state/merge-open.js', 'sai-state/merge-close.js']) {
+      'sai-state/merge-open.js', 'sai-state/merge-close.js']) {
       assert.ok(expanded.some(item => item.harness === harness && item.destinationPath === path.join(destinationRoot.sai, name)), `${harness}: ${name}`);
     }
-    for (const retired of ['instructions', 'coordinator-stages', 'presentation', 'lifecycle', 'command-bootstrap', 'mechanics', 'steps/strategy', 'steps/renumbering-plan']) {
+    for (const retired of ['instructions', 'coordinator-stages', 'presentation', 'lifecycle', 'command-bootstrap', 'mechanics', 'steps/strategy', 'steps/renumbering-plan', 'steps/common', 'steps/resolve', 'steps/reuse', 'steps/final-correction', 'steps/test-correction']) {
       assert.ok(!expanded.some(item => item.destinationPath === path.join(destinationRoot.sai, 'commands/merge', `${retired}.md`)), `${harness}: ${retired} retired`);
     }
   }
@@ -289,13 +289,19 @@ test('equivalent preflight measurement separates tool execution from instruction
   assert.equal(baseline.instruction_bytes, 30208);
   assert.match(baseline.source_revision, /^[0-9a-f]{40}$/);
   assert.match(baseline.source_sha256, /^[0-9a-f]{64}$/);
-  // The worker's first step is its judgment-point reading: the common file and the resolve step, which holds the decision rules.
-  const step = name => fs.readFileSync(path.join(ROOT, 'sai/commands/merge/steps', `${name}.md`), 'utf8');
-  const disclosed = ['common', 'resolve'].reduce((sum, name) => sum + Buffer.byteLength(step(name)), 0);
+  // The merge cards the worker and the coordinator read in full: the instruction volume the baseline measured.
+  const disclosed = ['coordinator.md', 'worker.md'].reduce((sum, name) => sum + Buffer.byteLength(fs.readFileSync(path.join(ROOT, 'sai/commands/merge', name), 'utf8')), 0);
   assert.ok(disclosed < baseline.instruction_bytes);
   t.diagnostic(JSON.stringify({ case: 'same-clean-preflight', node: process.version,
     baseline_revision: baseline.source_revision, baseline_source_sha256: baseline.source_sha256,
     before_tool_ms: legacyMs, after_tool_ms: afterMs, before_boundary_calls: legacyCommands.length, after_boundary_calls: 1,
     before_instruction_bytes: baseline.instruction_bytes, after_instruction_bytes: disclosed,
     human_wait_ms: 0, test_ms: 0, corrections: 0, model: 'not-involved', end_to_end_overhead: 'not-measured' }));
+});
+
+test('I8: the coordinator and worker cards together stay under 22,000 bytes, below the 44,884 bytes the former card, steps, and contract added up to', () => {
+  const cards = ['coordinator.md', 'worker.md'].reduce((sum, name) => sum + Buffer.byteLength(fs.readFileSync(path.join(ROOT, 'sai/commands/merge', name), 'utf8')), 0);
+  assert.ok(cards < 22000, `merge cards are ${cards} bytes`);
+  assert.ok(cards < 44884);
+  assert.equal(fs.existsSync(path.join(ROOT, 'sai/commands/merge/steps')), false, 'the steps folder is gone');
 });

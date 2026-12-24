@@ -372,6 +372,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0311 — `sai-state` opens and closes the merge run](./0311-sai-state-opens-and-closes-the-merge-run.md) — Refs 0201
 - [0312 — The collision tool computes the ADR/DDR renumbering plan](./0312-the-collision-tool-computes-the-renumbering-plan.md) — Refs 0173c, Refs 0201
 - [0313 — The merge write records the resolution payload](./0313-the-merge-write-records-the-resolution-payload.md) — Refs 0201
+- [0374 — `/sai-merge` works from an objective and invariants, with one resolving worker and a clean-context reviewer](./0374-sai-merge-works-from-an-objective-and-invariants.md) — Supersedes clauses of 0201, 0312, 0313, Refs 0173c, Refs 0263, Refs 0311
 
 ### `/to-backlog`
 

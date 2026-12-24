@@ -559,7 +559,7 @@ const CONTRACT_REPORTS = {
   commit: base(),
   archive: base({ resolved_change_name: 'x' }),
   backfill: base({ resolved_change_name: 'x', draft_references: [{ path: '/tmp/a', sha256: 'f'.repeat(64), destination: 'openspec/changes/x/proposal.md' }], corrected_specs: [{ destination: 'd', content: 'c' }] }),
-  merge: base({ strategy: 's', decisions: [{ conflict_id: 'code:a#1', decision: 'ours' }], escalations: [], analysis: 'a', corrections: [], resolution: { path: '/tmp/run/stop-1-resolution.json', sha256: 'a'.repeat(64) }, recipe: [{ path: '/tmp/run/recipes/lock.md', signature: 'a'.repeat(64) }] }),
+  merge: base({ escalations: [{ conflict_id: 'code:a#1', sides: 'ours keeps the lock, theirs drops it', recommendation: 'keep ours' }], findings: [{ identifier: 'dup-1', location: 'src/a.js:3', issue: 'repeated block' }] }),
   'direct-build': base({ resolved_change_name: 'x' }),
   'build-review': base({
     patches: [{ identifier: 'P1', paths: 'src/app.js', justification: 'the loop never ends' }],
@@ -634,13 +634,11 @@ test('E1: a role field of the wrong type is rejected, and a missing required one
   assert.ok(verdict(base(), 'archive').errors.some((e) => e.startsWith('resolved_change_name is missing')));
   assert.ok(verdict({ status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [] }, 'archive').errors.some((e) => e.startsWith('resolved_change_name is missing')));
   assert.ok(verdict(base({ ...CONTRACT_REPORTS.spec, warnings: [{ spec_assertion: 'a' }] }), 'spec').errors.some((e) => e.startsWith('warnings[0] must have exactly the keys')));
-  assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, applicability: 'no-collision' }), 'merge').errors.some((e) => e.includes('applicability')), 'the renumbering plan left the worker');
-  assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, resolution: { path: '/tmp/r.json' } }), 'merge').errors.some((e) => e.startsWith('resolution must have exactly the keys')));
-  assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, resolution: '/tmp/r.json' }), 'merge').errors.some((e) => e.startsWith('resolution must be an object')));
-  assert.ok(verdict({ status: 'failed', summary: 's', changed_files: [], resolution: { path: 'p', sha256: 'h' } }, 'merge').errors.length > 0, 'a resolution belongs to a completed report');
-  assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, recipe: [{ path: '/tmp/r.md' }] }), 'merge').errors.some((e) => e.startsWith('recipe[0] must have exactly the keys')));
-  assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, recipe: '/tmp/r.md' }), 'merge').errors.includes('recipe must be an array, got string'));
-  assert.ok(verdict({ status: 'failed', summary: 's', changed_files: [], recipe: [] }, 'merge').errors.length > 0, 'a recipe belongs to a completed report');
+  assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, applicability: 'no-collision' }), 'merge').errors.some((e) => e.includes('applicability')), 'the renumbering plan left the report');
+  assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, escalations: [{ conflict_id: 'c' }] }), 'merge').errors.some((e) => e.startsWith('escalations[0] must have exactly the keys')));
+  assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, findings: [], escalations: [] }), 'merge').errors.length === 0, 'a clean merge report is valid');
+  for (const size of [40, 64]) assert.deepEqual(verdict(base({ full_suite_tree: 'a'.repeat(size) }), 'merge').errors, []);
+  assert.match(verdict(base({ full_suite_tree: 'HEAD' }), 'merge').errors.join(), /full_suite_tree/);
 });
 
 test('a review report that carries an outcome owes no role field, and a failed or needs_input one owes none either', () => {
@@ -772,7 +770,7 @@ test('E3: a terminal validation without --command is a usage error; a progress o
 test('E6: the batch questions form of needs_input is rejected, while counts.questions stays valid', () => {
   const batch = verdict({ status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [],
     questions: [{ id: 'a', question: 'q', options: [{ label: 'a', value: 'a' }] }] }, 'merge');
-  assert.deepEqual(batch.errors, ['questions is not a field of a merge report; its fields are: status, summary, changed_files, question, options, strategy, decisions, escalations, analysis, corrections']);
+  assert.deepEqual(batch.errors, ['questions is not a field of a merge report; its fields are: status, summary, changed_files, question, options']);
   const onlyBatch = verdict({ status: 'needs_input', summary: 's', changed_files: [],
     questions: [{ id: 'a', question: 'q', options: [] }] }, 'merge');
   assert.ok(onlyBatch.errors.some((e) => e.startsWith('question is missing')));

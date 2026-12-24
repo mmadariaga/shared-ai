@@ -7,7 +7,7 @@ TBD - created by archiving change sai-merge-runs-goal-driven. Update Purpose aft
 
 ### Requirement: merge-run machine holds identifiers only
 
-The `sai-state` registry SHALL register a `merge-run@1` machine built on the shared run core `sai-state/machines/run-core.js`. It SHALL accept the events `start {dir}`, `launch {method, branch, head, baseline}`, `stop {stop}`, `full-suite {tree}`, `attempt {obstacle}`, `escalate {obstacle}`, `answer {obstacle, choice}`, `record {ref, path}`, `close {outcome}`, and `status {}`. `full-suite` SHALL require a commit identifier as the tree hash and a running run, and SHALL store it in the `full_suite_tree` field, which records the tree hash of the last green full-suite run of the final verification (E2). `launch` SHALL require a method of `merge`, `rebase`, or `rebase-squash`, a branch, a pre-launch `HEAD` of 7 to 64 lowercase hex characters, an optional baseline path, and a running run. `stop` SHALL require a positive integer and a running run, and `close` SHALL clear the stop index. `record` SHALL accept the references `obstacle`, `finding`, `assumption`, `shortcut`, `simulation`, and `report-dir` as paths without duplicates, the `report-dir` reference listed in the run view as `report_dirs`, the `shortcut` reference, which names a stop's `stop-{n}-shortcuts.md`, as `shortcuts`, and the `simulation` reference, which names the pre-launch simulation file in its own private directory under the SAI temp root, as `simulations`. Each obstacle SHALL have a budget of three attempts, and an `answer` SHALL reset only that obstacle. Free text SHALL live in files in the run directory and never in an event.
+The `sai-state` registry SHALL register a `merge-run@2` machine built on the shared run core `sai-state/machines/run-core.js`. The `merge-run@1` machine of the previous version SHALL stay a different machine id that no new run uses. It SHALL accept the events `start {dir}`, `launch {method, branch, head, baseline}`, `stop {stop}`, `full-suite {tree}`, `attempt {obstacle}`, `escalate {obstacle}`, `answer {obstacle, choice}`, `record {ref, path}`, `close {outcome}`, and `status {}`. `full-suite` SHALL require a commit identifier as the tree hash and a running run, and SHALL store it in the `full_suite_tree` field, which records the tree hash of the last green full-suite run of the final verification (E2). `launch` SHALL require a method of `merge`, `rebase`, or `rebase-squash`, a branch, a pre-launch `HEAD` of 7 to 64 lowercase hex characters, an optional baseline path, and a running run. `stop` SHALL require a positive integer and a running run, and `close` SHALL clear the stop index. `record` SHALL accept the references `obstacle`, `finding`, `assumption`, `report-dir`, and `simulation` as paths without duplicates, the `report-dir` reference listed in the run view as `report_dirs`, and the `simulation` reference, which names the pre-launch simulation file in its own private directory under the SAI temp root, as `simulations`. Each obstacle SHALL have a budget of three attempts, and an `answer` SHALL reset only that obstacle. Free text SHALL live in files in the run directory and never in an event.
 
 #### Scenario: Launch records the run identifiers
 
@@ -29,15 +29,15 @@ The `sai-state` registry SHALL register a `merge-run@1` machine built on the sha
 - **WHEN** a running run receives `record` with ref `report-dir` and the same path twice
 - **THEN** the run view lists that path once under `report_dirs`
 
-#### Scenario: Shortcut files are recorded once
-
-- **WHEN** a running run receives `record` with ref `shortcut` and the same path twice
-- **THEN** the run view lists that path once under `shortcuts`
-
 #### Scenario: The simulation file is recorded once
 
 - **WHEN** a running run receives `record` with ref `simulation` and the same path twice
 - **THEN** the run view lists that path once under `simulations`
+
+#### Scenario: Shortcut files are recorded once
+
+- **WHEN** a running run receives `record` with ref `shortcut`, which no stop shortcut produces any longer
+- **THEN** the machine rejects the reference as unknown and the run view lists no `shortcuts`
 
 ### Requirement: Merge run session and run directory
 
@@ -70,11 +70,16 @@ The merge coordinator SHALL keep one `sai-state` session per run under the key `
 
 ### Requirement: Interrupted merge run resumes from the store and the git state
 
-After a context compaction, or when the start finds a run of the named branch in progress, the coordinator SHALL emit `status`, read the files the state references, and compare them with the git state (`MERGE_HEAD` or the rebase directory, unmerged and staged paths, and `git log`); the git state SHALL win over the store. It SHALL continue at the first unfinished part of the stop: a written but unstaged resolution is reviewed as it stands, a file that `stop-{n}-shortcuts.md` lists as a shortcut is not decided again but checked again with `merge.js shortcut` and staged, an unwritten stop starts at the shortcut, and an operation with nothing left to resolve goes to final verification. `sai-state merge-open` SHALL find the run that owns an operation in progress (`resumed`, `owned`, or `foreign`); without the store, it SHALL rebuild from the newest `merge-*` run directory holding `provenance.json` for the branch in this worktree whose `source_sha` is the commit the operation integrates, never from a run directory that a close kept (`closed.txt`, which `merge-close` and a stale close write), and a missing run directory SHALL leave the baseline unavailable. A `running` or `escalated` stored run whose git state shows no merge or rebase in progress SHALL be closed `stopped` by `merge-open` and reported as ended outside the run. A lost worker handle SHALL be replaced by a new worker, spending no attempt, that receives a hand-over file and its own report directory, and an `escalated` stage SHALL ask its question again.
+After compaction or resume the coordinator SHALL compare `status` and referenced files with the operation, index and log. Git wins: review unstaged resolutions as written, retain staged decisions and continue the first unfinished phase. `merge-open --probe` SHALL check ownership without opening or closing a run. For an active operation without a store it SHALL rebuild only from the newest unclosed run directory matching branch, worktree and integrated commit in provenance. A missing directory leaves the baseline unavailable. Without an active operation a live rebase or squash run whose provenance matches the pre-launch HEAD and current target branch and whose recorded source is integrated SHALL resume. Otherwise opening a stale live run SHALL close it stopped. A replacement SHALL receive a hand-over and its own report directory without spending an attempt; an unanswered escalation SHALL be asked again.
+
+#### Scenario: Rebase finished before interruption
+
+- **WHEN** a live rebase has integrated its source and review, corrections or tests remain
+- **THEN** the probe resumes before the staged-content and already-integrated guards, preserving staged corrections
 
 #### Scenario: Operation ended outside the run
 
-- **WHEN** the store records a running merge run but git shows no merge or rebase in progress
+- **WHEN** the store records a running merge run but git shows neither an active operation nor a finished rebase awaiting completion
 - **THEN** the coordinator closes the run as `stopped` and reports that the operation ended outside the run
 
 #### Scenario: A closed run is never resumed
@@ -94,14 +99,14 @@ After a context compaction, or when the start finds a run of the named branch in
 
 #### Scenario: Applied shortcut is not decided again
 
-- **WHEN** an interrupted run resumes at a stop whose `stop-{n}-shortcuts.md` already lists a shortcut file
-- **THEN** the coordinator checks that file again with `merge.js shortcut` and stages it, or leaves it staged, without deciding it again
+- **WHEN** an interrupted run resumes at a stop whose conflicted files are already staged
+- **THEN** the coordinator stages nothing again and continues from the git state without deciding those files again
 
 ### Requirement: Merge coordinator states the merge-run event shape
 
-The merge coordinator card SHALL point at `node <sai-state-path> --help merge-run@1` for the events, their fields, and their delivery forms, and SHALL restate none of them; that help SHALL list every event with its fields and the `--set` / `--set-path` delivery.
+The merge coordinator card SHALL point at `node <sai-state-path> --help merge-run@2` for the events, their fields, and their delivery forms, and SHALL restate none of them; that help SHALL list every event with its fields and the `--set` / `--set-path` delivery.
 
 #### Scenario: Status event carries its kind
 
-- **WHEN** the coordinator emits the opening `status` event to `merge-run@1`
+- **WHEN** the coordinator emits the opening `status` event to `merge-run@2`
 - **THEN** it sends the event as flags with `--set kind=status`, the form the machine help gives

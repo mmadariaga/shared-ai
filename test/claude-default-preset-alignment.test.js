@@ -132,5 +132,5 @@ test('generated opencode agents, command wrappers, and configuration match the c
   ]).filter(([name]) => /^(agents|commands|config)\//.test(name))
     .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   assert.equal(output.length, 38);
-  assert.equal(hash(JSON.stringify(output)), 'ac801acc10d12eb6fb2f017a34560d78b2d9e92b9af76ef11d96e24ebbd37fca');
+  assert.equal(hash(JSON.stringify(output)), 'f148572719e13d92a8c1015f5c65cbd832cb8fa7aa59d94fe098e720873e5298');
 });

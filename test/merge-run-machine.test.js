@@ -24,9 +24,9 @@ function run(...events) {
 const start = { kind: 'start', dir: '/tmp/claude-1000/sai/merge-1a2b' };
 const launch = { kind: 'launch', method: 'rebase-squash', branch: 'feature/login', head: HEAD, baseline: '/tmp/claude-1000/sai/merge-1a2b/baseline-dirty.txt' };
 
-test('merge-run@1 is registered, sits on the run core, and declares the machine contract', () => {
-  assert.ok(registry.has('merge-run@1'));
-  assert.equal(machine.machineId, 'merge-run@1');
+test('merge-run@2 is registered, sits on the run core, and declares the machine contract', () => {
+  assert.ok(registry.has('merge-run@2'));
+  assert.equal(machine.machineId, 'merge-run@2');
   assert.equal(typeof machine.transition, 'function');
   assert.equal(typeof machine.project, 'function');
   assert.equal(machine.initialState.stage, 'idle');
@@ -56,16 +56,6 @@ test('launch rejects an unknown method, a free-text branch, a malformed HEAD, an
   assert.equal(machine.transition(machine.initialState, launch).rejected, 'run is not running');
 });
 
-test('stop names the conflict stop in progress and close clears it', () => {
-  const stopOne = run(start, launch, { kind: 'stop', stop: 1 });
-  assert.equal(stopOne.run.stop, '1');
-  assert.equal(machine.transition(stopOne.state, { kind: 'stop', stop: 2 }).run.stop, '2');
-  assert.equal(machine.transition(stopOne.state, { kind: 'stop', stop: 0 }).rejected, 'stop index must be a positive integer');
-  assert.equal(machine.transition(stopOne.state, { kind: 'stop', stop: 'first' }).rejected, 'stop index must be a positive integer');
-  const closed = machine.transition(stopOne.state, { kind: 'close', outcome: 'completed' });
-  assert.equal(closed.run.stop, '');
-  assert.equal(closed.run.method, 'rebase-squash', 'the method, branch, and head stay for the report');
-});
 
 test('each obstacle has a budget of three attempts, and an answer resets only that obstacle', () => {
   let state = run(start).state;
@@ -107,38 +97,22 @@ test('the pre-launch simulation file is recorded as a path, once', () => {
   assert.deepEqual(result.run.simulations, [file]);
 });
 
-test('a finished run does not block the next start; an interrupted one still resumes', () => {
+
+
+test('a finished run does not block the next start, and a run with a launch resumes', () => {
   const next = { kind: 'start', dir: '/tmp/claude-1000/sai/merge-3c4d' };
-  const finished = run(start, launch, { kind: 'stop', stop: 1 }, { kind: 'close', outcome: 'completed' });
+  const finished = run(start, launch, { kind: 'close', outcome: 'completed' });
   const fresh = machine.transition(finished.state, next);
   assert.equal(fresh.state.stage, 'running');
   assert.equal(fresh.run.method, '');
   assert.equal(fresh.run.head, '');
-  const interrupted = run(start, launch, { kind: 'stop', stop: 2 });
+  const interrupted = run(start, launch);
   assert.equal(machine.transition(interrupted.state, next).rejected, 'ALREADY_RUNNING');
-  assert.equal(interrupted.run.stop, '2', 'the stop survives for the resume');
+  assert.equal(interrupted.run.method, 'rebase-squash', 'the method survives for the resume');
 });
 
-test('the sai-state store carries the run view under the session key and resumes it', () => {
-  const call = (args, input) => {
-    const result = spawnSync(process.execPath, [SAI_STATE_TOOL, ...args], { encoding: 'utf8', input: input || '' });
-    return { status: result.status, payload: result.stdout.trim() ? JSON.parse(result.stdout) : null };
-  };
-  const key = `merge-run-test-${process.pid}-${Date.now()}`;
-  const id = call(['spawn', '--key', key]).payload.id;
-  try {
-    const emit = event => call(['emit', id, 'merge-run@1', '-'], JSON.stringify(event));
-    assert.equal(emit(start).payload.stage, 'running');
-    emit(launch);
-    emit({ kind: 'stop', stop: 1 });
-    const status = emit({ kind: 'status' }).payload;
-    assert.equal(status.stage, 'running');
-    assert.equal(status.run.branch, 'feature/login');
-    assert.equal(status.run.head, HEAD);
-    assert.equal(status.run.stop, '1');
-    assert.equal(status.next.follow, 'none');
-    assert.equal(emit({ kind: 'bogus' }).status, 1);
-  } finally {
-    call(['close', id]);
-  }
+test('the full-suite tree is recorded, and a malformed tree is rejected', () => {
+  const green = run(start, launch, { kind: 'full-suite', tree: HEAD });
+  assert.equal(green.run.full_suite_tree, HEAD);
+  assert.equal(machine.transition(green.state, { kind: 'full-suite', tree: 'zz' }).rejected, 'tree hash required');
 });

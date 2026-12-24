@@ -967,7 +967,7 @@ function checkPrTitleRules(title) {
  * The stage machine emission surface includes:
  *   - sai-state commands (emit, spawn, close, reset, etc.)
  *   - bin/sai-state.js file reference
- *   - Stage machine IDs (explore-idea@1, explore-slice@1, spec-steps@1, design-steps@1, plan-run@1, implement-run@1, merge-run@1, review-steps@1, security-steps@1, performance-steps@1, accessibility-steps@1)
+ *   - Stage machine IDs (explore-idea@1, explore-slice@1, spec-steps@1, design-steps@1, plan-run@1, implement-run@1, merge-run@2, review-steps@1, security-steps@1, performance-steps@1, accessibility-steps@1)
  *   - Legacy /emit HTTP command
  */
 function checkWorkerEmissionOwnership(content) {

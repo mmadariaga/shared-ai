@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 36.8k; with every on-demand file: 236.6k. |
+| Size | Always loaded: 36.8k; with every on-demand file: 237.1k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -214,12 +214,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 36.8k; with every on-demand file: 236.6k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 36.8k; with every on-demand file: 237.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 34 conditional, 5 skills, 0 unresolved, 236.7k chars
+graph: 1 entries, 37 nodes, 34 conditional, 5 skills, 0 unresolved, 237.1k chars
 commands/sai-build.md  (0.7k)
   [skill] fetch
   sai/commands/build/coordinator.md  (16.5k)
@@ -247,7 +247,7 @@ commands/sai-build.md  (0.7k)
       ? [skill] budget-executor
       ? [skill] budget-explorer
       ? sai/policies/obstacle-escalation.md  (6.4k)
-      ? sai/policies/test-execution.md  (16.3k)
+      ? sai/policies/test-execution.md  (16.8k)
       ? sai/policies/finding-state.md  (3.4k)
       ? sai/policies/incremental-review.md  (4.5k)
       ? sai/policies/artifact-review-contract.md  (4.8k)
@@ -296,7 +296,7 @@ flowchart LR
         N24["🔗 budget-executor skill"]
         N25["🔗 budget-explorer skill"]
         N26["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N27["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
+        N27["policies/test-execution.md (16.8k)<br/>choose, run, classify tests"]
         N28["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
         N29["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N30["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]

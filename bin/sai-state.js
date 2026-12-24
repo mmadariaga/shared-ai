@@ -567,7 +567,7 @@ function persistMachineOutcome(id, record, machineId, nextState, eventId, wire, 
 }
 
 // Flags that never take a value, so a following `-` stays positional.
-const BOOLEAN_FLAGS = new Set(['progress', 'export', 'autostash']);
+const BOOLEAN_FLAGS = new Set(['progress', 'export', 'autostash', 'probe']);
 
 // Document flags: `--document-file` is repeatable and each `--verdicts-file`
 // belongs to the document file named before it. They are collected in order in
@@ -1649,9 +1649,9 @@ function mergeTools(verb, harness) {
   return { tempRoot, transfer: require(path.join(path.dirname(detectorPath), 'subagent-reports.js')) };
 }
 
-// The merge-run@1 session of one key: its id, the projected run view, and the revision a write must match.
+// The merge-run@2 session of one key: its id, the projected run view, and the revision a write must match.
 function mergeSession(key) {
-  const machine = registry.get('merge-run@1');
+  const machine = registry.get('merge-run@2');
   const id = deriveUuidFromKey(key);
   const { record } = readSessionRecord(id, { strict: true });
   const machines = stateByMachineMap(record);
@@ -1660,11 +1660,13 @@ function mergeSession(key) {
       (Object.hasOwn(machines, machine.machineId) && !['idle', 'running', 'escalated', 'completed', 'stopped'].includes(entry?.state?.stage))) {
     throw new Error('The saved merge state is unreadable; its file was left in place');
   }
-  return { id, record, run: machine.project(entry ? entry.state : machine.initialState).run, revision: revisionOf(record) };
+  // A session that holds only the merge-run@1 state of the previous version is never resumed (E11).
+  const legacy = Object.hasOwn(machines, 'merge-run@1') && !Object.hasOwn(machines, machine.machineId);
+  return { id, record, legacy, run: machine.project(entry ? entry.state : machine.initialState).run, revision: revisionOf(record) };
 }
 
 function mergeEmit(session, event) {
-  const { payload, code } = runEmit(session.id, 'merge-run@1', () => ({ event }), null, session.revision);
+  const { payload, code } = runEmit(session.id, 'merge-run@2', () => ({ event }), null, session.revision);
   if (code !== 0 || payload.rejected) throw Object.assign(new Error(payload.detail || payload.rejected || payload.error), { code: payload.error });
   session.revision += 1;
   return payload;
@@ -1688,7 +1690,7 @@ function commandMergeOpen(named) {
     if (!tools) return;
     const opened = require('../sai-state/merge-open.js').openMerge({
       branch, worktreeId, harness: named.harness, cwd: named.cwd, simulation: typeof named.simulation === 'string' ? named.simulation : null,
-      autostash: named.autostash === true, tempRoot: tools.tempRoot,
+      autostash: named.autostash === true, probe: named.probe === true, tempRoot: tools.tempRoot,
       sessionOf: name => mergeSession(`merge-${worktreeId}-${name}`),
       emit: mergeEmit,
     });
@@ -1709,12 +1711,12 @@ function commandMergeClose(named) {
     }
     const tools = mergeTools('merge-close', named.harness);
     if (!tools) return;
-    const machine = registry.get('merge-run@1');
+    const machine = registry.get('merge-run@2');
     const loaded = readSessionRecord(named.id, { strict: true });
     if (!loaded.record) throw new Error('No merge session exists under this id: use the run-state.md fallback');
     const machines = stateByMachineMap(loaded.record);
     const entry = machines[machine.machineId];
-    if (!entry) throw new Error('The session holds no merge-run@1 state');
+    if (!entry) throw new Error('The session holds no merge-run@2 state');
     const session = { id: named.id, revision: revisionOf(loaded.record) };
     const closed = require('../sai-state/merge-close.js').closeMerge({
       outcome: named.outcome, harness: named.harness, run: machine.project(entry.state).run,
@@ -1930,20 +1932,22 @@ const USAGE = {
       positionals: { max: 0 },
     },
     'merge-open': {
-      usage: [`${SS} merge-open [--note <text>] --worktree-id <id> --harness <claude|opencode> --cwd <project-root> [--branch <branch>] [--simulation <file>] [--autostash]`],
+      usage: [`${SS} merge-open [--note <text>] --worktree-id <id> --harness <claude|opencode> --cwd <project-root> [--branch <branch>] [--probe] [--simulation <file>] [--autostash]`],
       notes: ['Opens the /sai-merge run of the session keyed merge-{worktree_id}-{branch} (worktree_id from merge.js preflight), once per invocation.',
         'With a merge or rebase in progress it creates nothing: it finds the branches pointing at the integrated commit (MERGE_HEAD, or the rebase onto) and answers',
         '  resumed {id, branch, store: present, run, run_dir, run_dir_status: present|gone} for a running or escalated run of --branch, owned {owner_branch, id} for another branch\'s run,',
+        '  legacy {id, branch, reason} for a session the previous version of /sai-merge started (merge-run@1): never resumed, its operation stays in progress,',
         '  resumed {store: lost, run_dir} when no session holds it but the newest merge-* run directory of the temp root holds a provenance.json of --branch in this worktree',
         '  whose source_sha is the integrated commit, and no closed.txt (a run that merge-close or a stale close ended is never resumed), or foreign {branches}.',
-        'Otherwise --branch is required. A running or escalated run is closed stopped (verdict stale-closed {id, run_dir, residue}; its run directory gets closed.txt, the simulation directory is removed).',
+        'Otherwise --branch is required. A live rebase whose recorded source is integrated on its target branch answers resumed for pending review, corrections or tests.',
+        '--probe checks for a resume without opening or closing a run (none when no resume applies). Otherwise a stale live run closes stopped (stale-closed {id, run_dir, residue}).',
         'Any other stage opens fresh {id, run_dir, baseline, stash_base, simulation}: a temp-root run directory (prefix merge-), start, record simulation when given,',
         '  stash-base.txt (refs/stash or none) with --autostash, and baseline-dirty.txt (git status --porcelain), the dirty git state.',
         'It owns the simulation directory: an opening failure removes it and the run directory, closes a started run stopped, and exits 1 with {ok: false, error, detail}.', NOTE_FLAG],
       examples: [`${SS} merge-open --note "open the merge run" --worktree-id 0123456789abcdef --harness claude --cwd . --branch feature --simulation /tmp/claude-1000/sai/merge-simulation-abc123/simulation.json --autostash`,
         `${SS} merge-open --worktree-id 0123456789abcdef --harness opencode --cwd .`],
       flags: { '--note': { once: true }, '--worktree-id': { once: true }, '--harness': { once: true, values: ['claude', 'opencode'] }, '--cwd': { once: true },
-        '--branch': { once: true }, '--simulation': { once: true }, '--autostash': false },
+        '--branch': { once: true }, '--simulation': { once: true }, '--autostash': false, '--probe': false },
       required: ['--worktree-id', '--harness', '--cwd'],
       positionals: { max: 0 },
     },

@@ -3,83 +3,91 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 2.6k; with every on-demand file: 2.6k. |
-| Card | `sai/commands/merge/worker.md` (+ the step file each `Active step` pointer names, under `sai/commands/merge/steps/`) |
+| Size | Always loaded: 8.7k; with every on-demand file: 42.5k. |
+| Card | `sai/commands/merge/worker.md` |
 | Binding | `sai/orchestration/workers/bindings/merge-worker.md` |
-| Dispatched by | [`/sai-merge`](../commands/sai-merge.md): conflict stop steps 3–4 and review fix rounds, Final steps 1–2 |
+| Dispatched by | [`/sai-merge`](../commands/sai-merge.md): one integrator per run, and one fresh reviewer |
 
 ## Role
 
-The judge of one `/sai-merge` run: it serves every conflict stop of a rebase
-and every final-tree and test correction, and its history is its memory across
-them. It decides by commit intent and writes only resolution text through
-`merge.js write`, which places the bytes and records the resolution payload;
-every git mutation, test run, staging, review, and the ADR/DDR renumbering
-belongs to the coordinator and the tool. It asks the user nothing and
-dispatches no subagent.
+The merge worker of one `/sai-merge` run. In integrator mode it takes the
+launched operation to a finalized commit: it resolves each conflict by commit
+intent, writes the result, repairs ADR/DDR collisions, runs the selected tests,
+and commits. In reviewer mode it is a fresh instance that reads the final tree
+and writes nothing. It asks the user nothing and dispatches no subagent; the
+coordinator carries its escalations to the user.
 
 ## Flow
 
-**Prompts:** Always loaded: 18.5k; with every on-demand file: 20.2k.
+**Prompts:** Always loaded: 8.7k; with every on-demand file: 8.7k.
 
 ```mermaid
 flowchart TD
-    R["§ Lifetime<br/>a replacement reads its hand-over first"] --> MSG
-    subgraph WK["merge/worker.md (2.6k)"]
-        MSG["§ Messages<br/>strip the Chat language lines · summary in that language"]
-        MSG --> PT{"Active step: &lt;id&gt; — follow &lt;path&gt;?"}
-        PT -->|"no pointer"| FIXR["Fix round or answer: the active step stays"]
-        PT -->|"pointer: fetch the step file once per session"| STEP
-    end
-    subgraph SP["merge/steps/"]
-        STEP{"Active step"}
-        STEP -->|resolve| RS["steps/resolve.md (7.9k)<br/>§ Decide by commit intent"]
-        STEP -->|reuse| RU["steps/reuse.md (1.5k)<br/>apply the recipe, no new recipe"]
-        STEP -->|final-correction| FC["steps/final-correction.md (2.0k)<br/>propose ranges for the findings"]
-        STEP -->|test-correction| TC["steps/test-correction.md (1.9k)<br/>propose ranges from the failure record"]
-        RS --> ES{"Escalation?"}
-        ES -->|yes| SR["escalation report: decisions + escalations, nothing written"]
-        ES -->|no| WR>"merge.js write --record --input-file payload --resolution record<br/>(or a correction snapshot, no --resolution)"]
-        WR --> RR["Result: decisions, resolution {path, sha256}, optional recipe"]
-        RU --> WR
-    end
-    FIXR --> STEP
-    RS & RU & FC & TC -.- CM["steps/common.md (2.6k)<br/>Sides · Provenance · Commit intent · Conflict bundle"]
-    RS & TC -.->|"authoring code"| CQ["code-quality-priority-stack.md (1.7k)"]
-    SR & RR & FC & TC --> PUT>"subagent-reports.js put --exclusive --command merge<br/>(validates first) into the named file → closing line"]
-    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class CQ lazy
+    MODE{"merge/worker.md (8.7k): the message names the mode"}
+    MODE -->|integrator| INT["Integration: resolve by commit intent, preserve deletions"]
+    MODE -->|reviewer| REV["Review: read the final tree vs the source,<br/>report findings, write nothing"]
+    INT --> ESC{"Commit intent undecidable?"}
+    ESC -->|yes| ESCR["Report escalations, write nothing for those conflicts"]
+    ESC -->|no| STG["Stage and continue rebase through all stops"]
+    STG --> COL["Check archives and repair collisions even after clean launch"]
+    COL --> NEXT{"Next message"}
+    NEXT -->|verify| VER["Selected tests; full suite only for production or build conflicts"]
+    NEXT -->|"findings"| FIX["Correct each listed defect once, stage"]
+    NEXT -->|"failing tests"| TF["Correct each listed failing test once, rerun"]
+    NEXT -->|"finalize"| FIN["Merge commit, or the rebase's correction commit; report HEAD"]
+    REV --> RP["Report findings, each {identifier, location, issue}"]
 ```
 
-The step files are not in this worker's Load tree: the coordinator's pointer
-line names them, and the worker fetches each one once per session. Every step
-fetches `steps/common.md`, and `reuse` fetches `steps/resolve.md`. `resolve`
-and `test-correction` load `code-quality-priority-stack.md` (`Fetch?`) only
-before authoring code. A correction snapshot authorizes byte ranges only; a
-correction has no resolution record and no `decisions`. `merge.js` is resolved
-with the fetch tool in path mode; the worker loads no `remember.md` or
-`tool-resolution.md`.
+The worker loads `merge.js` by its path in path mode and reads the coordinator's
+run directory before anything else. Code authorship loads `code-quality-priority-stack.md` first. Verification follows
+`test-execution.md`, loaded `Fetch?` before the first test run. A merge with no
+conflict and no correction runs no test.
 
-**§ Boundaries:** read-only git commands only, no rename, no staging, no test
-run (it reads the coordinator's failure record), no subagent; every path
-`merge.js write` placed goes into `changed_files`. A blocker it cannot report
-in the step's schema is a `failed` report naming it and the path.
+**§ Boundaries:** read-only git commands, plus the mutating ones the invocation
+authorizes (staging, checkouts of a whole side, `git mv` for a repair, the
+commits, and `GIT_EDITOR=true git rebase --continue`); never push, amend, force,
+abort, or change config; no subagent. A blocker it cannot resolve is a `failed`
+report naming it and the path.
 
 > **Links:** [`/sai-merge`](../commands/sai-merge.md)
 
 ## Load tree
 
-Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 2.6k; with every on-demand file: 2.6k.
+Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 8.7k; with every on-demand file: 42.5k.
 
 Raw `fetch.js` output:
 
 ```text
-sai/commands/merge/worker.md  (2.6k)
+graph: 1 entries, 7 nodes, 6 conditional, 0 skills, 0 unresolved, 42.4k chars
+sai/commands/merge/worker.md  (8.7k)
+  ? sai/policies/code-quality-priority-stack.md  (1.7k)
+  ? sai/policies/test-execution.md  (16.8k)
+    ? sai/policies/tool-resolution.md  (7.8k)
+      ? sai/policies/tool-call-notes.md  (2.7k)
+      ? sai/policies/tool-source.md  (1.6k)
+    ? sai/policies/tool-results.md  (3.2k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/merge/worker.md (2.6k)"]
+    N0["commands/merge/worker.md (8.7k)"]
+    subgraph ONDEMAND["On demand (Fetch?)"]
+        N1["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
+        N2["policies/test-execution.md (16.8k)<br/>choose, run, classify tests"]
+        N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N5["policies/tool-source.md (1.6k)"]
+        N6["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+    end
+    N0 -.->|"on demand"| N1
+    N0 -.->|"on demand"| N2
+    N2 --> N3
+    N3 --> N4
+    N3 --> N5
+    N2 -.->|"before reading a tool result"| N6
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class N1,N2,N3,N4,N5,N6 lazy
+    style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
 ## Links

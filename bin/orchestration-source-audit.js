@@ -64,10 +64,10 @@ const TEST_REFERENCE_ALIASES = ['claude-loader.md', 'opencode-loader.md'];
 const MAINTAINED_ROOTS = [
   'sai',
   'fixtures',
+  'docs/glossary',
 ];
 const MAINTAINED_ROOT_FILES = [
   'AGENTS.md',
-  'GLOSSARY.md',
   'README.md',
 ];
 const FIXED_LIVE_CONTRACT_INVENTORY = [
