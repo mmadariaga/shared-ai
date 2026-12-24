@@ -28,11 +28,15 @@ The install, merge, and messaging logic SHALL derive the install target, the sai
 - **THEN** commands, sai content, skills, agents, and the merged permission entry land under that directory
 
 ### Requirement: Harness detection on the resolved root
-detectInstalledEditors and the doctor harness inventory SHALL check the resolved opencode base instead of the hardcoded default while still honoring explicit base overrides for tests.
+detectInstalledEditors SHALL keep checking the resolved opencode base instead of the hardcoded default while still honoring explicit base overrides for tests. The doctor harness inventory SHALL check the resolved opencode base and SHALL also require the `opencode` executable on `PATH`: the base alone does not make opencode installed for doctor.
 
 #### Scenario: XDG opencode reported as installed
-- **WHEN** the resolved root exists on disk under a custom location
-- **THEN** detection reports Opencode as installed instead of absent
+- **WHEN** doctor checks the resolved root, which exists on disk under a custom location, and the `opencode` executable is on `PATH`
+- **THEN** doctor reports Opencode as installed instead of absent
+
+#### Scenario: Resolved root without the executable
+- **WHEN** the resolved root exists on disk and the `opencode` executable is not on `PATH`
+- **THEN** doctor reports Opencode as not installed, while installer detection still finds it by its directory
 
 ### Requirement: Shared resolver consumption with preserved injection
 The shared resolver SHALL be the module `skills/universal/fetch/harness-root.js`, installed beside `fetch.js` for Claude Code and opencode and required from `bin/` in the repository, and it SHALL resolve the global root of both harnesses. The fetch tool, the installer, the permission-rule derivation, model customization, uninstall enumeration, and doctor SHALL consume it and SHALL keep no root resolution of their own, and SHALL honor explicit destBase, opencodeBase, and global agent or command root arguments without pinning tests to the hardcoded value. A caller MAY supply its own home directory, environment, and `opencode debug paths` probe to the resolver.

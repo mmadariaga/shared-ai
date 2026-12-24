@@ -47,6 +47,7 @@ async function runDoctor({ projectRoot, claudeBase, opencodeBase, json = true })
   const chunks = [];
   out.on('data', chunk => chunks.push(chunk));
   const code = await doctor({
+    executableOnPath: () => true,
     argv: json ? ['--json'] : [],
     projectRoot,
     claudeBase,

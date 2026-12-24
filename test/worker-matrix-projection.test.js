@@ -418,6 +418,7 @@ test('install, doctor, and uninstall enumerate the same matrix-derived inventori
     }
     const capture = collectOut();
     const code = await main({
+      executableOnPath: () => true,
       argv: ['--json'],
       projectRoot,
       claudeBase,

@@ -154,6 +154,7 @@ async function runDoctor({ claudeBase, opencodeBase, execOpencode, execOpenspec 
   out.on('data', chunk => chunks.push(chunk));
   try {
     const code = await main({
+    executableOnPath: () => true,
       argv: ['--json', '--offline'],
       projectRoot,
       claudeBase,

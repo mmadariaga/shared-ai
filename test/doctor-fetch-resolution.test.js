@@ -44,6 +44,7 @@ function nonexistentPath(prefix) {
 async function runDoctor({ projectRoot, claudeBase, opencodeBase }) {
   const { stream: out, end } = collectOut();
   const code = await main({
+    executableOnPath: () => true,
     argv: ['--json'],
     projectRoot,
     claudeBase,

@@ -171,6 +171,7 @@ for (const harness of ['claude', 'opencode']) {
     assert.match(tuned, /^model: custom-model$/m);
     fs.writeFileSync(command, tuned + '\nMy rule.\n');
     const options = {
+      executableOnPath: () => true,
       argv: ['--json', '--offline'], projectRoot: project,
       claudeBase: harness === 'claude' ? global : path.join(root, 'no-claude'),
       opencodeBase: harness === 'opencode' ? global : path.join(root, 'no-opencode'),
