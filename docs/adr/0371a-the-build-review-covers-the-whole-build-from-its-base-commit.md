@@ -1,4 +1,4 @@
-# ADR 0371: The build review covers the whole build from its base commit
+# ADR 0371a: The build review covers the whole build from its base commit
 
 <!-- adr-index: supersedes 0293 -->
 

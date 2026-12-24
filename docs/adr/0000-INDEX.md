@@ -329,7 +329,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0292 — Plan and Build share the Git and execution-proof tools](./0292-plan-and-build-share-the-git-and-proof-tools.md) — Refs 0286, Refs 0285
 - [0293 — Build records the closed expert stage and its review base](./0293-build-records-the-closed-expert-stage-and-its-review-base.md) — Refs 0292
 - [0348 — The expert-change list loads only at its relay](./0348-the-expert-change-list-loads-only-at-its-relay.md) — Refs 0244, Refs 0293
-- [0371 — The build review covers the whole build from its base commit](./0371-the-build-review-covers-the-whole-build-from-its-base-commit.md) — Supersedes 0293 (review-base clauses)
+- [0371a — The build review covers the whole build from its base commit](./0371a-the-build-review-covers-the-whole-build-from-its-base-commit.md) — Supersedes 0293 (review-base clauses)
 - [0372 — The code owner has the last word on the build review](./0372-the-code-owner-has-the-last-word-on-the-build-review.md) — Refs 0371
 
 ### `/sai-build-new`, `/sai-3-implement-new`, and `/sai-4-review-new`
@@ -351,7 +351,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0362 — Plan RED owns the design decisions once it starts](./0362-plan-red-owns-the-design-decisions.md) — Refs 0227a
 - [0363 — The design worker is disposed on delivery](./0363-design-worker-is-disposed-on-delivery.md) — **Amends** 0202
 - [0364 — Design delivers a verified Test Command](./0364-design-delivers-a-verified-test-command.md) — **Amends** 0070
-- [0371 — Ask every start-up question of Plan and Direct Build in one round](./0371-start-questions-in-one-round.md) — **Amends** 0282
+- [0371b — Ask every start-up question of Plan and Direct Build in one round](./0371b-start-questions-in-one-round.md) — **Amends** 0282
 
 ### `/sai-deep-review`, `/sai-5-security`, `/sai-6-performance`, and `/sai-7-accessibility`
 
@@ -915,7 +915,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0365](./0365-explore-hands-direct-build-off.md) | refs | [0226](./0226-direct-build-run-state-in-store-on-explore-route.md) |
 | [0366](./0366-claude-coordinators-inherit-session-model.md) | amends | [0257](./0257-install-claude-code-commands-per-project.md) |
 | [0368](./0368-the-watch-reports-a-saved-report-whose-handback-did-not-arrive.md) | amends | [0299](./0299-hung-workers-are-detected-by-directory-activity.md) |
-| [0371](./0371-the-build-review-covers-the-whole-build-from-its-base-commit.md) | supersedes (review-base clauses) | [0293](./0293-build-records-the-closed-expert-stage-and-its-review-base.md) |
+| [0371](./0371a-the-build-review-covers-the-whole-build-from-its-base-commit.md) | supersedes (review-base clauses) | [0293](./0293-build-records-the-closed-expert-stage-and-its-review-base.md) |
 
 ## Superseded ADRs (historical)
 
