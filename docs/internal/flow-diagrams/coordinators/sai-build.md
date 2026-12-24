@@ -122,7 +122,7 @@ flowchart TD
         X1["1. § Workers creates the expert on first need<br/>(Fetch? expert.md (10.0k) § Worker pass): mode mutations,<br/>Allowed write paths = product + eligible new siblings"]
         X1 --> X2["2. Receive its report (a first invalid one goes back once, expert.md (10.0k))<br/>(stays invalid / missing / failed = failed pass → scope,<br/>restore pre-stage content, no commit, emit code_owner implementer;<br/>restore-uncertain stops)"]
         X2 --> X3>"3. Run the attribution<br/>plan-git.js scope over product.txt"]
-        X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker); none kept or no answer →<br/>create one (green-worker binding), relay + hand-over<br/>(with a rotation's pending hand-off) as its creation message"]
+        X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker); none kept or no answer →<br/>create one (green-worker binding), relay + hand-over as its creation message"]
         X4 --> X5["5. Continue the expert with the answers<br/>(¶ Feedback round)"]
         X5 --> X6{"6. The pass changed files<br/>and round < 3?"}
         X6 -->|yes| X2
