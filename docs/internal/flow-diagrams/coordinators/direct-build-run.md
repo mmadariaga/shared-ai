@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 81.1k; with every on-demand file: 139.7k. |
+| Size | Always loaded: 82.7k; with every on-demand file: 141.5k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -135,7 +135,7 @@ Item mapping: `Build/Implement` is Steps 1 and 2b, `Backfill` is Steps 3, 4, 5, 
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 58.1k; with every on-demand file: 58.1k.
+**Prompts:** Always loaded: 58.5k; with every on-demand file: 58.5k.
 
 ```mermaid
 sequenceDiagram
@@ -143,7 +143,7 @@ sequenceDiagram
     box rgba(37,99,235,0.12) Subagents
         participant I as sai-direct-build-worker<br/>direct-build/worker.md (9.6k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
-        participant E as sai-expert-worker<br/>expert/worker.md (10.2k)
+        participant E as sai-expert-worker<br/>expert/worker.md (10.6k)
         participant A as sai-archive-worker<br/>archive/worker.md (1.5k) → archive/steps/direct-build-execute.md (7.7k), archive/steps/commit-message.md (1.2k)
     end
     C->>C: launch: slice_snapshot · baseline-dirty.txt · records · message · guard snapshot
@@ -185,12 +185,12 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 81.1k; with every on-demand file: 139.7k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 82.7k; with every on-demand file: 141.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 25 nodes, 15 conditional, 1 skills, 0 unresolved, 139.8k chars
+graph: 1 entries, 26 nodes, 15 conditional, 1 skills, 0 unresolved, 141.6k chars
 sai/commands/direct-build/run.md  (21.6k)
   [skill] safe-operations
   sai/policies/test-execution.md  (16.3k)
@@ -216,7 +216,7 @@ sai/commands/direct-build/run.md  (21.6k)
   ? sai/commands/direct-build/expert-stage.md  (6.4k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
-  ? sai/policies/implementation-closing-report.md  (4.6k)
+  ? sai/policies/implementation-closing-report.md  (4.8k)
   ? sai/policies/autonomy-audit-log.md  (0.9k)
 ```
 
@@ -228,29 +228,30 @@ flowchart LR
         N2["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
         N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N5["policies/command-execution.md (4.1k)<br/>command mutation points"]
-        N6["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N7["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
-        N9["🔗 orchestration/workers/bindings/direct-build-worker.md (1.8k)<br/>binding: creates sai-direct-build-worker"]
-        N10["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]
-        N11["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
+        N5["policies/tool-source.md (1.6k)"]
+        N6["policies/command-execution.md (4.1k)<br/>command mutation points"]
+        N7["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N8["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N10["🔗 orchestration/workers/bindings/direct-build-worker.md (1.8k)<br/>binding: creates sai-direct-build-worker"]
+        N11["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]
+        N12["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N8["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N12["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
-        N13["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N14["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
-        N15["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
-        N16["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N17["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
-        N18["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N19["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
-        N20["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
-        N21["commands/direct-build/expert-stage.md (6.4k)<br/>Step 6c expert stage"]
-        N22["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N23["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N24["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
-        N25["policies/autonomy-audit-log.md (0.9k)"]
+        N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N13["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
+        N14["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N15["policies/backfill-draft-validation.md (3.7k)<br/>draft CLI validation"]
+        N16["policies/issue-origin-preservation.md (3.7k)<br/>Backlog and Explore origin"]
+        N17["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N18["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
+        N19["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N20["policies/adr-ddr-criteria.md (1.9k)<br/>decision-record routing"]
+        N21["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
+        N22["commands/direct-build/expert-stage.md (6.4k)<br/>Step 6c expert stage"]
+        N23["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
+        N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N25["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
+        N26["policies/autonomy-audit-log.md (0.9k)"]
     end
     N0 --> N1
     N0 --> N2
@@ -263,22 +264,23 @@ flowchart LR
     N8 -.->|"progress report to a step machine"| N9
     N0 --> N10
     N0 --> N11
-    N0 -.->|"Step 3, worker route"| N12
-    N12 -.->|"route query answers opencode"| N13
-    N0 -.->|"Step 4"| N14
-    N0 -.->|"Step 3"| N15
-    N15 -.->|"before reading a tool result"| N16
-    N15 -.->|"document registration, amendment, or export"| N17
-    N17 --> N18
-    N0 -.->|"Step 5"| N19
-    N0 -.->|"Step 5, a decision qualifies"| N20
-    N0 -.->|"Step 6c"| N21
-    N21 -.->|"creating the expert"| N22
-    N0 -.->|"first obstacle"| N23
-    N0 -.->|"terminal close"| N24
-    N0 -.->|"on demand"| N25
+    N0 --> N12
+    N0 -.->|"Step 3, worker route"| N13
+    N13 -.->|"route query answers opencode"| N14
+    N0 -.->|"Step 4"| N15
+    N0 -.->|"Step 3"| N16
+    N16 -.->|"before reading a tool result"| N17
+    N16 -.->|"document registration, amendment, or export"| N18
+    N18 --> N19
+    N0 -.->|"Step 5"| N20
+    N0 -.->|"Step 5, a decision qualifies"| N21
+    N0 -.->|"Step 6c"| N22
+    N22 -.->|"creating the expert"| N23
+    N0 -.->|"first obstacle"| N24
+    N0 -.->|"terminal close"| N25
+    N0 -.->|"on demand"| N26
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N8,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25 lazy
+    class N9,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

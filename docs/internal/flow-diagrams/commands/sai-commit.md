@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 49.3k; with every on-demand file: 72.1k. |
+| Size | Always loaded: 50.9k; with every on-demand file: 73.7k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md`) |
@@ -100,12 +100,12 @@ The worker is disposed before the closing text, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 49.3k; with every on-demand file: 72.1k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 50.9k; with every on-demand file: 73.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 5 conditional, 3 skills, 0 unresolved, 72.2k chars
+graph: 1 entries, 16 nodes, 5 conditional, 3 skills, 0 unresolved, 73.8k chars
 commands/sai-commit.md  (0.5k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (5.1k)
@@ -139,10 +139,11 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N11["🔗 orchestration/workers/bindings/commit-worker.md (1.8k)<br/>binding: creates sai-commit-worker"]
-        N12["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N9["policies/tool-source.md (1.6k)"]
+        N10["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N11["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N12["🔗 orchestration/workers/bindings/commit-worker.md (1.8k)<br/>binding: creates sai-commit-worker"]
+        N13["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (single task) |
-| Size | Always loaded: 6.1k; with every on-demand file: 6.1k. |
+| Size | Always loaded: 7.9k; with every on-demand file: 7.9k. |
 | Agent file | `agents/{harness}/budget-subagent.md` → `sai/policies/budget-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-subagent/SKILL.md`, loaded through [budget](../skills/budget.md) or directly |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -42,7 +42,7 @@ the [design segment](../coordinators/plan-design-segment.md), and
 
 ## Load tree
 
-Root: `agents/claude/budget-subagent.md`, installed as `agents/budget-subagent.md`. Always loaded: 6.1k; with every on-demand file: 6.1k.
+Root: `agents/claude/budget-subagent.md`, installed as `agents/budget-subagent.md`. Always loaded: 7.9k; with every on-demand file: 7.9k.
 
 Raw `fetch.js` output:
 
@@ -50,7 +50,8 @@ Raw `fetch.js` output:
 agents/budget-subagent.md  (0.4k)
   [skill] fetch
   sai/policies/budget-agent.md  (1.7k)
-    sai/policies/subagent-worker.md  (4.0k)
+    sai/policies/subagent-worker.md  (4.2k)
+      sai/policies/tool-source.md  (1.6k)
 ```
 
 ```mermaid
@@ -59,7 +60,8 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["policies/budget-agent.md (1.7k)<br/>single-task contract"]
-        N3["policies/subagent-worker.md (4.0k)<br/>save a report and end the turn"]
+        N3["policies/subagent-worker.md (4.2k)<br/>save a report and end the turn"]
+        N4["policies/tool-source.md (1.6k)"]
     end
     N0 --> N1
     N0 --> N2

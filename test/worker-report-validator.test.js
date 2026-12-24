@@ -672,7 +672,7 @@ test('an unknown field error lists only the fields admitted at the report status
     .find((e) => e.startsWith('surprise ')).split('its fields are: ')[1].split(', ');
   assert.deepEqual(fieldsOf(base(REVIEW_FIELDS), 'review'), ['status', 'summary', 'changed_files', 'outcome', 'review_path', 'counts']);
   assert.deepEqual(fieldsOf(base({ test_command: 't', notes: '' }), 'implement'),
-    ['status', 'summary', 'changed_files', 'test_command', 'notes', 'plan_tests', 'modified_tests', 'verification_receipts']);
+    ['status', 'summary', 'changed_files', 'test_command', 'notes', 'plan_tests', 'modified_tests', 'verification_receipts', 'out_of_scope_fixes']);
   assert.deepEqual(fieldsOf({ status: 'failed', summary: 's', changed_files: [] }, 'direct-build'),
     ['status', 'summary', 'changed_files', 'resolved_change_name', 'failure_class', 'unrecoverable']);
   assert.deepEqual(fieldsOf({ status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [] }, 'expert'),

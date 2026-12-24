@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 54.1k; with every on-demand file: 178.2k. |
+| Size | Always loaded: 55.7k; with every on-demand file: 180.0k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -166,16 +166,17 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 54.1k; with every on-demand file: 178.2k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 55.7k; with every on-demand file: 180.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 28 conditional, 3 skills, 0 unresolved, 178.1k chars
+graph: 1 entries, 35 nodes, 28 conditional, 3 skills, 0 unresolved, 179.9k chars
 sai/commands/plan/coordinator.md  (8.4k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/tool-source.md  (1.6k)
   sai/commands/plan/cycle.md  (10.6k)
     sai/policies/obstacle-escalation.md  (6.4k)
     ? sai/commands/plan/validation.md  (6.0k)
@@ -208,7 +209,7 @@ sai/commands/plan/coordinator.md  (8.4k)
   ? sai/commands/plan/stage.md  (4.6k)
   ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/plan/publication.md  (3.0k)
-  ? sai/policies/implementation-closing-report.md  (4.6k)
+  ? sai/policies/implementation-closing-report.md  (4.8k)
 ```
 
 ```mermaid
@@ -218,80 +219,82 @@ flowchart LR
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N4["🔗 commands/plan/cycle.md (10.6k)<br/>segment cycle"]
-        N5["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N7["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N8["policies/start-round.md (8.3k)<br/>one start-up question round"]
-        N9["policies/question-rounds.md (2.4k)"]
+        N4["policies/tool-source.md (1.6k)"]
+        N5["🔗 commands/plan/cycle.md (10.6k)<br/>segment cycle"]
+        N6["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N8["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N9["policies/start-round.md (8.3k)<br/>one start-up question round"]
+        N10["policies/question-rounds.md (2.4k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["commands/plan/validation.md (6.0k)<br/>validation ownership and proof"]
-        N10["policies/unattended-run.md (2.1k)"]
-        N11["commands/plan/issue-import.md (3.3k)<br/>issue URL import"]
-        N12["🔗 safe-operations skill"]
-        N13["policies/expert.md (10.0k)<br/>expert checkpoint"]
-        N14["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N15["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
-        N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N17["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N18["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N19["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
-        N20["🔗 commands/spec/coordinator.md (5.5k)<br/>spec segment"]
-        N21["policies/remember.md (2.8k)<br/>standing session rules"]
-        N22["🔗 token-efficient-languages skill"]
-        N23["🔗 budget skill"]
-        N24["policies/issue-format.md (11.7k)<br/>backlog issue format"]
-        N25["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N26["policies/change-document-format.md (7.9k)<br/>change document format"]
-        N27["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
-        N28["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
-        N29["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
-        N30["🔗 commands/design/coordinator.md (12.4k)<br/>design segment"]
-        N31["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
-        N32["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
-        N33["commands/plan/stage.md (4.6k)<br/>expert and final Plan commit"]
-        N34["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
-        N35["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
-        N36["policies/implementation-closing-report.md (4.6k)<br/>closing report format"]
+        N7["commands/plan/validation.md (6.0k)<br/>validation ownership and proof"]
+        N11["policies/unattended-run.md (2.1k)"]
+        N12["commands/plan/issue-import.md (3.3k)<br/>issue URL import"]
+        N13["🔗 safe-operations skill"]
+        N14["policies/expert.md (10.0k)<br/>expert checkpoint"]
+        N15["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
+        N16["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N17["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N18["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N19["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N20["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
+        N21["🔗 commands/spec/coordinator.md (5.5k)<br/>spec segment"]
+        N22["policies/remember.md (2.8k)<br/>standing session rules"]
+        N23["🔗 token-efficient-languages skill"]
+        N24["🔗 budget skill"]
+        N25["policies/issue-format.md (11.7k)<br/>backlog issue format"]
+        N26["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N27["policies/change-document-format.md (7.9k)<br/>change document format"]
+        N28["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
+        N29["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
+        N30["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
+        N31["🔗 commands/design/coordinator.md (12.4k)<br/>design segment"]
+        N32["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
+        N33["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
+        N34["commands/plan/stage.md (4.6k)<br/>expert and final Plan commit"]
+        N35["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
+        N36["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
+        N37["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
     N2 --> N3
-    N0 --> N4
-    N4 --> N5
-    N4 -.->|"prepare or accept Plan proof"| N6
-    N0 --> N7
+    N2 --> N4
+    N0 --> N5
+    N5 --> N6
+    N5 -.->|"prepare or accept Plan proof"| N7
     N0 --> N8
-    N8 --> N9
-    N0 -.->|"on demand"| N10
-    N0 -.->|"request is one https URL"| N11
-    N11 -.->|"on demand"| N12
-    N0 -.->|"expert agent answer, plan stage"| N13
-    N13 --> N14
+    N0 --> N9
+    N9 --> N10
+    N0 -.->|"on demand"| N11
+    N0 -.->|"request is one https URL"| N12
+    N12 -.->|"on demand"| N13
+    N0 -.->|"expert agent answer, plan stage"| N14
     N14 --> N15
-    N15 -.->|"progress report to a step machine"| N16
-    N16 --> N17
-    N14 -.->|"route query answers opencode"| N18
-    N0 -.->|"when publication choice or target needs it"| N19
-    N0 -.->|"spec segment runs"| N20
-    N20 --> N21
+    N15 --> N16
+    N16 -.->|"progress report to a step machine"| N17
+    N17 --> N18
+    N15 -.->|"route query answers opencode"| N19
+    N0 -.->|"when publication choice or target needs it"| N20
+    N0 -.->|"spec segment runs"| N21
     N21 --> N22
-    N20 --> N23
-    N20 --> N24
-    N24 -.->|"before reading a tool result"| N25
-    N24 -.->|"compose, amend, or verify a change document"| N26
-    N26 -.->|"a check flags a line"| N27
-    N27 -.->|"document registration, amendment, or export"| N28
-    N20 --> N29
-    N0 -.->|"design segment starts"| N30
-    N30 --> N31
-    N30 --> N32
-    N0 -.->|"both segments completed"| N33
-    N0 -.->|"close"| N34
-    N0 -.->|"answer yes, both segments done"| N35
-    N0 -.->|"on demand"| N36
+    N22 --> N23
+    N21 --> N24
+    N21 --> N25
+    N25 -.->|"before reading a tool result"| N26
+    N25 -.->|"compose, amend, or verify a change document"| N27
+    N27 -.->|"a check flags a line"| N28
+    N28 -.->|"document registration, amendment, or export"| N29
+    N21 --> N30
+    N0 -.->|"design segment starts"| N31
+    N31 --> N32
+    N31 --> N33
+    N0 -.->|"both segments completed"| N34
+    N0 -.->|"close"| N35
+    N0 -.->|"answer yes, both segments done"| N36
+    N0 -.->|"on demand"| N37
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36 lazy
+    class N7,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

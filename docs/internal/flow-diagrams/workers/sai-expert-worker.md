@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 10.2k; with every on-demand file: 10.2k. |
+| Size | Always loaded: 10.6k; with every on-demand file: 10.6k. |
 | Card | `sai/commands/expert/worker.md` (its whole standing contract) |
 | Brief | `sai/commands/expert/brief.md` (what the coordinator sends) |
 | Policy (coordinator side) | `sai/policies/expert.md` |
@@ -18,12 +18,12 @@ procedure.
 
 ## Flow
 
-**Prompts:** Always loaded: 16.6k; with every on-demand file: 16.6k.
+**Prompts:** Always loaded: 17.0k; with every on-demand file: 17.0k.
 
 ```mermaid
 flowchart TD
     R["§ Lifetime<br/>first task in the creation message, no warming"] --> TM
-    subgraph W["worker.md (10.2k) › § Task message"]
+    subgraph W["worker.md (10.6k) › § Task message"]
         TM["--report-dir + brief:<br/>Mode · Product · Approved scope · Allowed write paths ·<br/>Transfer path · … · Procedure"]
         TM --> MISS{"Field missing?"}
         MISS -->|yes| NI["needs_input naming the field"]
@@ -35,7 +35,7 @@ flowchart TD
         MODE -->|assessment| ASM["§ Procedure for assessment mode<br/>mark '(EXCLUDED: reason)' on report headings"]
     end
     DOC & MUT & ASM --> FND
-    subgraph W2["worker.md (10.2k)"]
+    subgraph W2["worker.md (10.6k)"]
         FND["§ Findings<br/>H/M/L + ¶ Scope observations (no severity)"]
         FND --> REP["§ Report<br/>findings, corrected_documents"]
     end
@@ -56,17 +56,17 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/expert/worker.md`, installed as `sai/commands/expert/worker.md`. Always loaded: 10.2k; with every on-demand file: 10.2k.
+Root: `sai/commands/expert/worker.md`, installed as `sai/commands/expert/worker.md`. Always loaded: 10.6k; with every on-demand file: 10.6k.
 
 Raw `fetch.js` output:
 
 ```text
-sai/commands/expert/worker.md  (10.2k)
+sai/commands/expert/worker.md  (10.6k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/expert/worker.md (10.2k)"]
+    N0["commands/expert/worker.md (10.6k)"]
 ```
 
 ## Links

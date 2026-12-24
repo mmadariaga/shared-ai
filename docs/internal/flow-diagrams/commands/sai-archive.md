@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 52.9k; with every on-demand file: 97.1k. |
+| Size | Always loaded: 54.5k; with every on-demand file: 98.7k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/archive-commit-gate.instructions.md` |
@@ -204,12 +204,12 @@ closing text (`subagent-coordinator.md` § Dispose).
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 52.9k; with every on-demand file: 97.1k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 54.5k; with every on-demand file: 98.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 10 conditional, 3 skills, 0 unresolved, 97.0k chars
+graph: 1 entries, 22 nodes, 10 conditional, 3 skills, 0 unresolved, 98.6k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (10.9k)
@@ -249,23 +249,24 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/command-execution.md (4.1k)<br/>command mutation points"]
-        N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N11["policies/change-picker.md (4.6k)<br/>resolve the change name"]
-        N12["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
-        N13["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N9["policies/tool-source.md (1.6k)"]
+        N10["policies/command-execution.md (4.1k)<br/>command mutation points"]
+        N11["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N12["policies/change-picker.md (4.6k)<br/>resolve the change name"]
+        N13["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
+        N14["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N16["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N17["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N18["policies/unattended-run.md (2.1k)"]
-        N19["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N20["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
-        N21["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N22["commands/archive/archive-commit-gate.instructions.md (3.3k)<br/>post-archive commit gate"]
-        N23["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N16["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N17["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N18["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N19["policies/unattended-run.md (2.1k)"]
+        N20["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N21["🔗 orchestration/workers/bindings/backfill-worker.md (1.8k)<br/>binding: creates sai-backfill-worker"]
+        N22["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N23["commands/archive/archive-commit-gate.instructions.md (3.3k)<br/>post-archive commit gate"]
+        N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     N0 --> N1
     N0 --> N2
@@ -279,19 +280,20 @@ flowchart LR
     N2 --> N10
     N2 --> N11
     N2 --> N12
-    N12 --> N13
-    N13 -.->|"progress report to a step machine"| N14
-    N14 --> N15
-    N2 -.->|"before an improvised hand-back"| N16
-    N2 -.->|"before reading a tool result"| N17
-    N2 -.->|"on demand"| N18
-    N2 -.->|"first worker about to be created"| N19
-    N2 -.->|"CLI content failure with a cited header"| N20
-    N20 -.->|"route query answers opencode"| N21
-    N2 -.->|"CLI archive succeeded"| N22
-    N2 -.->|"first obstacle, permission denial, or force majeure"| N23
+    N2 --> N13
+    N13 --> N14
+    N14 -.->|"progress report to a step machine"| N15
+    N15 --> N16
+    N2 -.->|"before an improvised hand-back"| N17
+    N2 -.->|"before reading a tool result"| N18
+    N2 -.->|"on demand"| N19
+    N2 -.->|"first worker about to be created"| N20
+    N2 -.->|"CLI content failure with a cited header"| N21
+    N21 -.->|"route query answers opencode"| N22
+    N2 -.->|"CLI archive succeeded"| N23
+    N2 -.->|"first obstacle, permission denial, or force majeure"| N24
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N14,N15,N16,N17,N18,N19,N20,N21,N22,N23 lazy
+    class N15,N16,N17,N18,N19,N20,N21,N22,N23,N24 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

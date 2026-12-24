@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 52.5k; with every on-demand file: 85.6k. |
+| Size | Always loaded: 54.1k; with every on-demand file: 87.2k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -394,12 +394,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 52.5k; with every on-demand file: 85.6k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 54.1k; with every on-demand file: 87.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 22 nodes, 12 conditional, 4 skills, 0 unresolved, 85.6k chars
+graph: 1 entries, 23 nodes, 12 conditional, 4 skills, 0 unresolved, 87.2k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.2k)

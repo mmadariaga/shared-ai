@@ -14,16 +14,16 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 41104, opencode: 41104 }],
-  ['implement/coordinator.md', null, { claude: 140466, opencode: 141087 }],
-  ['deep-review/coordinator.md', null, { claude: 90906, opencode: 91438 }],
-  ['direct-build/run.md', null, { claude: 83558, opencode: 84636 }],
-  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 33497, opencode: 33554 }],
-  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 31469, opencode: 31526 }],
-  ['review/worker.md', 'sai-4-review-worker', { claude: 32108, opencode: 32143 }],
-  ['direct-build/worker.md', 'sai-direct-build-worker', { claude: 40795, opencode: 40852 }],
-  ['backfill/worker.md', 'sai-backfill-worker', { claude: 40139, opencode: 40174 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 20689, opencode: 20746 }],
+  ['build/coordinator.md', null, { claude: 42701, opencode: 42701 }],
+  ['implement/coordinator.md', null, { claude: 146564, opencode: 147185 }],
+  ['deep-review/coordinator.md', null, { claude: 92503, opencode: 93035 }],
+  ['direct-build/run.md', null, { claude: 85155, opencode: 86233 }],
+  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 36113, opencode: 36170 }],
+  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 33183, opencode: 33240 }],
+  ['review/worker.md', 'sai-4-review-worker', { claude: 33822, opencode: 33857 }],
+  ['direct-build/worker.md', 'sai-direct-build-worker', { claude: 42509, opencode: 42566 }],
+  ['backfill/worker.md', 'sai-backfill-worker', { claude: 41853, opencode: 41888 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 22403, opencode: 22460 }],
 ];
 
 // Cards whose dispatcher warming sections come with the worker bindings they
@@ -202,7 +202,7 @@ for (const harness of ['claude', 'opencode']) {
     });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 44356, `wrapper loads ${total} characters`);
+      assert.equal(total, 45953, `wrapper loads ${total} characters`);
       const card = fs.readFileSync(path.join(installed.sai, 'commands/direct-build/run.md'), 'utf8');
       assert.match(card, /backfill-prepare .* <source> --run-dir <run_dir> --paths-file/);
       const binding = fs.readFileSync(path.join(installed.sai, 'orchestration/workers/bindings/direct-build-worker.md'), 'utf8');

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 13.5k; with every on-demand file: 16.6k. |
+| Size | Always loaded: 14.4k; with every on-demand file: 17.5k. |
 | Card | `sai/commands/implement/green-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
@@ -22,7 +22,7 @@ owns the build (answer `no`, or an expert that failed for good).
 
 ## Flow
 
-**Prompts:** Always loaded: 7.5k; with every on-demand file: 10.6k.
+**Prompts:** Always loaded: 8.4k; with every on-demand file: 11.5k.
 
 
 ```mermaid
@@ -39,12 +39,12 @@ flowchart TD
         G2 --> G3["3. Run the tests as the card's § Done says, iterate<br/>(closure-criterion step: run the command or read the file)"]
     end
     G3 --> D
-    subgraph GW["implement/green-worker.md (2.9k)"]
+    subgraph GW["implement/green-worker.md (3.8k)"]
         D{"§ Done<br/>tests pass (proof check or test_command),<br/>receipt copied, no placeholder left?"}
         D -->|"needs a test change, alone or with a stub signature"| NI["§ Needs input<br/>failing test, contradiction, path, ways forward"]
     end
     M -->|"hand-off request (not a step; GREEN rotation)"| HF
-    subgraph GH["implement/green-worker.md (3.1k) › § Hand-off"]
+    subgraph GH["implement/green-worker.md (3.8k) › § Hand-off"]
         HF["Write the hand-off to the path the message names<br/>(the only file written) · changed_files: [], test_command: \"\""]
     end
     M -->|"expert-change list (/sai-build, /sai-deep-review stages)"| EL
@@ -94,13 +94,13 @@ names extra production files and the closure-criterion check. On an expert-chang
 
 ## Load tree
 
-Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 13.5k; with every on-demand file: 16.6k.
+Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 14.4k; with every on-demand file: 17.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 2 conditional, 1 skills, 0 unresolved, 16.5k chars
-sai/commands/implement/green-worker.md  (2.9k)
+graph: 1 entries, 7 nodes, 2 conditional, 1 skills, 0 unresolved, 17.4k chars
+sai/commands/implement/green-worker.md  (3.8k)
   sai/commands/implement/worker-common.md  (3.5k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
@@ -112,7 +112,7 @@ sai/commands/implement/green-worker.md  (2.9k)
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/green-worker.md (2.9k)"]
+    N0["commands/implement/green-worker.md (3.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]

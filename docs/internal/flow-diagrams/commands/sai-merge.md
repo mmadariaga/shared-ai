@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 54.3k; with every on-demand file: 104.8k. |
+| Size | Always loaded: 55.9k; with every on-demand file: 106.4k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Worker | [`sai-merge-worker`](../workers/sai-merge-worker.md) (`merge/worker.md` → `steps/*.md`), created at the first judgment step (resolve, reuse, final-tree or test correction), one per run |
@@ -217,12 +217,12 @@ the operation in progress.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 54.3k; with every on-demand file: 104.8k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 55.9k; with every on-demand file: 106.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 8 conditional, 3 skills, 0 unresolved, 104.7k chars
+graph: 1 entries, 17 nodes, 8 conditional, 3 skills, 0 unresolved, 106.3k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (26.4k)
@@ -262,14 +262,14 @@ flowchart LR
         N11["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N11["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N12["🔗 orchestration/workers/bindings/merge-worker.md (1.8k)<br/>binding: creates sai-merge-worker"]
-        N13["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
-        N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
-        N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N16["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N17["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
-        N18["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
+        N12["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N13["🔗 orchestration/workers/bindings/merge-worker.md (1.8k)<br/>binding: creates sai-merge-worker"]
+        N14["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
+        N16["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N17["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N18["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
+        N19["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
     end
     N0 --> N1
     N0 --> N2

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 14.7k; with every on-demand file: 41.1k. |
+| Size | Always loaded: 14.7k; with every on-demand file: 42.7k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Plan brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
@@ -53,12 +53,12 @@ first `plan_tests` entry, or the approved manifest verification for closure-only
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 14.7k; with every on-demand file: 41.1k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 14.7k; with every on-demand file: 42.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 4 conditional, 1 skills, 0 unresolved, 41.0k chars
+graph: 1 entries, 9 nodes, 5 conditional, 1 skills, 0 unresolved, 42.6k chars
 sai/commands/design/red-worker.md  (5.6k)
   sai/commands/implement/worker-common.md  (3.5k)
     [skill] token-efficient-languages
@@ -67,6 +67,7 @@ sai/commands/design/red-worker.md  (5.6k)
   ? sai/commands/design/steps/tasks.md  (12.7k)
     ? sai/policies/tool-resolution.md  (7.8k)
       ? sai/policies/tool-call-notes.md  (2.7k)
+      ? sai/policies/tool-source.md  (1.6k)
     ? sai/policies/tool-results.md  (3.2k)
 ```
 
@@ -83,7 +84,8 @@ flowchart LR
         N5["commands/design/steps/tasks.md (12.7k)"]
         N6["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N8["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N8["policies/tool-source.md (1.6k)"]
+        N9["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N1 --> N2
@@ -92,9 +94,10 @@ flowchart LR
     N0 -.->|"on demand"| N5
     N5 --> N6
     N6 --> N7
-    N5 -.->|"before reading a tool result"| N8
+    N6 --> N8
+    N5 -.->|"before reading a tool result"| N9
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N5,N6,N7,N8 lazy
+    class N5,N6,N7,N8,N9 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
