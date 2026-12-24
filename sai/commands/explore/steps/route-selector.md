@@ -25,7 +25,7 @@ While the current set's checkpoint is pending, Fetch? `@sai/commands/explore/ste
 
 **Free-text answer.** It maps to exactly one value by intent: a bare affirmative to `publish-continue`, a request to only publish or only report to `publish-stop`, a decline to publish that asks to continue to `skip-continue`, a request to stop without publishing to `skip-stop`. A plain decline that does not say whether to continue or stop is ambiguous: it is clarified and the question stays pending. Free text never selects a route.
 
-**After the answer.** Handle `publish-stop` first: run § Publication approval and then § Publish and stop close, even when the publication is cancelled or fails, and show no route question. `publish-continue` runs § Publication approval, its publication, and § Origin transport before the route question, so the hand-off can use the issue URL; `skip-continue` publishes nothing. `skip-stop` publishes nothing, shows no route question, and does not open the leave selector: it runs § Terminal close and prints, as the last output, that no backlog item was published and that implementing the change needs a new `/sai-explore` invocation; a later message in this chat presents no route picker, as after `publish-stop`. Cancellation settles the disposition without publication; a failure blocks the route question until the user retries or stops the action.
+**After the answer.** Handle `publish-stop` first: run § Publication approval and then § Publish and stop close, even when the publication is cancelled or fails, and show no route question. `publish-continue` runs § Publication approval, its publication, and § Origin transport before the route question, so the hand-off can use the issue URL; `skip-continue` publishes nothing. `skip-stop` publishes nothing, shows no route question, and does not open the leave selector: it runs § Terminal close and prints, as the last output, that no backlog item was published and cites no command; a later message in this chat presents no route picker, as after `publish-stop`. Cancellation settles the disposition without publication; a failure blocks the route question until the user retries or stops the action.
 
 ## Route question
 
@@ -58,11 +58,13 @@ Runs only for `publish-continue` and `publish-stop`. Prepare through the install
 
 Runs after `to-backlog` finishes, whichever way: published; approval cancelled; ended without complete success after its recovery (`skills/universal/to-backlog/publication-recovery.md`); or skipped through § Skill access. A completed single publication of one stored document first runs its single-document origin transport; a transport left pending is reported and the origin waits for a retry. Then run § Terminal close and print, in the user's language, the actual outcome:
 
-- **Published:** the issue link as `to-backlog` returned it, or the parent and every child for a sliced set.
-- **Approval cancelled, or skipped after missing skill access:** no backlog item was published.
-- **Recovery ended without complete success:** the result `to-backlog` reported. A sliced set may be partially published, so never claim nothing was published without that report.
+- **Published:** the issue link as `to-backlog` returned it, or the parent and every child for a sliced set. Then, only when the publication is complete with its target URL returned by `to-backlog`, print both commands for a new chat, with no recommendation mark: `/sai-plan <url>` and `/sai-direct-build <url>`. A single proposal, created or updated, uses its own issue URL. A sliced set that is fully published uses the URL returned for the first pending slice in inventory order, and tells the user to repeat the chosen command in a new chat with each next child's own URL after finishing the previous slice. When that URL is unavailable, show the available links and cite no command.
+- **Only the origin write-back failed after a complete publication:** print both commands as above, and report the pending write-back.
+- **Approval cancelled, or skipped after missing skill access:** no backlog item was published; cite no command.
+- **Published without a returned URL:** report the outcome that `to-backlog` returned; cite no command.
+- **Recovery ended without complete success, or a sliced set is only partly published:** the result `to-backlog` reported, including any published links; cite no command. A sliced set may be partially published, so never claim nothing was published without that report.
 
-Implementing the change needs a new `/sai-explore` invocation, for example one that imports the published issue; a later message in this chat presents no route picker.
+A later message in this chat presents no route picker.
 
 ## Hand-off
 
@@ -88,5 +90,5 @@ Dispose every live explorer as `@sai/policies/subagent-coordinator.md` § Dispos
 ## Output
 
 - **Hand-off:** the `plan-handoff` block and its sentences, as the last output.
-- **Publish and stop:** the outcome lines of § Publish and stop close, as the last output.
-- **Do not publish and stop:** the no-publication line and the new-invocation sentence of § After the answer, as the last output.
+- **Publish and stop:** the outcome lines and, when § Publish and stop close allows them, the two commands, as the last output.
+- **Do not publish and stop:** the no-publication line of § After the answer, as the last output, with no command.

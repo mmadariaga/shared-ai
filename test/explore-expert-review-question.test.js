@@ -123,6 +123,32 @@ test('the route question recommends one route, keeps the fixed order, and offers
   assert.match(route, /Only the exact returned fixed label, with or without the ` \(Recommended\)` suffix, selects a route/);
 });
 
+test('the Publish and stop close cites both next commands only after a complete publication with a URL', () => {
+  const close = section(read(STEP), '## Publish and stop close');
+  assert.match(close, /the issue link as `to-backlog` returned it, or the parent and every child for a sliced set/);
+  assert.match(close, /only when the publication is complete with its target URL returned by `to-backlog`, print both commands for a new chat, with no recommendation mark: `\/sai-plan <url>` and `\/sai-direct-build <url>`/);
+  assert.match(close, /A single proposal, created or updated, uses its own issue URL/);
+  assert.match(close, /uses the URL returned for the first pending slice in inventory order/);
+  assert.match(close, /repeat the chosen command in a new chat with each next child's own URL after finishing the previous slice/);
+  assert.match(close, /When that URL is unavailable, show the available links and cite no command/);
+  assert.match(close, /Only the origin write-back failed after a complete publication:\*\* print both commands as above, and report the pending write-back/);
+  assert.match(close, /Approval cancelled, or skipped after missing skill access:\*\* no backlog item was published; cite no command/);
+  assert.match(close, /Published without a returned URL:\*\* report the outcome that `to-backlog` returned; cite no command/);
+  assert.match(close, /a sliced set is only partly published[^\n]*including any published links; cite no command/);
+  assert.match(close, /A later message in this chat presents no route picker/);
+});
+
+test('neither stop ending requests another exploration or offers a later route picker', () => {
+  const text = read(STEP);
+  const backlog = section(text, '## Backlog question');
+  for (const stop of [backlog, section(text, '## Publish and stop close'), section(text, '## Output')]) {
+    assert.doesNotMatch(stop, /\/sai-explore/);
+  }
+  assert.match(backlog, /`skip-stop` publishes nothing[^\n]*no backlog item was published and cites no command; a later message in this chat presents no route picker/);
+  assert.match(section(text, '## Output'), /Do not publish and stop:\*\* the no-publication line of § After the answer, as the last output, with no command/);
+  assert.match(section(text, '## Output'), /Publish and stop:\*\* the outcome lines and, when § Publish and stop close allows them, the two commands/);
+});
+
 test('both routes hand off through plan-handoff with their own target and start no worker', () => {
   const text = read(STEP);
   const handoff = section(text, '## Hand-off');

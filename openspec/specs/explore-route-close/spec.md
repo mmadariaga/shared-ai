@@ -76,32 +76,43 @@ Round answers, authorizations, and completed action results SHALL live only in c
 
 ### Requirement: Publish and stop close ends the invocation after the publication
 
-When the backlog answer is `publish-stop`, `sai-explore` SHALL close the invocation after `to-backlog` finishes, whichever way it ends: published; the publication approval cancelled; ended without complete success after the unchanged `to-backlog` publication recovery; or skipped through the `skip` answer of the retry-or-skip question that missing or denied skill access raises. The `publish-stop` answer SHALL live in conversation state only, scoped to the current crystallized set, and SHALL NOT be stored in `explore-slice@1`. An `edit` answer to the publication approval SHALL keep the `publish-stop` decision: the edited proposal SHALL get its full confirmation, and the close SHALL apply once it is published. At the close Explore SHALL dispose its live explorers as `sai/policies/subagent-coordinator.md` § Dispose says, SHALL retire its main-session cache-warming chain as `sai/policies/cache-warming.md` § Retire at terminal output says, and SHALL then print, in the user's language, a terminal output that states the actual outcome: after a publication, the issue link `to-backlog` returned (the created or updated issue for a single change, or the parent and every child for a sliced set); after a cancelled approval or a skip after missing skill access, that no backlog item was published; after a recovery that ended without complete success, the result `to-backlog` reported (nothing published, or the published part with its links). The close SHALL emit no `explore-slice@1` intent, SHALL run no `sai-state close`, SHALL NOT present round 3, and SHALL emit no route intent. A later message in the same chat SHALL NOT present the route picker; implementing the change SHALL need a new `/sai-explore` invocation. This close SHALL be the one path that ends the post-crystallization flow without presenting the route picker. Claude Code and opencode SHALL follow the same close.
+When the backlog answer is `publish-stop`, `sai-explore` SHALL close the invocation after `to-backlog` finishes, whichever way it ends: published; the publication approval cancelled; ended without complete success after the unchanged `to-backlog` publication recovery; or skipped through the `skip` answer of the retry-or-skip question that missing or denied skill access raises. The `publish-stop` answer SHALL live in conversation state only, scoped to the current crystallized set, and SHALL NOT be stored in `explore-slice@1`. An `edit` answer to the publication approval SHALL keep the `publish-stop` decision: the edited proposal SHALL get its full confirmation, and the close SHALL apply once it is published. At the close Explore SHALL dispose its live explorers as `sai/policies/subagent-coordinator.md` § Dispose says, SHALL retire its main-session cache-warming chain as `sai/policies/cache-warming.md` § Retire at terminal output says, and SHALL then print, in the user's language, a terminal output that states the actual outcome.
+
+After a complete publication with the target URL returned by `to-backlog`, the output SHALL print the issue link (the created or updated issue for a single change, or the parent and every child for a sliced set) and, for a new chat, `/sai-plan <url>` and `/sai-direct-build <url>` with no recommendation mark. A pending origin write-back SHALL be reported without changing command eligibility. For a sliced set, both commands SHALL use the URL of the first pending child in inventory order and the close SHALL tell the user to repeat the chosen command in a new chat with each next child's own URL after finishing the previous slice.
+
+Without a returned target URL, the output SHALL show any available links and cite no command, even if the idea came from an existing issue. After a cancelled approval or a skip after missing or denied skill access, the output SHALL state that no backlog item was published and cite no command. After a recovery that ended without complete success, or a sliced set that is only partly published, the output SHALL state the result `to-backlog` reported, including any published links, and SHALL cite no command.
+
+The close SHALL emit no `explore-slice@1` intent, SHALL run no `sai-state close`, SHALL NOT present round 3, and SHALL emit no route intent. A later message in the same chat SHALL NOT present the route picker, and the close SHALL NOT ask for a new `/sai-explore` invocation. Claude Code and opencode SHALL follow the same close.
 
 #### Scenario: Single change is published and the invocation stops
 
-- **WHEN** the backlog answer is `publish-stop` and `to-backlog` publishes the issue of a single change
-- **THEN** Explore prints the created or updated issue link as the terminal output, presents no round 3 question, and emits no route intent
+- **WHEN** the backlog answer is `publish-stop` and `to-backlog` publishes the issue of a single change and returns its URL
+- **THEN** Explore prints the created or updated issue link and both `/sai-plan <url>` and `/sai-direct-build <url>` for a new chat as the terminal output, presents no round 3 question, and emits no route intent
 
 #### Scenario: Sliced set is published and the invocation stops
 
-- **WHEN** the backlog answer is `publish-stop` and `to-backlog` publishes a sliced set
-- **THEN** the terminal output lists the parent issue link and the link of every child issue
+- **WHEN** the backlog answer is `publish-stop` and `to-backlog` fully publishes a sliced set and returns the first pending child's URL
+- **THEN** the terminal output lists the parent issue link and the link of every child issue, and both commands use the URL of the first pending child with the instruction to repeat the chosen command per subsequent child in a new chat
+
+#### Scenario: Publication returns no target URL
+
+- **WHEN** the backlog answer is `publish-stop` and `to-backlog` publishes without returning the single issue's URL or, for a sliced set, the first pending child's URL
+- **THEN** Explore reports the outcome and any available links and cites no command
 
 #### Scenario: Approval is cancelled under publish and stop
 
 - **WHEN** the backlog answer is `publish-stop` and the user cancels the publication approval
-- **THEN** nothing is published and the terminal output states that no backlog item was published
+- **THEN** nothing is published and the terminal output states that no backlog item was published and cites no command
 
 #### Scenario: Publication recovery ends without complete success
 
 - **WHEN** the backlog answer is `publish-stop` and the `to-backlog` publication recovery ends with only part of a sliced set published
-- **THEN** the terminal output lists the published part with its links and does not state that nothing was published
+- **THEN** the terminal output lists the published part with its links, cites no command, and does not state that nothing was published
 
 #### Scenario: Skill access is skipped under publish and stop
 
 - **WHEN** the backlog answer is `publish-stop`, `to-backlog` skill access is missing or denied, and the user answers `skip` to the retry-or-skip question
-- **THEN** the terminal output states that no backlog item was published
+- **THEN** the terminal output states that no backlog item was published and cites no command
 
 #### Scenario: Edited proposal keeps the stop decision
 
