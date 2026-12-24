@@ -45,6 +45,7 @@ In the configured project, start with `/sai-explore`:
   - [Example presets](#example-presets)
   - [Choosing your models](#choosing-your-models)
 - [Installation](#installation)
+- [Isolated sandboxes](#isolated-sandboxes)
 - [Customization](#customization)
 - [Third Party Tools](#third-party-tools)
 - [Upgrades](#upgrades)
@@ -365,6 +366,10 @@ npx --allow-git=all github:mmadariaga/shared-ai setup /path/to/your/project
 - Offers model customization for the project.
 
 Restart Claude Code or opencode after installation to load the commands and agents.
+
+## Isolated sandboxes
+
+Run shared-AI in a Docker Sandboxes (`sbx`) sandbox, with Claude Code, OpenCode, or both, and keep your provider keys on the host. The agents see only the folder you mount and the hosts their kit allows. See the [sandboxes guide](docs/sandboxes.md).
 
 ## Customization
 

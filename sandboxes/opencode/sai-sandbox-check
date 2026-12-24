@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Check a shared-ai sandbox: tools, agents, a writable workspace, and the network policy.
+#
+# The same file ships in every kit. The agents it checks come from SAI_SANDBOX_AGENTS
+# (space-separated, set by each kit's Dockerfile). Required binaries and the workspace
+# always fail the check when missing. The sbx proxy refuses a host outside the policy
+# with HTTP 403 and the body "Approval required for <host>:443" (no rule allows it) or
+# "Blocked by <rule> for <host>:443" (a deny rule); an upstream 403 (for example a bot
+# challenge) without that body means the policy let the request through.
+# An allowed host must not be refused; a blocked host must be refused. sbx reports each stored
+# credential in SBX_CRED_<SERVICE>_MODE, so a provider probe runs only when it is configured.
+# A probe proves that the host is reachable, not that the stored key is valid.
+#
+# Usage: sai-sandbox-check [workspace-dir]   (default: the mounted folder)
+# Exit status: 0 when every check passes, 1 otherwise.
+set -u
+
+agents="${SAI_SANDBOX_AGENTS:-claude}"
+workspace="${1:-${WORKSPACE_DIR:-$PWD}}"
+probe_timeout="${SAI_SANDBOX_PROBE_TIMEOUT:-15}"
+failures=0
+body_file="${TMPDIR:-/tmp}/sai-sandbox-check-body.$$"
+trap 'rm -f "$body_file"' EXIT
+
+pass() { printf 'ok    %s\n' "$1"; }
+fail() { printf 'FAIL  %s\n' "$1"; failures=$((failures + 1)); }
+
+has_agent() {
+  case " $agents " in
+    *" $1 "*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# GET a URL. Sets `code` to its HTTP status (000 when nothing answers) and `refused` to
+# yes when the sbx proxy refused the host by policy.
+probe() {
+  code="$(curl -s -o "$body_file" -w '%{http_code}' --max-time "$probe_timeout" "$1" 2>/dev/null || true)"
+  refused=no
+  if [ "$code" = "403" ] && grep -Eq '(Approval required|Blocked by .*) for [^ ]+:443' "$body_file" 2>/dev/null; then
+    refused=yes
+  fi
+  rm -f "$body_file"
+}
+
+# An allowed host must answer, and the policy must not refuse it.
+expect_allowed() {
+  probe "$1"
+  if [ "$refused" = yes ]; then
+    fail "allowed $1 is blocked by the network policy (HTTP $code)"
+  elif [ -z "$code" ] || [ "$code" = "000" ]; then
+    fail "allowed $1 is unreachable"
+  else
+    pass "allowed $1 (HTTP $code)"
+  fi
+}
+
+# A blocked host must be refused by the policy, or get no answer at all.
+expect_blocked() {
+  probe "$1"
+  if [ "$refused" = yes ] || [ "$code" = "000" ]; then
+    pass "blocked $1 (refused by policy)"
+  else
+    fail "blocked $1 answered HTTP $code; the default-deny policy is not in effect"
+  fi
+}
+
+# Required tools: the shared-ai prerequisites every kit carries.
+for tool in node npm git curl openspec codegraph; do
+  if command -v "$tool" >/dev/null 2>&1; then
+    pass "tool $tool"
+  else
+    fail "tool $tool is missing"
+  fi
+done
+
+# Agents: only the ones this kit includes are checked.
+if has_agent claude; then
+  if command -v claude >/dev/null 2>&1; then pass "agent claude"; else fail "agent claude is missing"; fi
+fi
+if has_agent opencode; then
+  # Run it: the sai-opencode launcher answers to the same name when the real binary is missing.
+  if opencode --version >/dev/null 2>&1; then pass "agent opencode"; else fail "agent opencode is missing"; fi
+fi
+
+# Workspace: the mounted folder must accept writes.
+probe_file="$workspace/.sai-sandbox-check.$$"
+if ( : > "$probe_file" ) 2>/dev/null; then
+  rm -f "$probe_file"
+  pass "workspace writable ($workspace)"
+else
+  fail "workspace is not writable ($workspace)"
+fi
+
+# Network: hosts every kit needs for the installer and the package registries.
+expect_allowed "https://registry.npmjs.org/"
+expect_allowed "https://github.com/"
+expect_blocked "https://example.com/"
+
+# Network: hosts of the included agents.
+if has_agent claude; then
+  expect_allowed "https://claude.ai/"
+  expect_allowed "https://platform.claude.com/"
+fi
+if has_agent opencode; then
+  expect_allowed "https://models.opencode.ai/"
+fi
+
+# Network: hosts of the providers, probed only when the provider is configured.
+probe_provider() {
+  local mode="SBX_CRED_$1_MODE"
+  case "${!mode:-none}" in
+    none) pass "skip $1 (not configured)" ;;
+    oauth) expect_allowed "$3" ;;
+    *) expect_allowed "$2" ;;
+  esac
+}
+probe_provider ANTHROPIC "https://api.anthropic.com/" "https://api.anthropic.com/"
+if has_agent opencode; then
+  probe_provider OPENAI "https://api.openai.com/" "https://chatgpt.com/"
+  probe_provider GOOGLE "https://generativelanguage.googleapis.com/" ""
+  probe_provider GROQ "https://api.groq.com/" ""
+  probe_provider MISTRAL "https://api.mistral.ai/" ""
+  probe_provider NEBIUS "https://api.tokenfactory.nebius.com/" ""
+  probe_provider OPENROUTER "https://openrouter.ai/" ""
+  probe_provider XAI "https://api.x.ai/" ""
+  if [ -n "${OPENCODE_API_KEY:-}" ]; then
+    expect_allowed "https://opencode.ai/"
+  else
+    pass "skip OPENCODE GO (not configured)"
+  fi
+fi
+
+if [ "$failures" -eq 0 ]; then
+  echo "sandbox check passed"
+  exit 0
+fi
+echo "sandbox check failed: $failures problem(s)"
+exit 1

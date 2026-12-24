@@ -802,6 +802,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0138 — Use manifest projections plus hash-gated retirement records](./0138-manifest-projections-and-hash-gated-retirement-records.md) — Refs 0091, Refs 0101, Refs 0134, Refs ddr:0123b
 - [0172a — Fast-track backfill defers spec-conflict consent to archive's delta-spec sync gate](./0172a-fast-track-backfill-conflict-consent-lives-at-archive-sync.md)
 - [0172b — Backfill inputs always ask when data is absent; fast-track only omits gates](./0172b-backfill-inputs-always-ask-flags-only-omit-gates.md)
+- [0374 — Run the shared-ai sandboxes on Docker Sandboxes (sbx) instead of an own container](./0374-run-the-shared-ai-sandboxes-on-docker-sandboxes-sbx-instead-of-an-own-container.md)
 
 ---
 
