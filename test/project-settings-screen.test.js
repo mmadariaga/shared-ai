@@ -165,7 +165,7 @@ test('E4: the Backlog and PR settings submenu names its two provider rows, the a
   await editor(project(COMMENTED), [BACK], [], { seen }).runSection(BACKLOG_PR);
   assert.equal(seen[0].question, 'Backlog and PR settings:');
   assert.deepEqual(seen[0].options, ['backlog.provider', 'pr.provider', 'pr.publishAfterRun', 'help:pr.publishAfterRun', 'publication.autoApprove', 'archive.pushAfterRun']);
-  assert.deepEqual(texts(seen[0]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build (ready for review), and sai-explore', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
+  assert.deepEqual(texts(seen[0]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build and sai-direct-build (ready for review)', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
   assert.deepEqual(seen[0].navigator.helpLines, ['help:pr.publishAfterRun'], 'the help line is a non-selectable row the cursor skips');
 });
 
@@ -701,8 +701,8 @@ test('E4 and E5: a value chosen in a submenu is saved at once and the user stays
   const answers = ['Backlog and PR settings', pick('backlog.provider'), 'github', () => { onDisk.push(read(directory)); return BACK; }, 'Exit'];
   await runMenu(directory, answers, seen);
   assert.deepEqual(seen.map(call => call.question), [MAIN_QUESTION, 'Backlog and PR settings:', 'Backlog provider:', 'Backlog and PR settings:', MAIN_QUESTION]);
-  assert.deepEqual(texts(seen[1]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build (ready for review), and sai-explore', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
-  assert.deepEqual(texts(seen[3]), ['Backlog provider: github', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build (ready for review), and sai-explore', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
+  assert.deepEqual(texts(seen[1]), ['Backlog provider: gitlab', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build and sai-direct-build (ready for review)', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
+  assert.deepEqual(texts(seen[3]), ['Backlog provider: github', 'Pull requests provider: ask', 'Auto-publish PR/MR: ask', 'affects sai-plan (draft), sai-build and sai-direct-build (ready for review)', 'Publish without human review of the PR message: off', 'Push after archiving: ask']);
   assert.equal(onDisk[0], COMMENTED.replace('"gitlab"', '"github"'));
   assert.equal(seen[3].navigator.initial, 'backlog.provider');
 });

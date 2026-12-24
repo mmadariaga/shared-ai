@@ -158,7 +158,7 @@ const CATALOGUE = {
       : nonEmptyString,
     ...(field === 'provider' ? { label: 'Provider' } : {}),
   }])),
-  // The answer to the publication question of `/sai-plan` and `/sai-build`; `ask` and an absent key leave the question normal. It is
+  // The answer to the publication question of `/sai-plan`, `/sai-build`, and `/sai-direct-build`; `ask` and an absent key leave the question normal. It is
   // not a destination field of `/to-pr`, so `readPr` never returns it. The Backlog and PR settings menu lists it as a three-value row.
   // A `yes` from either file is the answer; the local file wins key by key.
   'pr.publishAfterRun': {
