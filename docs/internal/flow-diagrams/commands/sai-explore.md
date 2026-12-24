@@ -229,7 +229,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 31.5k; with every on-demand file: 37.3k.
+**Prompts:** Always loaded: 32.3k; with every on-demand file: 38.1k.
 
 ```mermaid
 flowchart TD
@@ -255,7 +255,7 @@ flowchart TD
         HY{"check-set result"}
         PRE["<b>¶ Reference precheck</b><br/>Creates: first; paths → resolved / context / ask with candidates; recheck"]
         EM[("<b>2. Emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
-        ROUTE["<b>3. Route</b><br/>next.follow → route-selector.md (12.5k)"]
+        ROUTE["<b>3. Route</b><br/>next.follow → route-selector.md (13.3k)"]
     end
     FP -->|no| OD
     OD -->|yes| ODQ
@@ -297,11 +297,11 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 12.5k; with every on-demand file: 20.7k.
+**Prompts:** Always loaded: 13.3k; with every on-demand file: 21.5k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (12.5k) (0k)"]
+    subgraph RSF["steps/route-selector.md (13.3k) (0k)"]
         XC["<b>§ Expert checkpoint</b><br/>pending?"]
         XC -.->|pending| XCF
         XC -->|complete| BQ(["<b>§ Backlog question</b><br/>Publish and continue · Publish and stop · Do not publish and continue · Do not publish and stop"])
@@ -366,7 +366,7 @@ How the questions drive the skills and tools:
 
 ## 6. Hand-off
 
-**Prompts:** Always loaded: 12.5k; with every on-demand file: 12.5k.
+**Prompts:** Always loaded: 13.3k; with every on-demand file: 13.3k.
 
 `steps/route-selector.md` § Hand-off. After `route-choice` is accepted (it rejects `BLOCKS_STALE`
 while a stored document may be stale), Explore prints one `/sai-direct-build` or `/sai-plan`
@@ -376,7 +376,7 @@ No worker, no branch, no wait. With several slices the user repeats it per slice
 
 ```mermaid
 sequenceDiagram
-    participant E as explore session<br/>steps/route-selector.md (12.5k) (0k) § Hand-off
+    participant E as explore session<br/>steps/route-selector.md (13.3k) (0k) § Hand-off
     participant U as user
     Note over E: emit route-choice, export the first pending slice,<br/>run change-document.js plan-handoff --target<br/>Direct Build: add --placeholder if stale or unverified
     alt form: url

@@ -14,11 +14,11 @@ The backlog question after crystallization SHALL offer exactly four options, in 
 - **THEN** the backlog question is shown with the four options in the stated order
 
 ### Requirement: Stopping without publishing is chosen in the backlog question
-Choosing `Do not publish and stop` SHALL publish nothing, SHALL show no route question, and SHALL NOT open the leave selector. The command SHALL run its terminal close and print, as its last output, that no backlog item was published and that implementing the change needs a new `/sai-explore` invocation.
+Choosing `Do not publish and stop` SHALL publish nothing, SHALL show no route question, and SHALL NOT open the leave selector. The command SHALL run its terminal close and print, as its last output, that no backlog item was published. The output SHALL cite no command and SHALL NOT ask for a new `/sai-explore` invocation. A later message in the same chat SHALL NOT present the route picker.
 
 #### Scenario: Do not publish and stop closes the exploration
 - **WHEN** the user chooses `Do not publish and stop`
-- **THEN** no backlog item is published, no route question is shown, and the last output states that implementing the change needs a new `/sai-explore` invocation
+- **THEN** no backlog item is published, no route question is shown, and the last output states that no backlog item was published and cites no command
 
 ### Requirement: The route question offers only the routes that start work
 The route question SHALL offer exactly `Direct build` and `Plan`, and SHALL NOT offer a `Parar` option.
