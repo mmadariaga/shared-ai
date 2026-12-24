@@ -1,4 +1,4 @@
-# ADR 0371: Ask every start-up question of Plan and Direct Build in one round
+# ADR 0371b: Ask every start-up question of Plan and Direct Build in one round
 
 <!-- adr-index: amends 0282 -->
 
