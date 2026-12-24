@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Launch OpenCode with the configured providers of the sandbox.
+#
+# The image puts this script on the PATH as `opencode` too, so every launch comes through here:
+# a person, the sandbox start, and the shared-ai dispatch from Claude Code. OpenCode runs a
+# background service that keeps the environment of the launch that started it, so the
+# environment is complete before any OpenCode command runs, the credential import included.
+#
+# sbx reports each credential in SBX_CRED_<SERVICE>_MODE: `apikey`, `oauth`, or `none`. The
+# values set here are placeholders; the sbx proxy puts the real key into the request on the host.
+set -eu
+
+self="${BASH_SOURCE[0]}"
+real=""
+while IFS= read -r candidate; do
+  if ! [ "$candidate" -ef "$self" ]; then
+    real="$candidate"
+    break
+  fi
+done < <(type -aP opencode)
+if [ -z "$real" ]; then
+  echo "sai-opencode: opencode is not installed" >&2
+  exit 127
+fi
+
+# Version and help answer at once and start no service.
+case "${1:-}" in
+  --version | -v | --help | -h) exec "$real" "$@" ;;
+esac
+
+placeholder() {
+  local mode="SBX_CRED_$1_MODE"
+  if [ "${!mode:-none}" = apikey ] && [ -z "${!2:-}" ]; then
+    export "$2=proxy-managed"
+  fi
+}
+placeholder ANTHROPIC ANTHROPIC_API_KEY
+placeholder GOOGLE GOOGLE_GENERATIVE_AI_API_KEY
+placeholder GROQ GROQ_API_KEY
+placeholder MISTRAL MISTRAL_API_KEY
+placeholder NEBIUS NEBIUS_API_KEY
+placeholder OPENAI OPENAI_API_KEY
+placeholder OPENROUTER OPENROUTER_API_KEY
+placeholder XAI XAI_API_KEY
+
+# Default model: OpenCode Go (OPENCODE_API_KEY, set by its sbx custom secret), then OpenAI,
+# then none. OPENCODE_CONFIG_CONTENT leaves the configuration files unchanged.
+model=""
+if [ -n "${OPENCODE_API_KEY:-}" ]; then
+  model="opencode-go/deepseek-v4.1-flash"
+elif [ "${SBX_CRED_OPENAI_MODE:-none}" = oauth ] || [ -n "${OPENAI_API_KEY:-}" ]; then
+  model="openai/gpt-5.6-luna"
+fi
+if [ -z "${OPENCODE_CONFIG_CONTENT:-}" ]; then
+  if [ -n "$model" ]; then
+    export OPENCODE_CONFIG_CONTENT="{\"model\":\"$model\",\"permission\":\"allow\"}"
+  else
+    export OPENCODE_CONFIG_CONTENT='{"permission":"allow"}'
+  fi
+fi
+
+# OpenAI sign-in: sbx writes a file with placeholder tokens, and OpenCode reads it only when it
+# creates its database. Import it unless OpenCode already holds an OpenAI sign-in; the fixed id
+# makes two launches at the same time import it once.
+import_openai() {
+  local file="$HOME/.local/share/opencode/auth.json"
+  local deadline=$((SECONDS + ${SAI_OPENCODE_AUTH_TIMEOUT:-30}))
+  until [ -s "$file" ]; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      echo "sai-opencode: sbx did not write $file; starting without the OpenAI sign-in" >&2
+      return 0
+    fi
+    sleep 0.2
+  done
+  if "$real" auth export 2>/dev/null | grep -Eq '"integrationID": *"openai"'; then
+    return 0
+  fi
+  local credential
+  if ! credential="$(node -e '
+    const { access, refresh, expires } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).openai;
+    if (![access, refresh].every((token) => /proxy-managed$/.test(token))) throw new Error("not a placeholder");
+    const value = { type: "oauth", methodID: "chatgpt-browser", access, refresh, expires };
+    console.log(JSON.stringify([{ id: "cred_sbx_openai", integrationID: "openai", label: "OAuth", active: true, value }]));
+  ' "$file" 2>/dev/null)"; then
+    echo "sai-opencode: $file holds no sbx placeholder; the OpenAI sign-in was not imported" >&2
+    return 0
+  fi
+  if ! "$real" auth import >/dev/null 2>&1 <<<"$credential"; then
+    echo "sai-opencode: OpenCode refused the OpenAI sign-in; starting without it" >&2
+  fi
+}
+if [ "${SBX_CRED_OPENAI_MODE:-none}" = oauth ]; then
+  import_openai
+fi
+
+exec "$real" "$@"
