@@ -212,33 +212,32 @@ test('E2: a ref git cannot read is an unavailable simulation, while a malformed 
 });
 
 test('I2, E10, E11: the simulation runs after the answers for the chosen method, recommends nothing, and an explicit method adds no question', () => {
-  const start = section(read('sai/commands/merge/coordinator.md'), '## Start', '## The worker');
+  const start = section(read('sai/commands/merge/coordinator.md'), '## Start', '## Integrate');
   const questions = start.slice(start.indexOf('3. Ask'), start.indexOf('4. When'));
-  const step = start.slice(start.indexOf('5. Simulate'), start.indexOf('6. Run `sai-state merge-open --worktree-id'));
+  const step = start.slice(start.indexOf('5. Run `merge.js simulate`'), start.indexOf('6. Run `sai-state merge-open'));
   assert.doesNotMatch(questions, /merge\.js simulate|repeated_files|mark squash|as recommended/, 'the questions neither run nor read the simulation');
   assert.ok(start.indexOf('3. Ask') < start.indexOf('merge.js simulate'));
-  assert.ok(start.indexOf('merge.js simulate') < start.indexOf('6. Run `sai-state merge-open --worktree-id'), 'the simulation precedes the opening that records it');
-  assert.match(step, /with the branch and the method known: run `merge\.js simulate` for that method/);
-  assert.match(step, /It asks nothing and recommends nothing: its predicted stops and `repeated_files` go only to the `simulation` record and the closing report/);
+  assert.ok(start.indexOf('merge.js simulate') < start.indexOf('6. Run `sai-state merge-open'), 'the simulation precedes the opening that records it');
+  assert.match(step, /Run `merge\.js simulate` for the method/);
+  assert.match(step, /Its prediction is advisory: keep it for the closing report/);
   assert.doesNotMatch(read('sai/commands/merge/coordinator.md'), /mark squash as recommended|`rebase` while it is missing/);
 });
 
 test('E10: an unavailable simulation is noted in the report and stops nothing, and the real stops govern', () => {
-  const step = section(read('sai/commands/merge/coordinator.md'), '5. Simulate', '6. Run `sai-state merge-open --worktree-id');
-  assert.match(step, /A call that exits non-zero or reports `not-applicable` is an unavailable simulation: go on, with a note in the report/);
-  assert.match(step, /the real stops govern/);
+  const step = section(read('sai/commands/merge/coordinator.md'), '5. Run `merge.js simulate`', '6. Run `sai-state merge-open');
+  assert.match(step, /An unavailable simulation is a note, not a stop/);
   const help = merge.USAGE.subcommands.simulate.notes.join(' ');
   assert.match(help, /The prediction is advisory: hooks, autostash, and rerere change what git does/);
 });
 
 test('I1: the opening records the simulation file, the completed close removes its directory, and the report shows the prediction', () => {
   const card = read('sai/commands/merge/coordinator.md');
-  assert.match(section(card, '6. Run `sai-state merge-open --worktree-id', '7. Run `merge.js provenance`'), /`--simulation <record>` when the simulation gave one/);
+  assert.match(section(card, '6. Run `sai-state merge-open', '7. Run `merge.js provenance`'), /`--simulation <record>` and `--autostash` when given/);
   const opening = require('../bin/sai-state.js').USAGE.subcommands['merge-open'].notes.join(' ');
   assert.match(opening, /record simulation when given/);
   assert.match(opening, /It owns the simulation directory: an opening failure removes it/);
   assert.match(require('../bin/sai-state.js').USAGE.subcommands['merge-close'].notes.join(' '), /the directory of each recorded simulation/);
-  assert.match(section(card, '## Close', null), /the prediction of the simulation \(the method it simulated, its predicted stops and repeated files\) beside the stops that happened, or that the prediction was unavailable/);
+  assert.match(section(card, '## Close', null), /the simulation's prediction beside the stops that happened, or that it was unavailable/);
 });
 
 test('the tool help, the docs, and AGENTS.md describe the simulation, and the authority list is unchanged', () => {
@@ -246,7 +245,7 @@ test('the tool help, the docs, and AGENTS.md describe the simulation, and the au
   assert.match(help, /after a predicted stop the next step starts from the current tip's version of each conflicted file/i);
   assert.match(read('docs/commands/sai-merge.md'), /\*\*Prediction\.\*\*/);
   assert.match(read('sai/commands/merge/coordinator.md'), /`merge\.js simulate`/);
-  const authority = section(read('sai/commands/merge/coordinator.md'), '**Authority.**', '## Start');
+  const authority = section(read('sai/commands/merge/coordinator.md'), '## Authority', '## Start');
   assert.doesNotMatch(authority, /simulat/);
   assert.match(authority, /Never push, amend, force/);
   assert.match(read('sai/tools/merge.js'), /simulate --source-ref <full-ref> --method <merge\|rebase\|squash>/);

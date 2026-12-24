@@ -13,7 +13,6 @@ const { makeTempDir, removeInside, harnessFromInstalledPath } = require('./temp-
 const { dirtyBaselinePaths } = require('./test-select');
 
 const RECORD = /^docs\/(adr|ddr)\/(\d{4})([a-z]*)-(.+)\.md$/;
-const MARKER = /^(<{7,}|={7,}|>{7,}|\|{7,})(?: .*)?\r?$/m;
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const split0 = value => value.split('\0').filter(Boolean);
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -242,6 +241,7 @@ function provenance(cwd, sourceRef, method, squash) {
     const added = nameStatus(cwd, ['--diff-filter=A', '--find-renames', '--find-copies', '--find-copies-harder', base, sourceSha, '--', 'docs/adr/', 'docs/ddr/']);
     const rules = sha => nameStatus(cwd, ['--diff-filter=AM', base, sha, '--', 'openspec/specs/', 'docs/adr/', 'docs/ddr/']).map(item => item.path);
     return { target_sha: targetSha, source_ref: sourceRef, source_sha: sourceSha, merge_base: base, method, squash,
+      target_branch: git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).trim(),
       source_introduced_records: added.filter(item => item.status === 'A' && RECORD.test(item.path)
         && !/\/0000-INDEX\.md$/.test(item.path)).map(item => item.path),
       target_rules: rules(targetSha), source_rules: rules(sourceSha),
@@ -265,7 +265,7 @@ function mergeTree(cwd, ours, theirs, base) {
 }
 
 // The tree the next replayed commit starts from after a predicted stop: the merged tree, with the current
-// tip's version (`ours`, the upstream side) of each conflicted file, which is how the whole-side shortcut
+// tip's version (`ours`, the upstream side) of each conflicted file, which is how a whole-side `ours` choice
 // resolves a stop, so later commits that change the same lines stop again. Built in a temporary index,
 // never the real one.
 function takeTipVersions(cwd, indexFile, tree, tip, files) {
@@ -618,95 +618,8 @@ function conflicts(cwd, cacheDir = null) {
   });
 }
 
-function correctionPaths(authorized) {
-  if (!Array.isArray(authorized) || !authorized.length) throw new Error('complete authorized correction region inventory required');
-  const names = authorized.map(item => item.path);
-  if (new Set(names).size !== names.length) throw new Error('duplicate correction path');
-  return names;
-}
-
-function correctionFile(item, readBefore) {
-  if (!['specs', 'adr-ddr', 'code'].includes(item.category) || !Array.isArray(item.regions) || !item.regions.length) throw new Error('invalid correction file');
-  const before = readBefore(item.path);
-  if (hash(before) !== item.before_hash) throw new Error(`correction preimage changed: ${item.path}`);
-  let end = 0;
-  const ids = new Set();
-  for (const region of item.regions) {
-    if (!Number.isInteger(region.start) || !Number.isInteger(region.end) || region.start < end
-        || region.end < region.start || region.end > before.length || typeof region.conflict_id !== 'string'
-        || !region.conflict_id.startsWith(`${item.category}:${item.path}#`) || ids.has(region.conflict_id)) throw new Error('invalid correction region');
-    end = region.end; ids.add(region.conflict_id);
-  }
-  return { path: item.path, category: item.category, type: 'file', before: before.toString('base64'), regions: item.regions, stages: [] };
-}
-
-// The `corrections` field of an accepted final-correction or test-correction report.
-function correctionsFromSource(source) {
-  const verdict = validateText(source, 'terminal', { command: 'merge' });
-  if (!verdict.ok) throw new Error(verdict.errors.join('; '));
-  const report = parsePayloadText(source).payload;
-  if (report.status !== 'completed' || !Array.isArray(report.corrections)) throw new Error('correction requires a completed report with corrections');
-  return report.corrections;
-}
-
-function correction(cwd, authorized) {
-  const names = correctionPaths(authorized);
-  return fact(cwd, 'conflicts', ['head', 'index', 'operations', 'tree', ...names.map(name => `path:${name}`)], () => {
-    const inventory = [...new Set(split0(git(cwd, ['ls-files', '-c', '-o', '--exclude-standard', '-z'])))].sort(compare);
-    return { correction: true, unrelated: Object.fromEntries(inventory.filter(name => !names.includes(name)).map(name => [name, fileState(cwd, name)])),
-      files: authorized.map(item => correctionFile(item, name => {
-        if (fileState(cwd, name).type !== 'file') throw new Error('invalid correction file');
-        return fs.readFileSync(localPath(cwd, name));
-      })) };
-  });
-}
-
 // How a file stores its text. Only UTF-8 (with or without BOM) is determined
 // safely; anything else admits a whole-side choice only.
-function textProfile(bytes) {
-  const text = bytes.toString('latin1');
-  // A conflict on the first line puts Git's opening marker before the BOM.
-  let encoding = /^(?:<{7,}[^\n]*\n)?\xEF\xBB\xBF/.test(text) ? 'utf-8-bom' : 'utf-8';
-  if (bytes.includes(0)) encoding = 'undetermined';
-  else try { new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { encoding = 'undetermined'; }
-  const crlf = (text.match(/\r\n/g) || []).length;
-  const lf = (text.match(/\n/g) || []).length - crlf;
-  return { encoding, eol: crlf > lf ? 'crlf' : lf ? 'lf' : null };
-}
-
-// Resolved text as the bytes the file stores at byte offset `start`: the
-// pre-write snapshot decides the line endings and whether the file opens with a
-// BOM. The write and the resolution check share this, so they agree on every byte.
-function storedBytes(before, text, start) {
-  const { encoding, eol } = textProfile(before);
-  if (encoding === 'undetermined') return Buffer.from(text);
-  let value = text.replace(/^﻿/, '');
-  if (eol) value = value.replace(/\r\n/g, '\n');
-  if (eol === 'crlf') value = value.replace(/\n/g, '\r\n');
-  return Buffer.from((encoding === 'utf-8-bom' && start === 0 ? '﻿' : '') + value);
-}
-
-// The pre-write snapshot with the given regions replaced; the others keep their captured bytes.
-function spliced(file, texts) {
-  const before = Buffer.from(file.before, 'base64');
-  const parts = []; let cursor = 0;
-  for (const region of file.regions) {
-    if (!Object.hasOwn(texts, region.conflict_id)) continue;
-    parts.push(before.subarray(cursor, region.start), storedBytes(before, texts[region.conflict_id], region.start)); cursor = region.end;
-  }
-  parts.push(before.subarray(cursor));
-  return Buffer.concat(parts);
-}
-
-function snapshotStale(cwd, snapshot) {
-  if (snapshot?.action !== 'conflicts' || snapshot.version !== 1 || !Array.isArray(snapshot.data?.files)) throw new Error('complete conflict snapshot required');
-  // Writes may change captured paths, but HEAD, index and operation identity must remain fixed until checkout/staging.
-  const immutableDependencies = snapshot.dependencies.filter(dep => !dep.startsWith('path:') && dep !== 'tree');
-  const immutable = { ...snapshot, dependencies: immutableDependencies,
-    state: Object.fromEntries(Object.entries(snapshot.state).filter(([key]) => key === 'repository' || immutableDependencies.includes(key))) };
-  return valid(cwd, immutable).outcome !== 'success';
-}
-
 const decodeUtf8 = value => {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(typeof value === 'string' ? Buffer.from(value, 'latin1') : value); } catch { return null; }
 };
@@ -738,12 +651,32 @@ function sideCommits(cwd, range, name) {
   return { messages: entries.slice(0, limit), more: entries.length > limit };
 }
 
+function snapshotStale(cwd, snapshot) {
+  if (snapshot?.action !== 'conflicts' || snapshot.version !== 1 || !Array.isArray(snapshot.data?.files)) throw new Error('complete conflict snapshot required');
+  // Writes may change captured paths, but HEAD, index and operation identity must remain fixed until checkout/staging.
+  const immutableDependencies = snapshot.dependencies.filter(dep => !dep.startsWith('path:') && dep !== 'tree');
+  const immutable = { ...snapshot, dependencies: immutableDependencies,
+    state: Object.fromEntries(Object.entries(snapshot.state).filter(([key]) => key === 'repository' || immutableDependencies.includes(key))) };
+  return valid(cwd, immutable).outcome !== 'success';
+}
+
+function textProfile(bytes) {
+  const text = bytes.toString('latin1');
+  // A conflict on the first line puts Git's opening marker before the BOM.
+  let encoding = /^(?:<{7,}[^\n]*\n)?\xEF\xBB\xBF/.test(text) ? 'utf-8-bom' : 'utf-8';
+  if (bytes.includes(0)) encoding = 'undetermined';
+  else try { new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { encoding = 'undetermined'; }
+  const crlf = (text.match(/\r\n/g) || []).length;
+  const lf = (text.match(/\n/g) || []).length - crlf;
+  return { encoding, eol: crlf > lf ? 'crlf' : lf ? 'lf' : null };
+}
+
+
 // The conflict bundle: everything the worker needs to decide a resolution,
 // built from the captured snapshot. `ours` / `theirs` are Git's stages 2 / 3.
 function bundle(cwd, snapshot, context = 3) {
   if (!Number.isInteger(context) || context < 0 || context > 20) throw new Error('--context takes 0 to 20 lines');
   if (snapshotStale(cwd, snapshot)) throw new Error('conflict snapshot HEAD/index/operation is stale; recapture');
-  if (snapshot.data.correction) throw new Error('bundle requires a conflicts snapshot, not a correction snapshot');
   const rev = name => git(cwd, ['rev-parse', '--verify', '--quiet', `${name}^{commit}`], true)?.trim() || null;
   const merging = rev('MERGE_HEAD');
   const other = merging || rev('REBASE_HEAD') || rev('CHERRY_PICK_HEAD');
@@ -758,9 +691,9 @@ function bundle(cwd, snapshot, context = 3) {
     const present = file.stages.map(item => item.stage);
     const profile = bytes && textProfile(bytes);
     let kind;
-    if (file.regions.length) kind = profile.encoding === 'undetermined' ? 'encoding-undetermined' : 'text';
-    else if (present.includes(1) && present.length === 2) kind = 'deleted-on-one-side';
+    if (present.includes(1) && present.length === 2) kind = 'deleted-on-one-side';
     else if (present.length === 1) kind = 'renamed';
+    else if (file.regions.length) kind = profile.encoding === 'undetermined' ? 'encoding-undetermined' : 'text';
     else kind = bytes?.subarray(0, 8000).includes(0) ? 'binary' : 'no-markers';
     const entry = { path: file.path, category: file.category, conflict_category: kind,
       resolution: kind === 'text' ? 'regions-or-whole-side' : 'whole-side-only',
@@ -811,325 +744,8 @@ function bundle(cwd, snapshot, context = 3) {
     sides: { ours: git(cwd, ['rev-parse', '--verify', 'HEAD']).trim(), theirs: other, merge_base: base }, files } };
 }
 
-const SIDES = ['ours', 'theirs', 'base'];
-
-// The text of one region entry, `{conflict_id, text}` or `{conflict_id, segments}`:
 // authored text, or pieces composed from the snapshot's conflict sides (the same
-// decoded versions `bundle` returns) and literal text. The write and the resolution
-// check share this, so they agree on every byte. Returns `{ text }` or `{ error }`.
-function regionText(cwd, snapshot) {
-  let bundled;
-  const baseOf = id => {
-    try { bundled ??= bundle(cwd, snapshot); } catch { return null; }
-    return bundled.data.files.flatMap(entry => entry.regions).find(region => region.conflict_id === id)?.base ?? null;
-  };
-  return (file, item) => {
-    const id = item.conflict_id;
-    if (item.segments === undefined) return typeof item.text === 'string' ? { text: item.text } : { error: `text required: ${id}` };
-    if (item.text !== undefined) return { error: `exactly one of text or segments: ${id}` };
-    if (!Array.isArray(item.segments) || !item.segments.length) return { error: `segments required: ${id}` };
-    const region = file.regions.find(entry => entry.conflict_id === id);
-    const bytes = Buffer.from(file.before, 'base64');
-    const parts = []; let sides;
-    for (const [i, segment] of item.segments.entries()) {
-      const keys = segment && typeof segment === 'object' ? Object.keys(segment) : [];
-      if (keys.length !== 1 || !['side', 'text'].includes(keys[0]) || keys[0] === 'text' && typeof segment.text !== 'string') return { error: `invalid segment ${i}: ${id}` };
-      if (keys[0] === 'text') { parts.push(segment.text); continue; }
-      if (!SIDES.includes(segment.side)) return { error: `unknown side in segment ${i}: ${id}` };
-      let text = null;
-      // A correction snapshot names byte ranges, not conflict sides.
-      if (!snapshot.data.correction) {
-        sides ??= regionSides(bytes, region);
-        text = segment.side === 'base' && sides.base === null ? baseOf(id) : decodeUtf8(sides[segment.side]);
-      }
-      if (text === null) return { error: `side absent from region: ${segment.side}: ${id}` };
-      parts.push(text);
-    }
-    return { text: parts.join('') };
-  };
-}
-
-function planRegionWrites(cwd, snapshot, input, ledger) {
-  const writes = Array.isArray(input) ? input : [input];
-  if (!writes.length) throw new Error('at least one {conflict_id, text|segments} required');
-  const errors = [];
-  const texts = { ...ledger };
-  const touched = new Map();
-  const compose = regionText(cwd, snapshot);
-  for (const item of writes) {
-    const id = item?.conflict_id;
-    const file = typeof id === 'string' && snapshot.data.files.find(entry => entry.regions.some(region => region.conflict_id === id));
-    const entry = file && compose(file, item);
-    if (!file) errors.push(`unknown region: ${id}`);
-    else if (entry.error) errors.push(entry.error);
-    else if (MARKER.test(entry.text)) errors.push(`conflict markers in text: ${id}`);
-    else if (textProfile(Buffer.from(file.before, 'base64')).encoding === 'undetermined') errors.push(`encoding undetermined; whole-side choice only: ${file.path}`);
-    else { texts[id] = entry.text; touched.set(file.path, [...(touched.get(file.path) || []), id]); }
-  }
-  return { errors, texts, touched };
-}
-
-const DECISIONS = ['ours', 'theirs', 'synthesis'];
-
-// The write input: region entries (one or an array), or the resolution form
-// `{regions, whole_side, decisions}` that also names the whole-side files and
-// the semantic decisions, so the tool can record the complete resolution payload.
-function writeInput(input) {
-  if (input && typeof input === 'object' && !Array.isArray(input) && !Object.hasOwn(input, 'conflict_id')) {
-    const keys = Object.keys(input);
-    if (keys.some(key => !['regions', 'whole_side', 'decisions'].includes(key))) throw new Error('resolution input takes only regions, whole_side, and decisions');
-    for (const key of keys) if (!Array.isArray(input[key])) throw new Error(`${key} must be an array`);
-    return { regions: input.regions || [], wholeSide: input.whole_side || [], decisions: input.decisions || [], resolutionForm: true };
-  }
-  const regions = Array.isArray(input) ? input : [input];
-  if (!regions.length) throw new Error('at least one {conflict_id, text|segments} required');
-  return { regions, wholeSide: [], decisions: [], resolutionForm: false };
-}
-
-// The complete resolution payload of one write: every authored file the ledger
-// holds (each region as sent now, or as the text an earlier call placed), every
-// whole-side file, and the semantic decisions. `merge.js resolution` checks it.
-function resolutionPayload(snapshot, sent, texts, wholeSide, decisions) {
-  const errors = [];
-  const files = [];
-  const byId = new Map(sent.map(item => [item.conflict_id, item]));
-  const authored = snapshot.data.files.filter(file => file.regions.some(region => Object.hasOwn(texts, region.conflict_id)));
-  for (const file of authored) {
-    const pending = file.regions.filter(region => !Object.hasOwn(texts, region.conflict_id)).map(region => region.conflict_id);
-    if (pending.length) errors.push(`unresolved regions in a recorded resolution: ${pending.join(', ')}`);
-    files.push({ path: file.path, category: file.category, source: 'authored',
-      regions: file.regions.map(region => byId.get(region.conflict_id) ?? { conflict_id: region.conflict_id, text: texts[region.conflict_id] }) });
-  }
-  const seen = new Set();
-  for (const item of wholeSide) {
-    const file = snapshot.data.files.find(entry => entry.path === item?.path);
-    if (!file || !['git-ours', 'git-theirs'].includes(item.source) || Object.keys(item).length !== 2) errors.push(`invalid whole-side file: ${item?.path}`);
-    else if (seen.has(file.path) || files.some(entry => entry.path === file.path)) errors.push(`file resolved twice: ${file.path}`);
-    else { seen.add(file.path); files.push({ path: file.path, category: file.category, source: item.source, regions: [] }); }
-  }
-  const ids = new Set();
-  for (const item of decisions) {
-    const owner = files.find(file => file.source === 'authored'
-      ? file.regions.some(region => region.conflict_id === item?.conflict_id) : `${file.category}:${file.path}#1` === item?.conflict_id);
-    if (!owner || !DECISIONS.includes(item.decision) || ids.has(item.conflict_id) || Object.keys(item).length !== 2) errors.push(`invalid decision: ${item?.conflict_id}`);
-    else ids.add(item.conflict_id);
-  }
-  for (const file of files) file.decisions = decisions.filter(item => item?.conflict_id?.startsWith(`${file.category}:${file.path}#`));
-  return { errors, payload: { selected_contextual_decisions: decisions, files } };
-}
-
 // A new record file outside the repository: the run directory holds every record.
-function outsideRepository(cwd, filename) {
-  filename = path.resolve(filename);
-  const root = fs.realpathSync.native(git(cwd, ['rev-parse', '--show-toplevel']).trim());
-  const relative = path.relative(root, fs.realpathSync.native(path.dirname(filename)));
-  if (relative === '' || relative !== '..' && !relative.startsWith('..' + path.sep)) throw new Error('snapshot must be outside repository');
-  return filename;
-}
-
-function writeRecord(cwd, filename, value) {
-  const target = outsideRepository(cwd, filename);
-  fs.writeFileSync(target, JSON.stringify(value), { flag: 'wx', mode: 0o600 });
-  return { path: target, sha256: hash(fs.readFileSync(target)) };
-}
-
-// Tool-owned resolution write. All-or-nothing: a rejection writes nothing. The
-// ledger beside the snapshot record holds every text placed so far, so each
-// call rebuilds the file from the protected pre-write content. With a
-// resolution file, the complete resolution payload is recorded there too.
-function write(cwd, snapshot, recordFile, input, resolutionFile = null) {
-  const { regions, wholeSide, decisions, resolutionForm } = writeInput(input);
-  if (resolutionForm && !resolutionFile) throw new Error('whole_side and decisions require --resolution');
-  if (resolutionFile && snapshot.data?.correction) throw new Error('--resolution applies to a conflicts snapshot, not a correction snapshot');
-  if (resolutionFile) {
-    if (fs.existsSync(path.resolve(resolutionFile))) throw new Error(`resolution record exists: ${resolutionFile}`);
-    outsideRepository(cwd, resolutionFile);
-  }
-  const stale = snapshotStale(cwd, snapshot);
-  const ledgerFile = `${recordFile}.writes.json`;
-  const ledger = fs.existsSync(ledgerFile) ? JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) : {};
-  const { errors, texts, touched } = regions.length ? planRegionWrites(cwd, snapshot, regions, ledger) : { errors: [], texts: { ...ledger }, touched: new Map() };
-  if (!regions.length && !wholeSide.length) errors.push('at least one region or whole-side file required');
-  if (stale) errors.unshift('conflict snapshot HEAD/index/operation is stale');
-  const outputs = [];
-  for (const [name, ids] of touched) {
-    const file = snapshot.data.files.find(entry => entry.path === name);
-    const current = fileState(cwd, name);
-    if (current.type !== 'file' || current.hash !== hash(spliced(file, ledger))) errors.push(`file changed outside the tool: ${name}`);
-    else outputs.push({ file, ids, bytes: spliced(file, texts) });
-  }
-  const recorded = resolutionFile ? resolutionPayload(snapshot, regions, texts, wholeSide, decisions) : null;
-  if (recorded) errors.push(...recorded.errors);
-  if (errors.length) return { version: 1, action: 'write', outcome: 'failure', errors, written: [] };
-  for (const output of outputs) fs.writeFileSync(localPath(cwd, output.file.path), output.bytes);
-  fs.writeFileSync(ledgerFile, JSON.stringify(texts), { mode: 0o600 });
-  return { version: 1, action: 'write', outcome: 'success', errors: [], written: outputs.map(({ file, ids, bytes }) => ({ path: file.path,
-    conflict_ids: ids, ...textProfile(Buffer.from(file.before, 'base64')), hash: hash(bytes),
-    pending: file.regions.map(region => region.conflict_id).filter(id => !Object.hasOwn(texts, id)) })),
-    ...(recorded ? { resolution: writeRecord(cwd, resolutionFile, recorded.payload) } : {}) };
-}
-
-// Where two byte strings first differ, as the offset and the code point each holds there.
-function firstDifference(expected, actual) {
-  const shared = Math.min(expected.length, actual.length);
-  let at = 0;
-  while (at < shared && expected[at] === actual[at]) at++;
-  const point = bytes => {
-    if (at >= bytes.length) return 'end of file';
-    let start = at;
-    while (start > 0 && at - start < 3 && (bytes[start] & 0xC0) === 0x80) start--;
-    const code = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes.subarray(start, start + 4)).codePointAt(0);
-    const genuine = code !== 0xFFFD || bytes[start] === 0xEF && bytes[start + 1] === 0xBF && bytes[start + 2] === 0xBD;
-    return genuine ? `U+${code.toString(16).toUpperCase().padStart(4, '0')}` : `invalid byte 0x${bytes[at].toString(16).toUpperCase().padStart(2, '0')}`;
-  };
-  return `; first difference at byte ${at}: expected ${point(expected)}, found ${point(actual)}`;
-}
-
-// The accepted worker report names the resolution record `merge.js write --resolution`
-// produced; the record's hash must match. Its `decisions` are the default confirmation.
-function resolutionFromSource(source, sourcePath = null) {
-  const verdict = validateText(source, 'terminal', { command: 'merge' });
-  if (!verdict.ok) throw new Error(verdict.errors.join('; '));
-  const outer = parsePayloadText(source).payload;
-  if (outer.status !== 'completed') throw new Error('resolution requires original completed worker result');
-  if (!outer.resolution) throw new Error('the report names no resolution record (resolution field)');
-  const recordPath = path.resolve(sourcePath ? path.dirname(sourcePath) : process.cwd(), outer.resolution.path);
-  let bytes;
-  try { bytes = fs.readFileSync(recordPath); } catch { throw new Error(`resolution record missing: ${outer.resolution.path}`); }
-  if (hash(bytes) !== outer.resolution.sha256) throw new Error(`resolution record changed: ${outer.resolution.path}`);
-  return { changed_files: outer.changed_files, decisions: Array.isArray(outer.decisions) ? outer.decisions : [],
-    payload: JSON.parse(bytes.toString('utf8')), source_hash: hash(source) };
-}
-
-// `partial` checks only the files the resolution names: a mixed stop resolves its shortcut files first.
-// `resolved` is `{payload, changed_files, source_hash}`: from a worker report through
-// `resolutionFromSource`, or the synthetic whole-side payload of `shortcut`.
-function checkResolution(cwd, snapshot, resolved, confirmed, phase = 'authored', partial = false) {
-  const { payload, changed_files: changedFiles, source_hash: sourceHash } = resolved;
-  const errors = [];
-  if (snapshotStale(cwd, snapshot)) errors.push('conflict snapshot HEAD/index/operation is stale');
-  const files = snapshot.data.files;
-  if (!snapshot.data.unrelated) throw new Error('complete unrelated-content inventory required');
-  const inventory = [...new Set(split0(git(cwd, ['ls-files', '-c', '-o', '--exclude-standard', '-z'])))];
-  for (const name of new Set([...inventory, ...Object.keys(snapshot.data.unrelated)])) {
-    if (files.some(file => file.path === name)) continue;
-    if (JSON.stringify(fileState(cwd, name)) !== JSON.stringify(snapshot.data.unrelated[name])) errors.push(`unrelated content changed: ${name}`);
-  }
-  if (!Array.isArray(payload.files) || !Array.isArray(payload.selected_contextual_decisions) || !Array.isArray(confirmed)) throw new Error('complete payload and confirmed semantic decisions required');
-  const expectedDecisions = new Map();
-  for (const item of confirmed) {
-    if (!item || !['ours', 'theirs', 'synthesis'].includes(item.decision) || typeof item.conflict_id !== 'string'
-        || expectedDecisions.has(item.conflict_id)
-        || !files.some(file => file.regions.length ? file.regions.some(region => region.conflict_id === item.conflict_id)
-          : `${file.category}:${file.path}#1` === item.conflict_id)) errors.push('invalid confirmed semantic decision inventory');
-    else expectedDecisions.set(item.conflict_id, item.decision);
-  }
-  const actualDecisions = new Map();
-  for (const item of payload.selected_contextual_decisions) {
-    if (!item || typeof item.conflict_id !== 'string' || !expectedDecisions.has(item.conflict_id)
-        || actualDecisions.has(item.conflict_id) || expectedDecisions.get(item.conflict_id) !== item.decision) errors.push('semantic decision does not match confirmation');
-    else actualDecisions.set(item.conflict_id, item.decision);
-  }
-  if (actualDecisions.size !== expectedDecisions.size) errors.push('incomplete semantic decisions');
-  const seen = new Set();
-  const compose = regionText(cwd, snapshot);
-  for (const item of payload.files) {
-    const original = files.find(file => file.path === item?.path);
-    if (!original || seen.has(item.path)) { errors.push(`unexpected/duplicate file: ${item?.path}`); continue; }
-    seen.add(item.path);
-    if (item.category !== original.category || !['git-ours', 'git-theirs', 'authored'].includes(item.source)
-        || !Array.isArray(item.regions) || !Array.isArray(item.decisions)) { errors.push(`invalid record: ${item.path}`); continue; }
-    const perFile = confirmed.filter(entry => entry.conflict_id.startsWith(`${item.category}:${item.path}#`));
-    const fileIds = new Set();
-    if (item.decisions.length !== perFile.length || item.decisions.some(entry => {
-      if (!entry || fileIds.has(entry.conflict_id)) return true;
-      fileIds.add(entry.conflict_id);
-      return !perFile.some(expected => entry.conflict_id === expected.conflict_id && entry.decision === expected.decision);
-    })) errors.push(`file decisions mismatch: ${item.path}`);
-    if (item.source === 'authored') {
-      if (original.type !== 'file' || !original.regions.length || item.regions.length !== original.regions.length) { errors.push(`incomplete authored regions: ${item.path}`); continue; }
-      const before = Buffer.from(original.before, 'base64');
-      const parts = []; let cursor = 0;
-      for (let i = 0; i < original.regions.length; i++) {
-        const region = original.regions[i]; const replacement = item.regions[i];
-        // A region reports its replacement as `text` or as the `segments` the write composed it from.
-        const entry = replacement?.conflict_id === region.conflict_id ? compose(original, replacement) : null;
-        if (!entry || entry.error || MARKER.test(entry.text)
-            || /^(diff --git |@@ |--- |\+\+\+ )/m.test(entry.text)) { errors.push(`invalid region: ${region.conflict_id}`); continue; }
-        parts.push(before.subarray(cursor, region.start), storedBytes(before, entry.text, region.start)); cursor = region.end;
-      }
-      parts.push(before.subarray(cursor));
-      const actual = fileState(cwd, item.path);
-      const expected = Buffer.concat(parts);
-      if (actual.type !== 'file' || hash(expected) !== actual.hash
-          || actual.mode !== snapshot.state[`path:${item.path}`].mode) {
-        const detail = actual.type === 'file' && hash(expected) !== actual.hash ? firstDifference(expected, fs.readFileSync(localPath(cwd, item.path))) : '';
-        errors.push(`content outside regions or resolution differs: ${item.path}${detail}`);
-      }
-      if (!changedFiles.includes(item.path)) errors.push(`authored path not reported: ${item.path}`);
-    } else {
-      if (item.regions.length) errors.push(`git-sourced regions must be empty: ${item.path}`);
-      const chosenDecision = item.source === 'git-ours' ? 'ours' : 'theirs';
-      if (perFile.some(entry => entry.decision !== chosenDecision)) errors.push(`git source contradicts confirmed decision: ${item.path}`);
-      const stage = original.stages.find(entry => entry.stage === (item.source === 'git-ours' ? 2 : 3));
-      if (!stage) errors.push(`selected stage absent; explicit coordinator deletion/escalation required: ${item.path}`);
-      if (stage && original.regions.length && !original.stage_checkout_preserves_combined_content?.[stage.stage]) {
-        errors.push(`whole-stage checkout discards Git-combined content; use authored region splices: ${item.path}`);
-      }
-      const actual = fileState(cwd, item.path);
-      if (phase === 'authored') {
-        if (JSON.stringify(actual) !== JSON.stringify(snapshot.state[`path:${item.path}`])) errors.push(`worker changed git-sourced file: ${item.path}`);
-      } else if (stage) {
-        const blob = spawnSync('git', ['cat-file', 'blob', stage.oid], { cwd, maxBuffer: 64 * 1024 * 1024 });
-        if (blob.status !== 0 || actual.type !== (stage.mode === '120000' ? 'symlink' : 'file')
-            || actual.type === 'file' && Boolean(actual.mode & 0o111) !== (stage.mode === '100755')
-            || actual.hash !== hash(blob.stdout)) errors.push(`checkout differs from captured stage: ${item.path}`);
-      }
-    }
-  }
-  if (partial ? !seen.size : seen.size !== files.length) errors.push('incomplete affected file inventory');
-  return { outcome: errors.length ? 'failure' : 'success', source_hash: sourceHash, errors, checked_files: [...seen] };
-}
-
-// The whole-side shortcut of a conflict stop: the coordinator routes each file of the
-// record (`shortcut` or `worker`, with its reason); the tool checks out the current
-// tip's version (`--ours`, working tree only) of each shortcut file, checks it in the
-// materialized phase against the record, restores the captured bytes of a rejected
-// file so the worker gets its conflict regions back, and writes stop-{n}-shortcuts.md.
-// The index is never touched: staging stays with the coordinator.
-function shortcut(cwd, snapshot, routes, out) {
-  if (snapshot.data?.correction) throw new Error('shortcut requires a conflicts snapshot');
-  if (!Array.isArray(routes) || !routes.length) throw new Error('one {path, route, reason} per file of the stop required');
-  const files = snapshot.data.files;
-  const named = routes.map(item => item?.path);
-  if (routes.some(item => !item || Object.keys(item).length !== 3 || !['shortcut', 'worker'].includes(item.route)
-      || typeof item.reason !== 'string' || !item.reason.trim() || /[\r\n]/.test(item.reason) || !files.some(file => file.path === item.path))
-      || new Set(named).size !== named.length || named.length !== files.length) throw new Error('one {path, route: shortcut|worker, reason} per file of the stop required');
-  if (snapshotStale(cwd, snapshot)) throw new Error('conflict snapshot HEAD/index/operation is stale; recapture');
-  const target = outsideRepository(cwd, out);
-  if (fs.existsSync(target)) throw new Error(`shortcut record exists: ${out}`);
-  const passed = []; const rejected = [];
-  for (const item of routes.filter(entry => entry.route === 'shortcut')) {
-    const file = files.find(entry => entry.path === item.path);
-    const run = spawnSync('git', ['checkout', '--ours', '--', item.path], { cwd, encoding: 'utf8' });
-    const resolved = { changed_files: [], source_hash: null,
-      payload: { selected_contextual_decisions: [], files: [{ path: file.path, category: file.category, source: 'git-ours', regions: [], decisions: [] }] } };
-    const check = run.status === 0 ? checkResolution(cwd, snapshot, resolved, [], 'materialized', true)
-      : { outcome: 'failure', errors: [`git checkout --ours: ${run.stderr.trim()}`] };
-    if (check.outcome === 'success') { passed.push(item.path); continue; }
-    if (file.before !== null) fs.writeFileSync(localPath(cwd, file.path), Buffer.from(file.before, 'base64'));
-    rejected.push({ path: item.path, errors: check.errors });
-  }
-  const lines = routes.map(item => {
-    const failure = rejected.find(entry => entry.path === item.path);
-    if (failure) return `- ${item.path} | worker | ${item.reason}; rejected by the materialized check: ${failure.errors[0]}`;
-    return `- ${item.path} | ${item.route === 'shortcut' ? 'shortcut ours' : 'worker'} | ${item.reason}`;
-  });
-  fs.writeFileSync(target, lines.join('\n') + '\n', { flag: 'wx', mode: 0o600 });
-  return { version: 1, action: 'shortcut', outcome: 'success', data: { passed, rejected,
-    worker: routes.filter(item => !passed.includes(item.path)).map(item => item.path) }, record: target, record_hash: hash(fs.readFileSync(target)) };
-}
-
 function provenanceForCollision(captured) {
   const provenanceData = captured?.data;
   if (captured?.action !== 'provenance' || !Array.isArray(provenanceData?.source_introduced_records)
@@ -1177,9 +793,13 @@ function collisionPlan(cwd, given) {
   }
   if (!survivors.size) return { applicability: escalations.length ? 'escalation-required' : 'not-applicable', reason: 'no-surviving-source-records', groups: [], dropped, renames: [], reference_updates: [], escalations };
   const keys = [...new Set([...survivors.keys()].map(recordKey))].sort(compare);
-  const groups = keys.map(key => ({ key, paths: names.filter(name => recordKey(name) === key) }));
+  const targetAdded = new Set(nameStatus(cwd, ['--diff-filter=A', '--find-renames', '--find-copies', '--find-copies-harder',
+    given.merge_base, given.target_sha, '--', 'docs/adr/', 'docs/ddr/']).map(item => item.path));
+  const groups = keys.map(key => ({ key, paths: names.filter(name => recordKey(name) === key) }))
+    .filter(group => group.paths.length > 1 && group.paths.some(name => targetAdded.has(name) && !survivors.has(name)));
   const plans = [];
-  for (const group of groups.filter(entry => entry.paths.length > 1)) {
+  // ADR 0173c, E3: a duplicated number is repaired only when the current branch contributes one of its records.
+  for (const group of groups) {
     const dated = group.paths.map(name => {
       const anchors = survivors.has(name) ? [[given.source_sha, survivors.get(name)]]
         : [given.target_sha, given.source_sha, given.merge_base].filter(Boolean).filter(sha => exists(cwd, `${sha}:${name}`)).slice(0, 1).map(sha => [sha, name]);
@@ -1261,6 +881,7 @@ function referenceUpdates(cwd, plans, renames, names) {
         const forms = [new RegExp(`(\\b${word} )${id}(?![a-z0-9])`, 'g'), new RegExp(`(\\b${family}:)${id}(?![a-z0-9])`, 'g')];
         if (ownFamily === family) {
           forms.push(new RegExp(`(${RELATION} \\[?)${id}(?![a-z0-9])`, 'g'), new RegExp(`(^\\s*- \\[)${id}(?= — )`, 'g'), new RegExp(`(\\| )${id}(?= \\|)`, 'g'));
+          if (file === `docs/${family}/0000-INDEX.md`) forms.push(new RegExp(`(\\[)${id}(?![a-z0-9])`, 'g'));
           if (/<!-- (?:adr|ddr)-index:/.test(line)) forms.push(new RegExp(`(^|[\\s,])${id}(?![a-z0-9])`, 'g'));
         }
         for (const form of forms) {
@@ -1304,51 +925,6 @@ function collision(cwd, captured) {
   });
   if (receipt.data.applicability === 'not-applicable') receipt.outcome = 'not-applicable';
   return receipt;
-}
-
-// Applies a collision plan to the working tree only: every reference update (the
-// line must still read as planned), all or nothing; then prints the `git mv` list in
-// an order where no rename lands on a path another final record still holds. The
-// renames, the staging, and the commit stay with the coordinator. A plan that touches
-// a path of the dirty git state (`git status --porcelain` before the launch) writes
-// nothing: the run never owns, stages, or reverts the user's uncommitted changes.
-function renumber(cwd, captured, dirtyBaseline) {
-  if (typeof dirtyBaseline !== 'string') throw new Error('renumber requires --dirty-baseline <run>/baseline-dirty.txt');
-  if (captured?.action !== 'collision' || !Array.isArray(captured.data?.renames) || !Array.isArray(captured.data?.reference_updates)) throw new Error('collision record required');
-  if (captured.data.applicability !== 'repair-required') throw new Error(`nothing to renumber: ${captured.data.applicability}`);
-  if (valid(cwd, captured).outcome !== 'success') throw new Error('collision record is stale; recapture');
-  const dirty = dirtyBaselinePaths(dirtyBaseline, git(cwd, ['rev-parse', '--show-prefix']).trim());
-  const touched = [...new Set([...captured.data.reference_updates.map(update => update.file),
-    ...captured.data.renames.flatMap(item => [item.old_path, item.new_path])])].sort(compare);
-  const owned = touched.filter(file => dirty.some(entry => entry.endsWith('/') ? file.startsWith(entry) : file === entry));
-  if (owned.length) {
-    return { version: 1, action: 'renumber', outcome: 'failure', errors: owned.map(file => `dirty git state: ${file}`),
-      data: { dirty: owned, edited: [], moves: [], commands: [] } };
-  }
-  const errors = [];
-  const files = new Map();
-  for (const update of captured.data.reference_updates) {
-    if (!files.has(update.file)) {
-      try { files.set(update.file, fs.readFileSync(localPath(cwd, update.file), 'utf8').split('\n')); } catch { errors.push(`unreadable: ${update.file}`); continue; }
-    }
-    const lines = files.get(update.file);
-    const current = lines[update.line - 1];
-    if (current === undefined || current.replace(/\r$/, '') !== update.old) { errors.push(`line changed: ${update.file}:${update.line}`); continue; }
-    lines[update.line - 1] = update.new + (current.endsWith('\r') ? '\r' : '');
-  }
-  const pending = captured.data.renames.map(item => ({ from: item.old_path, to: item.new_path }));
-  const moves = [];
-  while (pending.length) {
-    const ready = pending.findIndex(item => !pending.some(other => other !== item && other.from === item.to));
-    if (ready < 0) { errors.push('the renames form a cycle'); break; }
-    const [move] = pending.splice(ready, 1);
-    if (fs.existsSync(localPath(cwd, move.to)) && !moves.some(done => done.from === move.to)) errors.push(`rename onto an occupied path: ${move.to}`);
-    moves.push(move);
-  }
-  if (errors.length) return { version: 1, action: 'renumber', outcome: 'failure', errors, data: { edited: [], moves: [], commands: [] } };
-  for (const [file, lines] of files) fs.writeFileSync(localPath(cwd, file), lines.join('\n'));
-  return { version: 1, action: 'renumber', outcome: 'success', errors: [],
-    data: { edited: [...files.keys()].sort(compare), moves, commands: moves.map(move => `git mv -- ${move.from} ${move.to}`) } };
 }
 
 // Introduced duplicates: a block of significant lines that the final tree holds twice in one file
@@ -1575,7 +1151,7 @@ function saveReceipt(cwd, result, filename) {
 function saveSnapshot(cwd, result, filename) {
   const saved = saveReceipt(cwd, result, filename);
   return { ...saved,
-    data: { correction: result.data.correction || false, ...(result.data.categories ? { categories: result.data.categories } : {}),
+    data: { ...(result.data.categories ? { categories: result.data.categories } : {}),
       ...(result.data.operation ? { operation: result.data.operation } : {}),
       ...(result.data.containment ? { containment: result.data.containment } : {}),
       files: result.data.files.map(({ before, containment, ...file }) => containment === undefined ? file : { ...file, containment: containmentSummary(containment) }) } };
@@ -1591,45 +1167,23 @@ function collect(action, cwd, opts, stdin) {
     if (opts.record) throw new Error('simulate writes its own file: --record does not apply');
     result = simulate(cwd, opts['source-ref'], opts.method, opts.harness);
   } else if (action === 'conflicts') result = saveSnapshot(cwd, conflicts(cwd, opts.record ? path.dirname(path.resolve(opts.record)) : null), opts.record);
-  else if (action === 'correction') {
-    if (opts.source !== undefined && opts['input-file'] !== undefined) throw new Error('correction takes --source or --input-file, not both');
-    result = saveSnapshot(cwd, correction(cwd, opts.source !== undefined ? correctionsFromSource(fs.readFileSync(opts.source, 'utf8')) : stdin()), opts.record);
-  } else if (action === 'renumber') {
-    if (opts['dirty-baseline'] === undefined) throw new Error('renumber requires --dirty-baseline <run>/baseline-dirty.txt');
-    result = renumber(cwd, stdin(), fs.readFileSync(opts['dirty-baseline'], 'utf8'));
-  }
-  else if (action === 'shortcut') {
+  else if (action === 'bundle') {
     const record = fs.readFileSync(opts.record);
     if (!opts['record-hash'] || hash(record) !== opts['record-hash']) throw new Error('missing or changed snapshot hash');
-    return shortcut(cwd, JSON.parse(record), stdin(), opts.out);
+    result = bundle(cwd, JSON.parse(record), opts.context === undefined ? 3 : Number(opts.context));
+    if (opts.out) {
+      const saved = saveReceipt(cwd, result, opts.out);
+      result = { ...saved, data: { context_lines: result.data.context_lines, sides: result.data.sides,
+        files: result.data.files.map(file => ({ path: file.path, category: file.category, conflict_category: file.conflict_category,
+          regions: file.regions.length })) } };
+    }
   }
   else if (action === 'valid') result = valid(cwd, stdin());
   else if (action === 'verify') result = verify(cwd, opts.command);
   else if (action === 'collision') result = collision(cwd, stdin());
   else if (action === 'duplicates') result = duplicates(cwd, stdin());
-  else if (action === 'bundle' || action === 'write') {
-    if (opts.out && action !== 'bundle') throw new Error('--out applies to bundle only');
-    if (opts.resolution && action !== 'write') throw new Error('--resolution applies to write only');
-    const record = fs.readFileSync(opts.record);
-    if (!opts['record-hash'] || hash(record) !== opts['record-hash']) throw new Error('missing or changed snapshot hash');
-    result = action === 'bundle' ? bundle(cwd, JSON.parse(record), opts.context === undefined ? 3 : Number(opts.context))
-      : write(cwd, JSON.parse(record), path.resolve(opts.record), stdin(), opts.resolution ?? null);
-    if (opts.out) {
-      const saved = saveReceipt(cwd, result, opts.out);
-      result = { ...saved, data: { context_lines: result.data.context_lines, sides: result.data.sides,
-        files: result.data.files.map(file => ({ path: file.path, category: file.category, conflict_category: file.conflict_category,
-          resolution: file.resolution, regions: file.regions.length })) } };
-    }
-  }
-  else if (action === 'resolution') {
-    if (!['authored', 'materialized'].includes(opts.phase || 'authored')) throw new Error('invalid resolution phase');
-    const record = fs.readFileSync(opts.record);
-    if (!opts['record-hash'] || hash(record) !== opts['record-hash']) throw new Error('missing or changed snapshot hash');
-    const resolved = resolutionFromSource(fs.readFileSync(opts.source, 'utf8'), path.resolve(opts.source));
-    result = checkResolution(cwd, JSON.parse(record), resolved,
-      opts.confirmed === undefined ? resolved.decisions : JSON.parse(fs.readFileSync(opts.confirmed, 'utf8')), opts.phase || 'authored', Boolean(opts.partial));
-  } else throw new Error(`unknown action: ${action}`);
-  if (opts.record && !['conflicts', 'correction', 'resolution', 'bundle', 'write', 'shortcut'].includes(action)) {
+  else throw new Error(`unknown action: ${action}`);
+  if (opts.record && !(['conflicts', 'bundle'].includes(action))) {
     result = saveReceipt(cwd, result, opts.record);
     if (action === 'verify') {
       const { stdout, stderr, runs, ...data } = result.data;
@@ -1647,18 +1201,14 @@ const RECORD_IN = { '--record': true, '--record-hash': true };
 const STDIN_NOTE = 'The structured input is the UTF-8 JSON file of --input-file (stdin is also accepted).';
 
 const SNAPSHOT_HASH = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
-const SHORTCUT_EXAMPLE = `${MG} shortcut --record /path/to/run-dir/stop-1.json --record-hash ${SNAPSHOT_HASH} --input-file /path/to/run-dir/stop-1-routes.json --out /path/to/run-dir/stop-1-shortcuts.md --cwd /path/to/project`;
-const WRITE_EXAMPLE = `${MG} write --record /path/to/run-dir/stop-1.json --record-hash ${SNAPSHOT_HASH} --input-file /path/to/run-dir/stop-1-write.json --resolution /path/to/run-dir/stop-1-resolution.json --cwd /path/to/project`;
-const CORRECTION_EXAMPLE = `${MG} correction --record /path/to/run-dir/final-correction-1.json --input-file correction-regions.json --cwd /path/to/project`;
 const COLLISION_EXAMPLE = `${MG} collision --input-file /path/to/run-dir/provenance.json --record /path/to/run-dir/collision-1.json --cwd /path/to/project`;
-const RENUMBER_EXAMPLE = `${MG} renumber --input-file /path/to/run-dir/collision-1.json --dirty-baseline /path/to/run-dir/baseline-dirty.txt --record /path/to/run-dir/renumber-1.json --cwd /path/to/project`;
 const PROVENANCE_EXAMPLE = { version: 1, action: 'provenance', dependencies: [], state: {},
   data: { target_sha: '0123456789abcdef0123456789abcdef01234567', source_sha: '89abcdef0123456789abcdef0123456789abcdef', merge_base: 'fedcba9876543210fedcba9876543210fedcba98',
     source_introduced_records: ['docs/adr/0001-banner.md'] } };
 
 const USAGE = {
   notes: [
-    'Mechanical evidence only: the caller owns every decision and every git mutation; only write, shortcut, and renumber change the working tree, and no call changes the index.',
+    'Mechanical evidence only: the caller owns every decision and every git mutation; no call changes the working tree or the index.',
     'A fact receipt carries version, action, outcome, dependencies, state, and data. outcome success is a collected fact, failure a failed check, not-applicable an explicit skipped operation (never a pass).',
     'Exit 0 on success or not-applicable, 1 on a failed check, 2 on a usage or collection error. Stop on a missing, malformed, or incomplete receipt rather than infer a result.',
     'state records the repository, HEAD, index, refs, operation identity, and the file hashes a result depends on; valid tells whether a receipt still holds.',
@@ -1680,10 +1230,10 @@ const USAGE = {
     },
     provenance: {
       usage: [`${MG} provenance --source-ref <full-ref> --method <merge|rebase> --squash <yes|no|not-applicable> --cwd <root> [--record <external-new-file>]`],
-      notes: ['Validates the ref, then captures target_sha, source_ref, source_sha, merge_base, method, squash, source_introduced_records (the ADR/DDR records the source added),',
+      notes: ['Validates the ref, then captures target_branch, target_sha, source_ref, source_sha, merge_base, method, squash, source_introduced_records (the ADR/DDR records the source added),',
         'target_rules and source_rules (specs, ADRs, and DDRs each side changed), and upstream {ref, rewritten_commits, shared_with_upstream, force_push_needed}.',
         'After the launch the receipt is immutable historical evidence: never replace its shas with the current HEAD or a moved ref.'],
-      examples: [`${MG} provenance --source-ref refs/heads/feature --method merge --squash no --cwd /path/to/project --json`],
+      examples: [`${MG} provenance --source-ref refs/heads/feature --method merge --squash not-applicable --cwd /path/to/project --json`],
       flags: { ...COMMON, '--source-ref': true, '--method': ['merge', 'rebase'], '--squash': ['yes', 'no', 'not-applicable'], '--record': true },
       required: ['--source-ref', '--method'],
     },
@@ -1715,37 +1265,6 @@ const USAGE = {
       flags: { ...COMMON, '--record': true },
       required: ['--record'],
     },
-    shortcut: {
-      usage: [`${MG} shortcut --record <snapshot-file> --record-hash <sha256> --input-file <routes-file> --out <external-new-file> --cwd <root>`],
-      notes: ['The input routes every file of the record: {path, route: shortcut|worker, reason}. Each shortcut file is checked out with git checkout --ours (working tree only) and checked as a git-ours resolution in the materialized phase.',
-        'A rejected file gets its captured bytes back and goes to the worker. --out receives one line per file: `- <path> | shortcut ours | <reason>` or `- <path> | worker | <reason>`.',
-        'data: passed (stage them), rejected ({path, errors}), worker (the files left for the worker). The index is never touched.'],
-      examples: [SHORTCUT_EXAMPLE],
-      content: [{ invocation: SHORTCUT_EXAMPLE, text: JSON.stringify([
-        { path: 'src/banner.js', route: 'shortcut', reason: 'the replayed commit has an identical patch upstream (patch_id)' },
-        { path: 'src/output.js', route: 'worker', reason: 'the replayed commit adds lines the other side lacks' },
-      ], null, 2) }],
-      flags: { ...COMMON, ...RECORD_IN, '--input-file': true, '--out': true },
-      required: ['--record', '--record-hash', '--out'],
-    },
-    correction: {
-      usage: [`${MG} correction --record <external-new-file> --input-file <path> --cwd <root>`, `${MG} correction --record <external-new-file> --source <accepted-report> --cwd <root>`],
-      notes: ['The snapshot that authorizes a correction outside the conflict regions. --source reads the corrections field of an accepted final-correction or test-correction report; --input-file takes the same array.',
-        'Per file: path, category (specs|adr-ddr|code), before_hash (sha256 of the current bytes), and regions {start, end, conflict_id}: ordered, disjoint byte offsets, each conflict_id starting with <category>:<path>#.',
-        'The worker then writes each range through write with this snapshot; empty text removes a range.'],
-      examples: [CORRECTION_EXAMPLE, `${MG} correction --record /path/to/run-dir/test-correction-1.json --source /path/to/report-dir/test-correction-1.json --cwd /path/to/project`],
-      content: [{
-        invocation: CORRECTION_EXAMPLE,
-        text: JSON.stringify([{
-          path: 'src/banner.js',
-          category: 'code',
-          before_hash: hash('const banner = false;\n'),
-          regions: [{ start: 0, end: 10, conflict_id: 'code:src/banner.js#1' }],
-        }], null, 2),
-      }],
-      flags: { ...COMMON, '--record': true, '--input-file': true, '--source': true },
-      required: ['--record'],
-    },
     bundle: {
       usage: [`${MG} bundle --record <snapshot-file> --record-hash <sha256> [--context <0-20>] [--out <external-new-file>] --cwd <root>`],
       notes: [
@@ -1756,26 +1275,6 @@ const USAGE = {
       ],
       examples: [`${MG} bundle --record /path/to/run-dir/stop-1.json --record-hash ${SNAPSHOT_HASH} --out /path/to/run-dir/stop-1-bundle.json --cwd /path/to/project`],
       flags: { ...COMMON, ...RECORD_IN, '--context': true, '--out': true },
-      required: ['--record', '--record-hash'],
-    },
-    write: {
-      usage: [`${MG} write --record <snapshot-file> --record-hash <sha256> [--input-file <payload-file>] [--resolution <external-new-file>] --cwd <root>`],
-      notes: [
-        'The payload is {"conflict_id", "text"} or {"conflict_id", "segments"} (each segment {"side": "ours"|"theirs"|"base"} or {"text"}), or an array of them,',
-        'from the UTF-8 JSON file of --input-file (--input is its alias) or from stdin, never both. It splices the resolved text keeping the encoding, BOM, and line endings of the file;',
-        'a rejection writes nothing.',
-        'With --resolution the payload is {regions: [...], whole_side: [{path, source: git-ours|git-theirs}], decisions: [{conflict_id, decision: ours|theirs|synthesis}]}: one decision per semantic region and per whole-side file (<category>:<path>#1).',
-        'It then records the complete resolution payload of the snapshot ({selected_contextual_decisions, files: {path, category, source, regions, decisions}}: every file this snapshot\'s writes resolved, regions as sent) and prints resolution {path, sha256}.',
-        'A recorded resolution leaves no region of its files pending. A correction snapshot takes no --resolution.',
-      ],
-      examples: [WRITE_EXAMPLE],
-      content: [{
-        invocation: WRITE_EXAMPLE,
-        text: JSON.stringify({ regions: [{ conflict_id: 'code:src/banner.js#1', segments: [{ side: 'ours' }, { text: '\n' }, { side: 'theirs' }] }],
-          whole_side: [{ path: 'src/version.js', source: 'git-theirs' }],
-          decisions: [{ conflict_id: 'code:src/banner.js#1', decision: 'synthesis' }, { conflict_id: 'code:src/version.js#1', decision: 'theirs' }] }, null, 2),
-      }],
-      flags: { ...COMMON, ...RECORD_IN, '--input': true, '--input-file': true, '--resolution': true },
       required: ['--record', '--record-hash'],
     },
     valid: {
@@ -1790,15 +1289,6 @@ const USAGE = {
         }, null, 2),
       }],
       flags: { ...COMMON, '--input-file': true, '--record': true },
-    },
-    resolution: {
-      usage: [`${MG} resolution --record <snapshot-file> --record-hash <sha256> --source <accepted-report> [--confirmed <decision-json-file>] [--phase <authored|materialized>] [--partial] --cwd <root>`],
-      notes: ['Checks a written resolution against the snapshot: the complete file inventory, decisions that match the confirmation, text only inside the regions, unrelated content untouched,',
-        'and, in materialized, whole-side checkouts equal to their captured stage. The source is a completed merge report whose resolution field names the record write --resolution produced (hash-checked).',
-        '--confirmed defaults to the report\'s decisions. --partial checks only the files the resolution names.'],
-      examples: [`${MG} resolution --record /path/to/run-dir/stop-1.json --record-hash ${SNAPSHOT_HASH} --source /path/to/report-dir/stop-1-resolve.json --phase materialized --cwd /path/to/project`],
-      flags: { ...COMMON, ...RECORD_IN, '--source': true, '--confirmed': true, '--phase': ['authored', 'materialized'], '--partial': false },
-      required: ['--record', '--record-hash', '--source'],
     },
     verify: {
       usage: [`${MG} verify --command <test-command-line> [--command <test-command-line> ...] --cwd <root> [--record <external-new-file>]`],
@@ -1817,7 +1307,7 @@ const USAGE = {
       usage: [`${MG} collision --input-file <provenance-file> --cwd <root> [--record <external-new-file>]`],
       notes: [STDIN_NOTE,
         'The ADR/DDR repair plan of the final tree (no unmerged path; not-applicable while a rebase runs). It reconciles each source-introduced record (kept, renamed by the resolution, or dropped),',
-        'groups the final records by (family, numeric prefix) that a surviving one holds, dates each from the provenance shas (earliest add, following renames), orders a group by',
+        'groups the final records by (family, numeric prefix) that a surviving one holds and the current branch contributes one record to (a group of source records alone is never repaired), dates each from the provenance shas (earliest add, following renames), orders a group by',
         '(introduction_timestamp, introduction_commit, path), and gives it suffixes a, b, c in that order (ADR 0173c), the whole group as one plan.',
         'applicability: not-applicable, no-collision, repair-required, or escalation-required. data: groups, dropped, renames {old_path, new_path, family, identifier, introduction_anchor,',
         'introduction_commit, introduction_timestamp, old_h1, new_h1, old_index_label, new_index_label}, reference_updates {file, line, old, new} (filenames, ADR/DDR tokens, index labels, relationship tokens, metadata),',
@@ -1827,20 +1317,6 @@ const USAGE = {
       content: [{ invocation: COLLISION_EXAMPLE, text: JSON.stringify(PROVENANCE_EXAMPLE, null, 2) }],
       flags: { ...COMMON, '--input-file': true, '--record': true },
     },
-    renumber: {
-      usage: [`${MG} renumber --input-file <collision-record> --dirty-baseline <run-dir>/baseline-dirty.txt --cwd <root> [--record <external-new-file>]`],
-      notes: ['Applies a repair-required collision record that still holds (valid) to the working tree: every reference update, all or nothing, refusing a changed line.',
-        'data: edited (files), moves {from, to}, and commands, the git mv lines in an order that never renames onto a path another final record holds. The renames and the staging stay with the caller.',
-        '--dirty-baseline is the git status --porcelain taken before the launch: a reference update or rename touching one of its paths fails the call with nothing written,',
-        '  outcome failure with data.dirty (the paths); report each as a collision escalation, never edit, stage, or revert it.'],
-      examples: [RENUMBER_EXAMPLE],
-      content: [{ invocation: RENUMBER_EXAMPLE, text: JSON.stringify({ version: 1, action: 'collision', outcome: 'success', dependencies: ['head'],
-        state: { repository: '/path/to/project', head: '0123456789abcdef0123456789abcdef01234567' },
-        data: { applicability: 'repair-required', renames: [{ old_path: 'docs/adr/0001-banner.md', new_path: 'docs/adr/0001b-banner.md' }],
-          reference_updates: [{ file: 'docs/adr/0001-banner.md', line: 1, old: '# ADR 0001: Banner', new: '# ADR 0001b: Banner' }] } }, null, 2) }],
-      flags: { ...COMMON, '--input-file': true, '--dirty-baseline': true, '--record': true },
-      required: ['--dirty-baseline'],
-    },
     duplicates: {
       usage: [`${MG} duplicates --input-file <path> --cwd <root> [--record <external-new-file>]`],
       notes: [
@@ -1848,7 +1324,7 @@ const USAGE = {
         '(the index) holds twice in one file while each side holds them at most once there, with the path:line and byte range of every occurrence.',
         'Only files that differ from both sides; lines compare trimmed; occurrences never overlap and consecutive windows that repeat together are one block. It flags and never decides.',
         'data: blocks (at most 100; total_blocks and truncated) with significant_lines, preview, target_count, source_count, occurrences {location, path, line, end_line, start, end, before_hash}; skipped (binary, not-utf-8, too-large).',
-        'The ranges and before_hash are correction inputs while the file still equals the index.',
+        'The ranges and before_hash locate each occurrence while the file still equals the index.',
       ],
       examples: [`${MG} duplicates --input-file provenance.json --cwd /path/to/project --record /path/to/run-dir/duplicates-receipt.json`],
       content: [{
@@ -1879,11 +1355,10 @@ function main(argv) {
   const guarded = usageKit.handle(USAGE, argv, { json: usageObject });
   if (guarded !== null) return guarded;
   const opts = { cwd: process.cwd() }; let action;
-  const flags = ['cwd', 'source-ref', 'method', 'squash', 'record', 'record-hash', 'source', 'confirmed', 'phase', 'command', 'context', 'input', 'input-file', 'out', 'harness', 'resolution', 'arguments', 'dirty-baseline'];
+  const flags = ['cwd', 'source-ref', 'method', 'squash', 'record', 'record-hash', 'command', 'context', 'input-file', 'out', 'harness', 'arguments'];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--json') continue;
-    if (arg === '--partial') { opts.partial = true; continue; }
     if (arg.startsWith('--')) {
       const name = arg.slice(2);
       // The invocation string of /sai-merge may be empty or start with an option.
@@ -1902,25 +1377,10 @@ function main(argv) {
     return JSON.parse(new TextDecoder(utf16 || 'utf-8').decode(input));
   };
   if (opts['input-file'] !== undefined) {
-    if (opts.input !== undefined) throw new Error('--input-file and --input are one option: give only --input-file');
-  }
-  if (action === 'write' && (opts.input !== undefined || opts['input-file'] !== undefined)) {
-    // Both spellings reject a competing redirected regular file without reading stdin.
-    let supplied = false;
-    try { const stat = fs.fstatSync(0); supplied = stat.isFile() && stat.size > 0; } catch { /* no standard input */ }
-    if (supplied) throw new Error('write takes its payload from --input or standard input, not both');
-  }
-  if (opts['input-file'] !== undefined) {
     // The structured input is a UTF-8 JSON file (BOM tolerated), read through the shared input reader.
     const { readInputBytes } = require('./input-reader');
     const bytes = readInputBytes(opts['input-file']);
     stdin = () => parseInputBytes(bytes.subarray(bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF ? 3 : 0));
-  }
-  if (opts.input !== undefined) {
-    if (action !== 'write') throw new Error('--input applies to write only');
-    // The payload file is UTF-8, with or without a BOM; an invalid byte is an error, never a replacement character.
-    const payload = fs.readFileSync(opts.input);
-    stdin = () => parseInputBytes(payload);
   }
   const cwd = fs.realpathSync.native(opts.cwd);
   const result = collect(action, cwd, opts, stdin);
@@ -1932,4 +1392,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); }
   catch (error) { process.stdout.write(JSON.stringify({ outcome: 'failure', error: error.message }) + '\n'); process.exitCode = 2; }
 }
-module.exports = { preflight, startArguments, shortcut, renumber, resolutionPayload, resolutionFromSource, correctionsFromSource, provenance, simulate, repeatedFiles, conflicts, correction, correctionPaths, correctionFile, bundle, write, planRegionWrites, valid, regions, checkResolution, verify, failingTests, collision, provenanceForCollision, duplicates, provenanceForDuplicates, status, state, parseInputBytes, main, USAGE };
+module.exports = { preflight, startArguments, provenance, simulate, repeatedFiles, conflicts, bundle, regions, valid, verify, failingTests, collision, provenanceForCollision, duplicates, provenanceForDuplicates, status, state, parseInputBytes, main, USAGE };

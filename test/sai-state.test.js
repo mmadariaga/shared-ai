@@ -1134,18 +1134,18 @@ test('flags (E6): --set and --set-path drive a run machine and --add records a l
   const id = spawnTestSession('test-flags-run');
   const runDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai flags run-'));
   try {
-    const start = runCli(['emit', id, 'merge-run@1', '--set', 'kind=start', '--set-path', 'dir=' + runDir]);
+    const start = runCli(['emit', id, 'merge-run@2', '--set', 'kind=start', '--set-path', 'dir=' + runDir]);
     assert.equal(start.exitCode, 0, start.stderr);
     assert.equal(JSON.parse(start.stdout).run.status, 'running');
-    assert.equal(storedState(id, 'merge-run@1').dir, runDir);
+    assert.equal(storedState(id, 'merge-run@2').dir, runDir);
 
-    const stop = runCli(['emit', id, 'merge-run@1', '--set', 'kind=stop', '--set', 'stop=2']);
-    assert.equal(stop.exitCode, 0, stop.stderr);
-    assert.equal(storedState(id, 'merge-run@1').stop, '2');
+    const suite = runCli(['emit', id, 'merge-run@2', '--set', 'kind=full-suite', '--set', 'tree=0123456789abcdef']);
+    assert.equal(suite.exitCode, 0, suite.stderr);
+    assert.equal(storedState(id, 'merge-run@2').full_suite_tree, '0123456789abcdef');
 
-    const record = runCli(['emit', id, 'merge-run@1', '--set=kind=record', '--set=ref=report-dir', '--set-path', 'path=' + runDir]);
+    const record = runCli(['emit', id, 'merge-run@2', '--set=kind=record', '--set=ref=report-dir', '--set-path', 'path=' + runDir]);
     assert.equal(record.exitCode, 0, record.stderr);
-    assert.deepEqual(storedState(id, 'merge-run@1').report_dirs, [runDir]);
+    assert.deepEqual(storedState(id, 'merge-run@2').report_dirs, [runDir]);
 
     const added = runCli(['emit', id, 'explore-slice@1', '--add', 'recordedList=first', '--add', 'recordedList=second.2']);
     assert.equal(added.exitCode, 0, added.stderr);
@@ -1163,7 +1163,7 @@ test('flags (E6): --set and --set-path drive a run machine and --add records a l
 test('flags (E6): a malformed flag is a usage error that changes nothing and a rejected path names --input-file', () => {
   const id = spawnTestSession('test-flags-invalid');
   try {
-    runCli(['emit', id, 'merge-run@1', '--set', 'kind=start', '--set-path', 'dir=' + os.tmpdir()]);
+    runCli(['emit', id, 'merge-run@2', '--set', 'kind=start', '--set-path', 'dir=' + os.tmpdir()]);
     const before = fs.readFileSync(sessionFile(id), 'utf8');
     const cases = [
       ['--set', 'kind'],
@@ -1177,12 +1177,12 @@ test('flags (E6): a malformed flag is a usage error that changes nothing and a r
       ['--set-path', 'path='],
     ];
     for (const flags of cases) {
-      const result = runCli(['emit', id, 'merge-run@1', ...flags]);
+      const result = runCli(['emit', id, 'merge-run@2', ...flags]);
       assert.equal(result.exitCode, 2, JSON.stringify(flags));
       assert.equal(result.stdout, '', JSON.stringify(flags));
     }
     for (const bad of ['a"b', 'a$b', 'a`b', 'a\tb', 'a\nb']) {
-      const result = runCli(['emit', id, 'merge-run@1', '--set', 'kind=record', '--set-path', 'path=' + bad]);
+      const result = runCli(['emit', id, 'merge-run@2', '--set', 'kind=record', '--set-path', 'path=' + bad]);
       assert.equal(result.exitCode, 2, JSON.stringify(bad));
       assert.match(result.stderr, /--input-file/, JSON.stringify(bad));
     }
@@ -1195,9 +1195,9 @@ test('flags (E6): a malformed flag is a usage error that changes nothing and a r
 test('flags: a --set value that is not an identifier points to --set-path for that field and changes nothing', () => {
   const id = spawnTestSession('test-flags-set-hint');
   try {
-    runCli(['emit', id, 'merge-run@1', '--set', 'kind=start', '--set-path', 'dir=' + os.tmpdir()]);
+    runCli(['emit', id, 'merge-run@2', '--set', 'kind=start', '--set-path', 'dir=' + os.tmpdir()]);
     const before = fs.readFileSync(sessionFile(id), 'utf8');
-    for (const [machine, field, value] of [['merge-run@1', 'branch', 'feature/x y'], ['merge-run@1', 'dir', os.tmpdir()]]) {
+    for (const [machine, field, value] of [['merge-run@2', 'branch', 'feature/x y'], ['merge-run@2', 'dir', os.tmpdir()]]) {
       const result = runCli(['emit', id, machine, '--set', 'kind=launch', '--set', field + '=' + value]);
       assert.equal(result.exitCode, 2, field);
       assert.equal(result.stdout, '', field);
@@ -1228,7 +1228,7 @@ test('flags (E7): the flags refuse every other event source and a field named tw
       ['--set', 'kind=status', 'extra'],
     ];
     for (const flags of cases) {
-      const result = runCli(['emit', id, 'merge-run@1', ...flags], '{}');
+      const result = runCli(['emit', id, 'merge-run@2', ...flags], '{}');
       assert.equal(result.exitCode, 2, JSON.stringify(flags));
       assert.equal(result.stdout, '', JSON.stringify(flags));
     }
@@ -1255,11 +1255,11 @@ test('flags (I10): the flag form runs through Bash', { skip: BASH ? false : 'Bas
   const runDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai flags bash-'));
   try {
     const slashes = (value) => value.replace(/\\/g, '/');
-    const script = 'node "' + slashes(SAI_STATE_TOOL) + '" emit ' + id + ' merge-run@1 --set kind=start --set-path dir="' + slashes(runDir) + '"';
+    const script = 'node "' + slashes(SAI_STATE_TOOL) + '" emit ' + id + ' merge-run@2 --set kind=start --set-path dir="' + slashes(runDir) + '"';
     const result = spawnSync(BASH, ['-c', script], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).run.status, 'running');
-    assert.equal(storedState(id, 'merge-run@1').dir, slashes(runDir));
+    assert.equal(storedState(id, 'merge-run@2').dir, slashes(runDir));
   } finally {
     fs.rmSync(runDir, { recursive: true, force: true });
     cleanup([id]);
@@ -1270,11 +1270,11 @@ test('flags (I10): the flag form runs through PowerShell 7', { skip: POWERSHELL 
   const id = spawnTestSession('test-flags-pwsh');
   const runDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai flags pwsh-'));
   try {
-    const script = '& node "' + SAI_STATE_TOOL + '" emit ' + id + ' merge-run@1 --set kind=start --set-path dir="' + runDir + '"';
+    const script = '& node "' + SAI_STATE_TOOL + '" emit ' + id + ' merge-run@2 --set kind=start --set-path dir="' + runDir + '"';
     const result = spawnSync(POWERSHELL, ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr + result.stdout);
     assert.equal(JSON.parse(result.stdout).run.status, 'running');
-    assert.equal(storedState(id, 'merge-run@1').dir, runDir);
+    assert.equal(storedState(id, 'merge-run@2').dir, runDir);
   } finally {
     fs.rmSync(runDir, { recursive: true, force: true });
     cleanup([id]);

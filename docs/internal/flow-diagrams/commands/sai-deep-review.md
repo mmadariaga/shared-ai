@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 84.0k; with every on-demand file: 270.9k. |
+| Size | Always loaded: 84.0k; with every on-demand file: 271.4k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 84.0k; with every on-demand file: 270.9k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 84.0k; with every on-demand file: 271.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 27 conditional, 5 skills, 0 unresolved, 271.0k chars
+graph: 1 entries, 40 nodes, 27 conditional, 5 skills, 0 unresolved, 271.4k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.3k)
@@ -185,7 +185,7 @@ commands/sai-deep-review.md  (1.0k)
     ? sai/commands/implement/coordinator.md  (53.6k)
       ? [skill] budget-executor
       ? [skill] budget-explorer
-      ? sai/policies/test-execution.md  (16.3k)
+      ? sai/policies/test-execution.md  (16.8k)
         ? sai/policies/tool-results.md  (3.2k)
       ? sai/policies/incremental-review.md  (4.5k)
       ? sai/policies/artifact-review-contract.md  (4.8k)
@@ -237,7 +237,7 @@ flowchart LR
         N23["🔗 commands/implement/coordinator.md (53.6k)<br/>implement segment"]
         N24["🔗 budget-executor skill"]
         N25["🔗 budget-explorer skill"]
-        N26["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
+        N26["policies/test-execution.md (16.8k)<br/>choose, run, classify tests"]
         N27["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N28["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N29["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]

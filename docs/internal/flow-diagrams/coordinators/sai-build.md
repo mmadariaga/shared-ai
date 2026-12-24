@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 36.1k; with every on-demand file: 235.9k. |
+| Size | Always loaded: 36.1k; with every on-demand file: 236.4k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -210,12 +210,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 36.1k; with every on-demand file: 235.9k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 36.1k; with every on-demand file: 236.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 34 conditional, 4 skills, 0 unresolved, 236.0k chars
+graph: 1 entries, 36 nodes, 34 conditional, 4 skills, 0 unresolved, 236.4k chars
 sai/commands/build/coordinator.md  (16.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -241,7 +241,7 @@ sai/commands/build/coordinator.md  (16.5k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
     ? sai/policies/obstacle-escalation.md  (6.4k)
-    ? sai/policies/test-execution.md  (16.3k)
+    ? sai/policies/test-execution.md  (16.8k)
     ? sai/policies/finding-state.md  (3.4k)
     ? sai/policies/incremental-review.md  (4.5k)
     ? sai/policies/artifact-review-contract.md  (4.8k)
@@ -288,7 +288,7 @@ flowchart LR
         N22["🔗 budget-executor skill"]
         N23["🔗 budget-explorer skill"]
         N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N25["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
+        N25["policies/test-execution.md (16.8k)<br/>choose, run, classify tests"]
         N26["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
         N27["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N28["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]

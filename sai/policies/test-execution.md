@@ -68,11 +68,13 @@ Classify lazily: only a test that fails is classified, in this order.
 3. **Verdict.** A test that also fails at the base is **pre-existing**: report it, and it never blocks. A test that passes there, does not exist there (the change added it), or cannot run there is **new**, and it enters the fix loop of its command.
 4. **Failures of the check itself.** When `swap` answers `refused` or a tool error, the failures count as new. When `restore` answers `failed`, the run blocks: nothing is edited, staged, or committed while base files are in the working tree, and the command's obstacle rules say how to recover.
 
+**Exception (`/sai-merge`).** Skip the base comparison entirely. Treat failures that persist on rerun as new only for the correction round. Report the tests and results without attributing their origin.
+
 Record the dirty git state before the run starts (`git status --porcelain` to `baseline-dirty.txt` in the run directory), so `swap` never touches work outside the run. When that state overlaps a file the run changed, `swap` answers `refused` and the failures count as new.
 
 ## Obstacles
 
-An ambiguous command and a runner that fails before running any test (missing dependencies, a broken environment, a runner error) are one obstacle, `test-command`, under `@sai/policies/obstacle-escalation.md`: a budget of 3 attempts, each a different approach, and then escalation. The approaches, each different: settle an ambiguous command by reading the project's build files and documentation for the one that runs the unit and integration tests; repair the environment with the project's documented setup command (installing dependencies); run the narrowest documented command that runs the tests. A run that cannot run a test never closes as if it had run one. A project with no test suite is not an obstacle.
+An ambiguous command and a runner that fails before running any test (missing dependencies, a broken environment, a runner error) are one obstacle, `test-command`, under `@sai/policies/obstacle-escalation.md`: a budget of 3 attempts, each a different approach, and then escalation. The approaches, each different: settle an ambiguous command by reading the project's build files and documentation for the one that runs the unit and integration tests; repair the environment with the project's documented setup command (installing dependencies); run the narrowest documented command that runs the tests. A run that cannot run a test never closes as if it had run one. A project with no test suite is not an obstacle. **Exception (`/sai-merge`, E12).** An ambiguous or unrunnable command is not an obstacle for `/sai-merge`: the merge is finalized without asking, and its report says that verification was unavailable and why.
 
 ## Closing report
 

@@ -224,14 +224,11 @@ const COMMAND_FIELDS = Object.freeze({
     ...FAILURE_FIELDS,
   },
   merge: {
-    strategy: { type: STRING },
-    decisions: { type: OBJECT_LIST },
-    escalations: { type: OBJECT_LIST },
-    analysis: { type: STRING },
-    corrections: { type: OBJECT_LIST },
-    // The resolution record `merge.js write --resolution` produced: `merge.js resolution` reads it.
-    resolution: { type: object('path', 'sha256'), only: ['completed'] },
-    recipe: { type: records('path', 'signature'), only: ['completed'] },
+    // Commit intent that cannot decide between two sides: the coordinator asks the user and continues the worker with the answer.
+    escalations: { type: records('conflict_id', 'sides', 'recommendation'), only: ['completed'] },
+    full_suite_tree: { type: { kind: 'tree-hash' }, only: ['completed'] },
+    // The reviewer's findings of the final tree (reviewer mode); a resolving worker reports none.
+    findings: { type: records('identifier', 'location', 'issue'), only: ['completed'] },
   },
   'direct-build': {
     resolved_change_name: { type: STRING },
@@ -316,6 +313,8 @@ const describe = (value) => (Array.isArray(value) ? 'array' : value === null ? '
  */
 function checkType(name, value, type) {
   switch (type.kind) {
+    case 'tree-hash':
+      return typeof value === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(value) ? null : `${name} must be a git tree hash`;
     case 'string':
       return typeof value === 'string' ? null : `${name} must be a string, got ${describe(value)}`;
     case 'boolean':
@@ -773,8 +772,7 @@ const TERMINAL_EXAMPLE_FIELDS = {
   commit: { commit_message: 'feat(ui): add a greeting banner\n', amend: false, acknowledged_sensitive_files: [] },
   archive: { resolved_change_name: 'greeting-banner' },
   backfill: { resolved_change_name: 'greeting-banner' },
-  merge: { decisions: [{ conflict_id: 'code:src/banner.js#1', decision: 'synthesis' }],
-    resolution: { path: '/path/to/run-dir/stop-1-resolution.json', sha256: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' } },
+  merge: { escalations: [], findings: [] },
   'direct-build': { resolved_change_name: 'greeting-banner' },
   expert: {
     findings: [],
@@ -826,6 +824,7 @@ function describeType(type) {
     case 'plan-tests': return `list of {${PLAN_TESTS_KEYS.join(', ')}: list of {${PLAN_TEST_KEYS.join(', ')}}}`;
     case 'findings': return `list of {${FINDING_REQUIRED_KEYS.join(', ')}} with optional paths (string list); severity ${FINDING_SEVERITIES.join('|')}`;
     case 'receipts': return `list of {${RECEIPT_KEYS.join(', ')}}`;
+    case 'tree-hash': return 'git tree hash (40 or 64 lowercase hex characters)';
     case 'string[]': return 'list of strings';
     case 'options': return 'list of {label, value} (strings)';
     default: return type.kind;

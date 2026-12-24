@@ -173,10 +173,10 @@ test('Direct Build inlines its terminal suite gate and cites no apply command', 
 
 test('no surviving prose names a retired command and the numbered audits are continuous', () => {
   const scanned = [
-    'AGENTS.md', 'README.md', 'GLOSSARY.md',
+    'AGENTS.md', 'README.md',
     ...walk('sai').filter(file => file.endsWith('.md') && file !== 'sai/install-manifest.json'),
     ...walk('docs').filter(file => /^docs\/[^/]+\.md$/.test(file) || file.startsWith('docs/commands/')),
-    ...walk('commands'), ...walk('skills/universal'),
+    ...walk('commands'), ...walk('skills/universal'), ...walk('docs/glossary'),
   ];
   for (const file of scanned) {
     assert.doesNotMatch(read(file), /\/sai-5-review|\/sai-4-apply|\/sai-review\b/, `${file} names a retired command`);

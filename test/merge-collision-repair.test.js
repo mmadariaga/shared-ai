@@ -1,6 +1,6 @@
 'use strict';
 
-// merge.js collision computes the ADR/DDR repair plan (ADR 0173c) and merge.js renumber applies it to the working tree.
+// merge.js collision computes the ADR/DDR repair plan (ADR 0173c) for the integrator.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -83,34 +83,6 @@ test('the plan orders a group by introduction date, reassigns the whole group, a
     'openspec/specs/x/spec.md:3': 'See ADR 0010c (`docs/adr/0010c-third.md`).',
   });
   assert.deepEqual(result.escalations, []);
-
-  // renumber applies the updates to the working tree and prints the git mv lines; the index is the coordinator's.
-  const record = path.join(parent, 'collision-1.json');
-  const input = path.join(parent, 'provenance.json');
-  fs.writeFileSync(input, JSON.stringify(provenance));
-  const saved = spawnSync(process.execPath, [TOOL, 'collision', '--input-file', input, '--record', record, '--json', '--cwd', cwd], { encoding: 'utf8' });
-  assert.equal(saved.status, 0, saved.stdout);
-  const index = git(cwd, ['ls-files', '--stage']);
-  // A plan touching a path of the dirty git state writes nothing and names the path.
-  const dirtyBaseline = path.join(parent, 'baseline-dirty.txt');
-  fs.writeFileSync(dirtyBaseline, ' M docs/adr/0011-other.md\n?? notes/\n');
-  const before = fs.readFileSync(path.join(cwd, 'docs/adr/0010-second.md'), 'utf8');
-  const refused = spawnSync(process.execPath, [TOOL, 'renumber', '--input-file', record, '--dirty-baseline', dirtyBaseline, '--json', '--cwd', cwd], { encoding: 'utf8' });
-  assert.equal(refused.status, 1, refused.stdout);
-  assert.deepEqual(JSON.parse(refused.stdout).data.dirty, ['docs/adr/0011-other.md']);
-  assert.equal(fs.readFileSync(path.join(cwd, 'docs/adr/0010-second.md'), 'utf8'), before, 'nothing was written');
-  const missing = spawnSync(process.execPath, [TOOL, 'renumber', '--input-file', record, '--json', '--cwd', cwd], { encoding: 'utf8' });
-  assert.equal(missing.status, 2, 'the dirty baseline is required');
-  fs.writeFileSync(dirtyBaseline, '?? notes/\n');
-  const applied = spawnSync(process.execPath, [TOOL, 'renumber', '--input-file', record, '--dirty-baseline', dirtyBaseline, '--json', '--cwd', cwd], { encoding: 'utf8' });
-  assert.equal(applied.status, 0, applied.stdout);
-  const output = JSON.parse(applied.stdout);
-  assert.deepEqual(output.data.commands, ['git mv -- docs/adr/0010-second.md docs/adr/0010b-second.md', 'git mv -- docs/adr/0010b-third.md docs/adr/0010c-third.md']);
-  assert.equal(git(cwd, ['ls-files', '--stage']), index, 'renumber leaves the index alone');
-  assert.equal(fs.readFileSync(path.join(cwd, 'docs/adr/0011-other.md'), 'utf8'), '# ADR 0011: Other\n\n- Builds on [the third](./0010c-third.md) — Refs 0010c\n');
-  const again = spawnSync(process.execPath, [TOOL, 'renumber', '--input-file', record, '--dirty-baseline', dirtyBaseline, '--json', '--cwd', cwd], { encoding: 'utf8' });
-  assert.equal(again.status, 2, 'a plan whose tree changed is stale');
-  assert.match(JSON.parse(again.stdout).error, /stale; recapture/);
 });
 
 test('a shared old identifier is ambiguous unless the line links or owns one record, and the other escalations are reported', t => {
@@ -148,4 +120,34 @@ test('a group with a record no side introduced is undated and left unchanged; a 
   assert.equal(result.applicability, 'escalation-required');
   assert.deepEqual(result.renames, []);
   assert.deepEqual(result.escalations.map(item => [item.file, item.kind]), [['docs/adr/0030-added.md', 'undated']]);
+});
+
+test('E3: two source records that collide with each other alone are never repaired, because the current branch contributes neither', t => {
+  const { cwd } = repository(t);
+  const provenance = integrate(cwd, [], [
+    ['2026-01-01T00:00:00Z', { 'docs/adr/0020-first.md': '# ADR 0020: First\n' }],
+    ['2026-02-01T00:00:00Z', { 'docs/adr/0020b-second.md': '# ADR 0020b: Second\n' }],
+  ]);
+  const result = merge.collision(cwd, provenance).data;
+  assert.notEqual(result.applicability, 'repair-required');
+  assert.deepEqual(result.groups, []);
+  assert.deepEqual(result.renames, []);
+});
+
+test('E3: origin/main cannot make a shared ancestor record a current contribution', t => {
+  const { cwd } = repository(t);
+  commit(cwd, '2025-12-01T00:00:00Z', { 'docs/adr/0010-base.md': '# ADR 0010: Base\n' });
+  git(cwd, ['checkout', '-qb', 'topic']);
+  commit(cwd, '2026-01-01T00:00:00Z', { 'docs/adr/0020-topic.md': '# ADR 0020: Topic\n',
+    'docs/adr/0000-INDEX.md': '* [0020: Topic](./0020-topic.md)\n' });
+  git(cwd, ['checkout', '-q', 'main']);
+  commit(cwd, '2026-02-01T00:00:00Z', { 'docs/adr/0010-main.md': '# ADR 0010: Main\n', 'docs/adr/0020-main.md': '# ADR 0020: Main\n' });
+  git(cwd, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  git(cwd, ['checkout', '-q', 'topic']);
+  const provenance = merge.provenance(cwd, 'refs/remotes/origin/main', 'rebase', 'no');
+  git(cwd, ['rebase', 'origin/main']);
+  const result = merge.collision(cwd, provenance).data;
+  assert.deepEqual(result.groups.map(group => group.key), ['adr:0020']);
+  assert.deepEqual(result.renames.map(item => item.identifier), ['0020a', '0020b']);
+  assert.equal(result.reference_updates.find(item => item.file.endsWith('INDEX.md')).new, '* [0020a: Topic](./0020a-topic.md)');
 });

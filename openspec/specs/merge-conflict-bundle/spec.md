@@ -59,7 +59,7 @@ Each region SHALL state where its `base` version came from through `base_from`: 
 
 ### Requirement: Whole-side-only conflict categories
 
-A conflicted file with no text to compare SHALL appear in the bundle with its category and no content: `binary`, `deleted-on-one-side`, `renamed`, or `no-markers`. A file with conflict regions whose encoding the tool cannot determine safely SHALL appear as `encoding-undetermined`. The tool SHALL treat only UTF-8, with or without a byte-order mark, as a determined encoding. Every category other than `text` SHALL carry `resolution: whole-side-only`, an empty region list, and no encoding fields, and SHALL be resolved by a whole-side choice that the coordinator applies, or escalated.
+A conflicted file with no text to compare SHALL appear in the bundle with its category and no content: `binary`, `deleted-on-one-side`, `renamed`, or `no-markers`. A file with conflict regions whose encoding the tool cannot determine safely SHALL appear as `encoding-undetermined`. The tool SHALL treat only UTF-8, with or without a byte-order mark, as a determined encoding. Every category other than `text` SHALL carry `resolution: whole-side-only`, an empty region list, and no encoding fields. The integrator SHALL preserve deletion with `git rm -- <path>`; otherwise it SHALL check out a whole side or escalate.
 
 #### Scenario: Binary, deleted, and renamed files carry no content
 
@@ -80,11 +80,11 @@ The bundle SHALL list, for each side of each file, at most 20 commits that touch
 - **WHEN** one commit on each branch changed the conflicted file since the merge base
 - **THEN** the `ours` list holds the current branch's commit and the `theirs` list holds the selected branch's commit with its body
 
-### Requirement: Bundle requires a valid conflicts snapshot
+### Requirement: Bundle refuses a record whose bytes do not match
 
-The `bundle` action MUST refuse a record whose bytes do not match the supplied hash, a snapshot whose HEAD, index, or operation identity no longer matches the repository, and a correction snapshot.
+The `bundle` action MUST refuse a record whose bytes do not match the supplied hash, and a snapshot whose HEAD, index, or operation identity no longer matches the repository.
 
-#### Scenario: Correction snapshot is refused
+#### Scenario: Record with a different hash is refused
 
-- **WHEN** `bundle` receives a correction snapshot instead of a conflicts snapshot
-- **THEN** the call fails stating that a conflicts snapshot is required
+- **WHEN** `bundle` receives a record whose bytes do not match the supplied `--record-hash`
+- **THEN** the call fails and returns no bundle

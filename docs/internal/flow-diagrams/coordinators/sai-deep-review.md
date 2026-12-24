@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 83.0k; with every on-demand file: 269.9k. |
+| Size | Always loaded: 83.0k; with every on-demand file: 270.4k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -199,12 +199,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.0k; with every on-demand file: 269.9k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.0k; with every on-demand file: 270.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 39 nodes, 27 conditional, 4 skills, 0 unresolved, 270.0k chars
+graph: 1 entries, 39 nodes, 27 conditional, 4 skills, 0 unresolved, 270.4k chars
 sai/commands/deep-review/coordinator.md  (25.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -229,7 +229,7 @@ sai/commands/deep-review/coordinator.md  (25.3k)
   ? sai/commands/implement/coordinator.md  (53.6k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
-    ? sai/policies/test-execution.md  (16.3k)
+    ? sai/policies/test-execution.md  (16.8k)
       ? sai/policies/tool-results.md  (3.2k)
     ? sai/policies/incremental-review.md  (4.5k)
     ? sai/policies/artifact-review-contract.md  (4.8k)
@@ -279,7 +279,7 @@ flowchart LR
         N21["🔗 commands/implement/coordinator.md (53.6k)<br/>implement segment"]
         N22["🔗 budget-executor skill"]
         N23["🔗 budget-explorer skill"]
-        N24["policies/test-execution.md (16.3k)<br/>choose, run, classify tests"]
+        N24["policies/test-execution.md (16.8k)<br/>choose, run, classify tests"]
         N25["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N26["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N27["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]

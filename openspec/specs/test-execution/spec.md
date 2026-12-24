@@ -8,11 +8,11 @@ TBD - created by archiving change unify-test-execution-policy. Update Purpose af
 
 ### Requirement: One shared test-execution policy
 
-The SAI commands that run project tests (`/sai-3-implement`, and through it `/sai-build` and `/sai-deep-review`, Direct Build on the explore route and `/sai-direct-build`, and `/sai-merge`) SHALL load `sai/policies/test-execution.md` and follow it for every run and classification of project tests, keeping in their own cards only the scope of each run and their fix loop. `/sai-4-review`, the security, performance, and accessibility audits, `/sai-commit`, `/sai-archive`, `/sai-backfill`, `/to-pr`, and the `--no-specs` POC lane SHALL keep running no project tests under this policy. No SAI command SHALL run an end-to-end suite or gate on a CI result.
+The SAI commands that run project tests (`/sai-3-implement`, and through it `/sai-build` and `/sai-deep-review`, Direct Build on the explore route and `/sai-direct-build`, and `/sai-merge`) SHALL load `sai/policies/test-execution.md` and follow it for every run and classification of project tests, keeping in their own cards only the scope of each run and their fix loop. `/sai-merge` SHALL run its tests through its merge worker, which loads the policy. `/sai-4-review`, the security, performance, and accessibility audits, `/sai-commit`, `/sai-archive`, `/sai-backfill`, `/to-pr`, and the `--no-specs` POC lane SHALL keep running no project tests under this policy. No SAI command SHALL run an end-to-end suite or gate on a CI result.
 
 #### Scenario: A test-running command loads the policy
 
-- **WHEN** the implement coordinator or the Direct Build coordinator starts a run, or the merge coordinator reaches a verification of conflicted or corrected files
+- **WHEN** the implement coordinator or the Direct Build coordinator starts a run, or the merge worker runs a verification of conflicted or corrected files
 - **THEN** it fetches `sai/policies/test-execution.md` and runs and classifies project tests only as that policy says
 
 #### Scenario: A command outside the policy runs no project tests
@@ -103,7 +103,7 @@ Each run of the tests SHALL execute the indicated tests of the run plus the test
 
 ### Requirement: Lazy classification of failing tests
 
-A failing test SHALL be classified lazily: first rerun once at the current state, where a pass makes it flaky (reported, never blocking); then, if it still fails, run at the classification base through `test-select.js swap` and `restore`, reading the verdict of `restore` before anything else happens. A test that also fails at the base SHALL be pre-existing (reported, never blocking). A test that passes at the base, does not exist there, or cannot run there SHALL be new and SHALL enter the fix loop of its command. When `swap` answers `refused` or a tool error, the failures SHALL count as new. When `restore` answers `failed`, the run SHALL block: nothing is edited, staged, or committed while base files are in the working tree. Each command SHALL record its dirty git state (`git status --porcelain`) before it starts, so `swap` never touches work outside the run.
+A failing test SHALL be classified lazily: first rerun once at the current state, where a pass makes it flaky (reported, never blocking); then, if it still fails, run at the classification base through `test-select.js swap` and `restore`, reading the verdict of `restore` before anything else happens. A test that also fails at the base SHALL be pre-existing (reported, never blocking). A test that passes at the base, does not exist there, or cannot run there SHALL be new and SHALL enter the fix loop of its command. When `swap` answers `refused` or a tool error, the failures SHALL count as new. When `restore` answers `failed`, the run SHALL block: nothing is edited, staged, or committed while base files are in the working tree. Each command SHALL record its dirty git state (`git status --porcelain`) before it starts, so `swap` never touches work outside the run. `/sai-merge` SHALL skip the base comparison entirely, treating persistent failures as new only for correction and reporting results without attributing origin.
 
 #### Scenario: A flaky test never blocks
 
@@ -119,6 +119,11 @@ A failing test SHALL be classified lazily: first rerun once at the current state
 
 - **WHEN** `restore` answers `failed`
 - **THEN** the run edits, stages, and commits nothing and recovers under its obstacle rules
+
+#### Scenario: Merge never classifies at the pre-launch HEAD
+
+- **WHEN** `/sai-merge` verifies the final tree and a test fails again on its rerun
+- **THEN** the test enters one correction round and is reported without inferring origin or swapping to the pre-launch `HEAD`
 
 ### Requirement: Swap against an explicit base
 
@@ -136,17 +141,22 @@ A failing test SHALL be classified lazily: first rerun once at the current state
 
 ### Requirement: Test-command obstacle
 
-An ambiguous test command and a runner that fails before running any test SHALL be one obstacle, `test-command`, under `sai/policies/obstacle-escalation.md`, with a budget of 3 attempts, each a different approach, and then escalation. A run that cannot run a test SHALL NOT close as if it had run one. A project with no test suite SHALL be reported and the run SHALL continue.
+Except for `/sai-merge`, an ambiguous command or runner that fails before running tests SHALL be the `test-command` obstacle with three different attempts before escalation. No command SHALL claim tests ran when unavailable. A missing suite SHALL be reported without blocking. `/sai-merge` SHALL finalize without asking in all three cases and report the reason.
 
 #### Scenario: A broken runner escalates after three attempts
 
-- **WHEN** the test runner fails before running any test on three attempts with different approaches
-- **THEN** the command escalates the `test-command` obstacle with stop options
+- **WHEN** a command other than `/sai-merge` cannot start tests in three different attempts
+- **THEN** it escalates `test-command` with stop options
 
 #### Scenario: No test suite is not an obstacle
 
 - **WHEN** the resolver answers `none`
 - **THEN** the command reports that the project has no test suite and continues
+
+#### Scenario: Merge has no runnable test command
+
+- **WHEN** the command is ambiguous or cannot run
+- **THEN** `/sai-merge` finalizes without asking and reports verification unavailable with the cause
 
 ### Requirement: Test runs in the closing report
 
@@ -221,7 +231,7 @@ Inside a build, an untrusted selection SHALL run the degraded set and SHALL NOT 
 
 ### Requirement: Final verification runs the full suite once
 
-The final verification of `/sai-build` SHALL run the full suite once on the final tree, even when every earlier selection was trusted. Direct Build SHALL run the full suite once at its Step 6d on the final tree. `/sai-merge` SHALL run the full suite once on the final tree only when a conflicted file is production code or a build or dependency file. Each of these SHALL skip the full suite only when the effective inputs equal those of an earlier green full-suite run of the same run, dirty contents included: `/sai-build` SHALL compare the `plan-git.js snapshot` token of its candidate with the token it recorded after the green run, and every other caller SHALL require its recorded tree unchanged with no unstaged or untracked change. A `HEAD` tree alone SHALL NOT establish reuse. A failing test of the final verification SHALL be classified as flaky, pre-existing, or new, and only new failures SHALL enter the correction rounds; each round SHALL rerun the failed tests plus the tests related to the files the correction changed, and SHALL NOT repeat the full suite. `/sai-deep-review` SHALL run the full suite in its final verification only when the run changed a production file. A project with no test suite SHALL run no test in the final verification.
+The final verification of `/sai-build` SHALL run the full suite once on the final tree, even when every earlier selection was trusted. Direct Build SHALL run the full suite once at its Step 6d on the final tree. `/sai-merge` SHALL run the full suite once on the final tree only when a conflicted file is production code or a build or dependency file. Each of these SHALL skip the full suite only when the effective inputs equal those of an earlier green full-suite run of the same run, dirty contents included: `/sai-build` SHALL compare the `plan-git.js snapshot` token of its candidate with the token it recorded after the green run, and every other caller SHALL require its recorded tree unchanged with no unstaged or untracked change. A `HEAD` tree alone SHALL NOT establish reuse. A failing test of the final verification SHALL be classified as flaky, pre-existing, or new, and only new failures SHALL enter the correction rounds; each round SHALL rerun the failed tests plus the tests related to the files the correction changed, and SHALL NOT repeat the full suite. For `/sai-merge`, the classification SHALL be the rerun alone, with no swap to the pre-launch `HEAD` (§ Lazy classification of failing tests), and the full-suite tree recorded for the skip rule SHALL be the `full_suite_tree` of its `merge-run@2` state. `/sai-deep-review` SHALL run the full suite in its final verification only when the run changed a production file. A project with no test suite SHALL run no test in the final verification.
 
 #### Scenario: The final verification runs the full suite on the final tree
 
@@ -242,6 +252,11 @@ The final verification of `/sai-build` SHALL run the full suite once on the fina
 
 - **WHEN** `/sai-deep-review` reaches its final verification after a fix and expert stage that changed no production file
 - **THEN** no full suite runs and the closing report states that no production file changed
+
+#### Scenario: A merge full suite is recorded by its tree
+
+- **WHEN** `/sai-merge` finds a production conflict and the final tree equals the `full_suite_tree` of its `merge-run@2` state
+- **THEN** the full suite does not run again and the closing report states the tree-hash skip
 
 ### Requirement: Executor run output contract
 

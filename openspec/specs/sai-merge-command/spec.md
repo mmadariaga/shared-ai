@@ -22,31 +22,12 @@ The coordinator SHALL launch the `merge` method with `git merge --no-ff --no-com
 
 ### Requirement: Method-aware side mapping
 
-The worker SHALL map git stages to branches by method: for `merge`, stage 2 (`--ours`) is the current branch and stage 3 (`--theirs`) the selected branch; for `rebase`, stage 2 is the selected branch and stage 3 the current branch's replayed commit. Decision values `ours` / `theirs` and payload sources `git-ours` / `git-theirs` SHALL always denote the git stage, and alternatives SHALL be described to the human by branch and behavior.
+The worker SHALL map git stages to branches by method: for `merge`, stage 2 (`--ours`) is the current branch and stage 3 the selected branch; for `rebase` and `rebase-squash`, stage 2 is the selected branch and stage 3 the current branch's replayed commit. A whole-side choice SHALL use `git checkout --ours|--theirs -- <path>` for an existing side and `git rm -- <path>` for deletion. Alternatives SHALL be described by branch and behavior, never by stage token.
 
 #### Scenario: Rebase keeps the user's chosen branch
 
-- **WHEN** during a rebase the confirmed strategy keeps the current branch's version of a file
-- **THEN** the payload records `git-theirs` for that file and `git checkout --theirs` materializes the current branch's version
-
-### Requirement: Region-scoped alternatives
-
-When every region of a file resolves to the same stage, the alternative SHALL come from git unchanged (`git-ours` or `git-theirs`) only when the captured stage-checkout check establishes that this preserves Git-combined content outside the regions. Otherwise the file SHALL be `authored` with region splices preserving the captured working content, even when every region selects the same side. When regions resolve to different stages or need new text, the file SHALL be `authored`, with a region-scoped combination that keeps one owner per responsibility and one source per fact and is never built by concatenating fragments. A file the conflict bundle marks `whole-side-only` — a conflict without markers, such as a binary file, a deletion on one side, or a rename, or a file whose encoding the tool cannot determine — SHALL resolve to a git side or be escalated. Any changed representation SHALL appear in the complete strategy before application.
-
-#### Scenario: Mixed-side file is authored
-
-- **WHEN** a file's regions resolve to different stages
-- **THEN** the git shortcut is not used and the worker authors each region's replacement text
-
-#### Scenario: Same-side resolution preserves automatic combinations
-
-- **WHEN** all conflict regions choose one stage but whole-stage checkout would discard Git-combined content outside those regions
-- **THEN** the strategy uses authored region splices with the same intended decisions and preserves the captured outside-region content
-
-#### Scenario: Safe whole-stage alternative remains available
-
-- **WHEN** the captured stage-checkout check establishes that a same-stage alternative preserves the combined content
-- **THEN** the strategy may use the unchanged Git-sourced alternative for coordinator materialization
+- **WHEN** during a rebase the chosen resolution keeps the current branch's version of a whole file
+- **THEN** the worker runs `git checkout --theirs -- <path>`, which materializes the current branch's version
 
 ### Requirement: Runtime resolution scope gate
 
@@ -64,11 +45,11 @@ Resolution scope SHALL always include every affected conflicted file in every mo
 
 ### Requirement: Incremental ADR/DDR collision pass
 
-The system SHALL run the ADR/DDR collision pass on the final integration state using only source-introduced records that survive in it. The coordinator SHALL capture `target_sha`, `source_sha`, `merge_base`, and the added-only source record inventory before the launch and forward them unchanged. The source inventory SHALL include bare and alphabetically suffixed ADR/DDR record filenames while excluding indexes, renames, and copies. Candidate keys SHALL be `(family, numeric prefix)`, compared only against final-state bare and suffixed records; references SHALL be repaired only for affected family-aware identifiers. A mechanically verified empty introduced-record inventory SHALL yield `not-applicable` without grouping or reference searches. `merge.js collision` SHALL compute the whole repair plan: it SHALL reconcile each source-introduced record (kept at its path, renamed by the resolution as git's rename detection pairs it, or dropped), date each record of a colliding group from the captured shas, and return the renames with their new filename, H1, and index label and every reference update; `merge.js renumber` SHALL apply that plan's text updates to the working tree only and print the `git mv` lines, which the coordinator runs and stages. A reference or record the plan cannot settle (an ambiguous or orphan reference, a delete/modify record, an undated record) SHALL be an escalation that is reported and never modified, rather than an approximate repair.
+The system SHALL run the ADR/DDR collision pass on the final integration state using only source-introduced records that survive in it. The coordinator SHALL capture `target_sha`, `source_sha`, `merge_base`, and the added-only source record inventory before the launch (`merge.js provenance`) and forward them unchanged. The source inventory SHALL include bare and alphabetically suffixed ADR/DDR record filenames while excluding indexes, renames, and copies. Candidate keys SHALL be `(family, numeric prefix)`, compared only against final-state bare and suffixed records; references SHALL be repaired only for affected family-aware identifiers. `merge.js collision` SHALL compute the whole repair plan: it SHALL reconcile each source-introduced record (kept at its path, renamed as git's rename detection pairs it, or dropped), repair only a group that the current branch contributes one of its records to, date each record of a colliding group from the captured shas, and return the renames with their new filename, H1, and index label and every reference update. It SHALL return `not-applicable` while a rebase is in progress and when the source introduces no surviving record. The integrator SHALL apply that plan with `git mv` and by editing the reference lines it lists, before the review, and SHALL report the plan's escalations without changing them. A reference or record the plan cannot settle (an ambiguous or orphan reference, a delete/modify record, an undated record) SHALL be an escalation that is reported and never modified, rather than an approximate repair.
 
 #### Scenario: Numeric collision repaired
 
-- **WHEN** two `0010-*.md` records coexist in the final state and the key is in the source frontier
+- **WHEN** two `0010-*.md` records coexist in the final state, one added on each side since the merge base
 - **THEN** the older becomes `0010a-…md`, the newer `0010b-…md` by introduction date, and links, relationship tokens, index metadata, and OpenSpec mentions follow the suffixed identifiers
 
 #### Scenario: Empty frontier skips the pass
@@ -100,6 +81,11 @@ The system SHALL run the ADR/DDR collision pass on the final integration state u
 
 - **WHEN** a record of a colliding group has no introduction in the captured history
 - **THEN** the plan reports an `undated` escalation and leaves that group unchanged
+
+#### Scenario: Rebase in progress defers the pass
+
+- **WHEN** `merge.js collision` runs while a rebase is in progress
+- **THEN** it answers `not-applicable` and the pass runs once the rebase has finished
 
 ### Requirement: Informative merge finalization message
 The system SHALL compose the merge finalization commit with the subject as today within 50 characters followed by a body listing every contained commit in `merge_base..source_sha`, enumerated with `git log --reverse --format=%s` in chronological order, one `- <first line>` body line per commit, literal with no reformat, translation, or hash, all commits with no truncation, with a blank line between subject and list and each bullet kept on one line even past 72 characters with no rewrap or trim.
@@ -133,7 +119,7 @@ The system SHALL compose the `rebase-squash` squash commit with the same informa
 
 ### Requirement: Deterministic merge mechanical evidence
 
-The merge workflow SHALL obtain mechanical preflight, provenance, conflict, suite, verification, collision, and closing status facts through `sai/tools/merge.js`, and the coordinator SHALL collect them. Fact receipts SHALL identify their version, action, outcome, dependencies, captured state, and data. Results SHALL distinguish successful collection, failed assertions, and explicit non-applicability. Mechanical evidence SHALL NOT select semantic intentions, authorize mutations, replace independent review, or alter existing gates and correction budgets. The containment indicators of a conflict snapshot are evidence for the coordinator's stop shortcut decision and SHALL NOT decide it. A tool whose output is large SHALL write it to a record file and print a JSON summary with the record's path and hash: `conflicts`, `correction`, and `verify` through `--record`, and `bundle` through `--out`. The preflight data SHALL include `worktree_id`: the first 16 hexadecimal characters of the sha256 of the worktree's top-level path from `git rev-parse --show-toplevel`, resolved to its native real path, with `/` separators and, on Windows, lowercased, so the same folder yields the same `worktree_id` whatever its letter case or separators and two worktrees yield different values.
+The merge workflow SHALL obtain mechanical preflight, provenance, conflict, verification, collision, duplicate, and closing status facts through `sai/tools/merge.js`, and the coordinator and the worker SHALL collect them. Fact receipts SHALL identify their version, action, outcome, dependencies, captured state, and data. Results SHALL distinguish successful collection, failed assertions, and explicit non-applicability. Mechanical evidence SHALL NOT select semantic intentions, authorize mutations, replace independent review, or alter existing gates and correction budgets. The containment indicators of a conflict snapshot are evidence for the integrator's commit-intent decisions and SHALL NOT decide them. A tool whose output is large SHALL write it to a record file and print a JSON summary with the record's path and hash: `conflicts` and `verify` through `--record`, and `bundle` through `--out`. The preflight data SHALL include `worktree_id`: the first 16 hexadecimal characters of the sha256 of the worktree's top-level path from `git rev-parse --show-toplevel`, resolved to its native real path, with `/` separators and, on Windows, lowercased, so the same folder yields the same `worktree_id` whatever its letter case or separators and two worktrees yield different values.
 
 #### Scenario: Preflight facts are collected together
 
@@ -148,7 +134,7 @@ The merge workflow SHALL obtain mechanical preflight, provenance, conflict, suit
 #### Scenario: Mechanical evidence does not authorize a resolution
 
 - **WHEN** an engine result establishes a repository fact
-- **THEN** semantic decisions remain worker responsibilities, except the stop shortcut that the coordinator decides from the containment indicators, and approval, lifecycle validation, independent review, unrelated-change protection, HEAD checks, and Git mutations remain coordinator responsibilities
+- **THEN** semantic decisions remain worker responsibilities, and approval, lifecycle validation, independent review, unrelated-change protection, HEAD checks, and Git mutations remain coordinator or worker responsibilities under the command's authority
 
 #### Scenario: Collection errors remain failures
 
@@ -167,32 +153,32 @@ The merge workflow SHALL obtain mechanical preflight, provenance, conflict, suit
 
 ### Requirement: Protected merge snapshots and external records
 
-The coordinator SHALL capture the actual conflicted working file before resolution writes, including Git-combined content, ordered marker byte ranges, file modes, stage blob identifiers, and unrelated-content inventory. Snapshot and receipt records SHALL use unique external paths outside the target repository, SHALL NOT overwrite existing records, and SHALL remain available by exact reference and checksum through continuation, replacement, and closure. These records and validation inputs SHALL NOT enter the repository changed-files union or staging set. An authorized correction with new boundaries SHALL receive a separate snapshot of the exact current preimage and explicitly authorized ordered disjoint byte ranges; capturing a correction SHALL NOT broaden scope or replace the original protection evidence.
+The integrator SHALL capture the conflict record of each stop with `merge.js conflicts --record` before its first write to a conflicted file, including Git-combined content, ordered marker byte ranges, file modes, stage blob identifiers, and unrelated-content inventory. Snapshot and receipt records SHALL use unique external paths outside the target repository, SHALL NOT overwrite existing records, and SHALL remain available by exact reference and checksum through continuation, replacement, and closure. These records SHALL NOT enter the repository changed-files union or staging set, and a record of a later stop SHALL NOT replace the protection evidence of an earlier one.
 
 #### Scenario: Snapshot captures automatic combinations
 
 - **WHEN** Git combines non-conflicting content from both branches around conflict regions
-- **THEN** the pre-write snapshot retains that combined working content as the reference for resolution checks
+- **THEN** the pre-write conflict record retains that combined working content as the reference for the stop
 
 #### Scenario: External evidence cannot silently change
 
-- **WHEN** a referenced snapshot is missing or its bytes do not match the retained checksum
+- **WHEN** a referenced record is missing or its bytes do not match the retained checksum
 - **THEN** the workflow stops before writing, staging, or finalizing instead of overwriting or reconstructing the record
 
 #### Scenario: Validation inputs stay outside the repository
 
-- **WHEN** the coordinator stores the original worker result and confirmed semantic decisions for resolution checking
-- **THEN** it uses unique external files, retains their exact references and hashes, and excludes them from unrelated-content changes and staging candidates
+- **WHEN** the coordinator stores the receipts and the worker's reports of a stop
+- **THEN** it uses unique external files, retains their exact references and hashes, and excludes them from the changed-files union and the staging set
 
 #### Scenario: Verification correction has explicit boundaries
 
-- **WHEN** an authorized fix requires different replacement ranges after staging
-- **THEN** the coordinator independently confirms boundaries within the affected path set, captures the exact preimage and ranges, and validates and reviews the correction before re-staging
+- **WHEN** the integrator corrects a finding after the stop was staged
+- **THEN** it stages only the corrected files, lists each of them in its report, and the conflict record of the stop still bounds the regions it may change
 
 #### Scenario: Incorrect writes do not redefine protection
 
-- **WHEN** review rejects an initial resolution write
-- **THEN** correction retains the original protected snapshot rather than capturing the incorrect write as a new unrestricted baseline
+- **WHEN** the reviewer finds a defect in an earlier write of the integrator
+- **THEN** the correction keeps the original conflict record as the reference and does not capture the incorrect write as a new baseline
 
 ### Requirement: Reproducible merge efficiency evidence
 
@@ -238,22 +224,22 @@ The merge efficiency documentation SHALL compare the same scenario before and af
 
 ### Requirement: Not-runnable test command outcome
 
-When the test command line fails to start, the merge tool SHALL return `verification_result: unavailable` with `unavailable_reason: not-runnable` and the reason in `detail`, as a non-applicable outcome rather than a failed test run. A not-runnable result SHALL NOT use a correction round of `new-failure` and SHALL NOT start a test correction. A command that started and exited non-zero SHALL remain `failed`. The coordinator SHALL treat a not-runnable result as the obstacle `test-command` under `sai/policies/test-execution.md`, with a budget of 3 attempts, each a different approach, and then escalation, and SHALL NOT finalize as if tests had run.
+When a command fails to start `verify` SHALL return a non-applicable `verification_result: unavailable` with `unavailable_reason: not-runnable` and a reason in `detail`. The coordinator SHALL finalize without asking, reporting why verification was unavailable. A command that started and exited non-zero SHALL remain `failed`.
 
 #### Scenario: Unknown command is not runnable
 
-- **WHEN** the test command line names a tool that is not installed or a command that is unknown
-- **THEN** `verify` exits 0 with `verification_result: unavailable`, `unavailable_reason: not-runnable`, and a non-empty `detail`
+- **WHEN** the test command is missing
+- **THEN** `verify` exits 0 with `verification_result: unavailable`, `unavailable_reason: not-runnable` and non-empty `detail`
 
 #### Scenario: Started command that fails stays a test failure
 
-- **WHEN** the test command line starts and exits with a non-zero code
-- **THEN** the result is `failed` and its failing tests go through the classification of the test-execution policy
+- **WHEN** the command starts and tests fail
+- **THEN** the result is `failed` and the failures enter classification
 
 #### Scenario: Not-runnable result uses no round
 
-- **WHEN** verification returns `unavailable` with `unavailable_reason: not-runnable`
-- **THEN** the coordinator starts no test correction and works the `test-command` obstacle instead
+- **WHEN** verification returns `not-runnable`
+- **THEN** no correction or obstacle starts and finalization proceeds
 
 ### Requirement: Merge runs unattended from its arguments
 
@@ -276,12 +262,17 @@ When the test command line fails to start, the merge tool SHALL return `verifica
 
 ### Requirement: Merge start guards
 
-Before the launch, the coordinator SHALL run `merge.js preflight` and SHALL resume an in-progress merge or rebase only when the invocation names the same branch and the run store holds a `running` or `escalated` `merge-run@1` run under `merge-{worktree_id}-{branch}`, with the `worktree_id` of this preflight; any other in-progress operation SHALL be left untouched and the run SHALL end with the reason and, when a recorded run owns it, that run's branch. To find the run that owns an operation in progress, `sai-state merge-open` SHALL look up `merge-{worktree_id}-{branch}` with this preflight's `worktree_id` for each branch that points at the integrated commit, creating nothing. Without a branch argument, the coordinator SHALL ask which branch to integrate through the native picker with the newest preflight candidates up to the picker capacity, each picked candidate naming its full `ref`, and the picker's free text, or in plain text when there are none, mapping an `origin/<rest>` answer to `refs/remotes/origin/<rest>` and any other name to `refs/heads/<name>` and fetching nothing. Staged content before the launch SHALL end the run naming those paths. Unstaged changes SHALL NOT stop a merge, and for a rebase or squash the refusal on tracked unstaged changes SHALL apply only when the autostash question was declined or no native picker exists, before the first mutation. A provenance failure, such as a branch that does not exist, SHALL end the run with the cause and nothing launched, and a branch whose head is already an ancestor of `HEAD` SHALL close the run with no changes.
+After `merge.js preflight` the coordinator SHALL probe `merge-open` for an active operation or named branch before applying fresh-run guards. Only a matching live `merge-run@2` or its recovered run directory in this worktree SHALL resume, including pending work after rebase. Ownership lookup SHALL check `merge-{worktree_id}-{branch}` for branches pointing to the integrated commit without creating a run. Other operations including `legacy` (`merge-run@1`) SHALL remain untouched with the reason and known owner reported. For fresh runs use the picked full ref, mapping text `origin/<rest>` to `refs/remotes/origin/<rest>` and other names to `refs/heads/<name>` without fetching. Staged paths SHALL stop launch and be named. Unstaged changes SHALL NOT stop a merge; declining required autostash or lacking its picker SHALL stop a rebase or squash before mutation. A provenance error SHALL stop with its cause. Only without pending work SHALL an already integrated source close unchanged.
 
 #### Scenario: Foreign operation is never touched
 
 - **WHEN** a merge or rebase is in progress that no recorded `/sai-merge` run of the named branch owns
 - **THEN** the run explains why it stops, names the branch of the recorded run when one owns it, and changes nothing
+
+#### Scenario: Legacy run is not resumed
+
+- **WHEN** a merge or rebase is in progress and its only stored run is a `merge-run@1` run of the previous version
+- **THEN** `merge-open` answers `legacy`, the run states that the run is not resumed, and the operation stays in progress untouched
 
 #### Scenario: Staged content stops the run
 
@@ -290,7 +281,7 @@ Before the launch, the coordinator SHALL run `merge.js preflight` and SHALL resu
 
 #### Scenario: Already integrated branch closes with no changes
 
-- **WHEN** the named branch's head is already an ancestor of `HEAD`
+- **WHEN** the named branch's head is already an ancestor of `HEAD` and no interrupted run is pending
 - **THEN** the run closes with no changes and says so
 
 #### Scenario: Run under another worktree's key is not resumed
@@ -298,38 +289,9 @@ Before the launch, the coordinator SHALL run `merge.js preflight` and SHALL resu
 - **WHEN** a rebase is in progress in a worktree and the only stored run for the branch is under a key with a different `worktree_id`, or under the earlier `merge-{branch}` key
 - **THEN** no recorded run owns the operation, so the run stops with its existing message and changes nothing
 
-### Requirement: Conflict stop cycle
-
-Each conflict stop SHALL be closed only when its conflicts are resolved by commit intent, checked, reviewed, and staged. The coordinator SHALL capture the stop with `merge.js conflicts --record` before any worker write and SHALL then apply the stop shortcut, so that only the files left after it reach the worker, and then the saved-procedure reuse, so that only the files left after it take the `resolve` step. For those files it SHALL send the worker `Active step: resolve — follow sai/commands/merge/steps/resolve.md` with the files it resolves, and the worker SHALL decide every conflict by commit intent and write the resolution through `merge.js write` in that one step, with no pause for approval of a strategy. The coordinator SHALL check the accepted report with `merge.js resolution --phase authored`, whose confirmed decisions default to the report's `decisions` and whose payload is the resolution record the report names, returning a rejection to the worker as a corrected instruction. For each whole-side file the coordinator SHALL run `git checkout --ours` or `--theirs` and check with `--phase materialized`. It SHALL review the worker's resolution, the decisions together with the written text, as a separate session for at most three fix rounds under `incremental-review.md`, using `review-delta.js` snapshots and reading both sides from `merge.js bundle`, against fidelity to both sides' intent, changes outside the conflict regions, and leftover markers. Findings still open after round three SHALL be written to `findings.md`, listed in the closing report, and SHALL NOT stop the run. The stop SHALL then be staged with `git add` of the resolved paths and SHALL NOT run `git diff --cached --check`, because `write` and `resolution` already reject conflict markers and whitespace that either side carried passes unchanged. A stop with no file left after the shortcut SHALL go straight to continuation. A rebase SHALL continue with `GIT_EDITOR=true git rebase --continue`, starting a new stop with the same worker, once one exists, when another conflict appears. A clean launch SHALL create no worker until the final-tree review needs a correction and SHALL go straight to the final-tree review, verification, and the collision check.
-
-#### Scenario: Clean launch needs no worker
-
-- **WHEN** the launch leaves no unmerged path and the final-tree review finds nothing to correct
-- **THEN** no worker is created and the run proceeds to the final-tree review, final-tree verification, and the ADR/DDR collision check
-
-#### Scenario: Findings open after round three are pending
-
-- **WHEN** review findings on a stop's resolution remain open after the third fix round
-- **THEN** they are recorded as pending in `findings.md`, appear in the closing report, and the run continues
-
-#### Scenario: Later rebase stop reuses the worker
-
-- **WHEN** `git rebase --continue` stops at another conflicted commit after a worker was created
-- **THEN** the coordinator starts a new stop with the same worker and its own obstacle budgets
-
-#### Scenario: Inherited whitespace does not block staging
-
-- **WHEN** a rebase stop's resolved file keeps trailing whitespace that the replayed commit already carried
-- **THEN** the coordinator stages the resolved paths with `git add` and continues the rebase without a whitespace check
-
-#### Scenario: A stop that needs no escalation takes one worker step
-
-- **WHEN** a stop has files left after the shortcut and reuse, and commit intent decides every conflict
-- **THEN** the worker decides and writes them in one `resolve` step, and the coordinator checks and reviews that single report
-
 ### Requirement: Escalation when commit intent cannot decide
 
-When the worker's report lists an escalation because commit intent cannot decide between two sides, that report SHALL be the escalation report of `sai/commands/merge/steps/resolve.md` § Decide, with nothing written, and the coordinator SHALL decide nothing by itself and SHALL escalate at once, without spending an attempt, through the native picker with options it writes: at least resolving for the current branch's behavior, resolving for the selected branch's behavior, leaving the operation in progress without finalizing, and aborting it with `git merge --abort` or `git rebase --abort`. The run SHALL abort only when the user chose that option. A chosen resolution SHALL be sent to the worker's `resolve` step as the decision for those conflicts, and the coordinator SHALL accept no `recipe` from that stop. A whole-side-only conflict that commit intent cannot decide SHALL follow the same escalation.
+When the integrator's report lists an escalation because commit intent cannot decide between two sides, the coordinator SHALL decide nothing by itself and SHALL escalate at once, without spending an attempt, through the native picker with options it writes: at least resolving for the current branch's behavior, resolving for the selected branch's behavior, leaving the operation in progress without finalizing, and aborting it with `git merge --abort` or `git rebase --abort`. The run SHALL abort only when the user chose that option. A chosen resolution SHALL be sent to the integrator in one message as the decision for those conflicts. A whole-side-only conflict that commit intent cannot decide SHALL follow the same escalation.
 
 #### Scenario: Abort happens only on explicit choice
 
@@ -339,11 +301,11 @@ When the worker's report lists an escalation because commit intent cannot decide
 #### Scenario: The user's answer is written by the resolve step
 
 - **WHEN** the user chooses a side for an escalated conflict
-- **THEN** the coordinator sends the `resolve` step with that decision, and the worker writes it as given
+- **THEN** the coordinator sends the integrator that decision in one message, and the integrator writes it as given
 
 ### Requirement: Merge obstacles and escalation
 
-An obstacle SHALL be anything that prevents closing a stop or the run, including a rejected or unreviewable resolution, a new failure, a worker report that cannot be read, does not validate with `--command merge`, or is `failed`, a silent or drifting worker, a git refusal, or a tool error. A `failed` report's summary SHALL name the blocker and the affected path. The first invalid report SHALL go back to the same worker as a corrected instruction, and a second consecutive invalid report SHALL replace it. Each named obstacle SHALL have a budget of three attempts, each a different approach, and the coordinator SHALL emit `attempt` before each one and escalate at once when the budget is exhausted. Escalation SHALL state what happened, what is done, and what was tried, and SHALL ask through the native picker with options the coordinator writes, including one that accepts the new failure and finalizes when the obstacle is `new-failure`, one that leaves everything as it is, and, while a merge or rebase is in progress, one that aborts it. A dismissed question SHALL close the run `escalated` with the operation left in progress.
+Obstacles SHALL include rejected resolutions, unreadable, invalid or failed reports, silent or drifting workers and blocking tool errors, but not failing tests or unavailable verification. A failed report SHALL name the blocker and path. The first invalid report SHALL get a corrected instruction and a second consecutive invalid report SHALL trigger replacement. The coordinator SHALL emit `attempt` before each of three different approaches, then escalate with progress, cause, attempts and options to leave untouched or abort an active operation. Dismissal SHALL close `escalated` without aborting.
 
 #### Scenario: Exhausted budget escalates
 
@@ -357,7 +319,7 @@ An obstacle SHALL be anything that prevents closing a stop or the run, including
 
 ### Requirement: Command-local authority of a merge run
 
-Invoking `/sai-merge` SHALL authorize exactly these local operations: the launch (including the squash and, when the user accepted it, `git rebase --autostash`), `git checkout --ours` or `--theirs` for a whole-side choice, staging, the ADR/DDR repair edits and `git mv`, the merge commit, the squash commit, each `git rebase --continue`, the correction commit of the final tree, and the repair commit. The run SHALL never push, amend, force, bypass a hook, drop or pop a stash, change `git config`, or abort an operation unless the user chose it, SHALL leave unrelated working-tree changes as they are, and SHALL stop if unrelated staged content would enter a commit. Each commit message SHALL be sent with `git commit -F <file>`, the file in the run directory. A finished rebase with nothing staged SHALL create no extra commit.
+Invocation SHALL authorize only launch (including squash and accepted autostash), whole-side checkout or staging an owned deletion with `git rm`, staging owned changes, ADR/DDR repairs and `git mv`, merge or squash commit, rebase continuation and one additional post-rebase commit for all staged corrections and repairs. No staged corrections means no extra commit. The run SHALL never push, amend, force, bypass hooks, manipulate stashes, change git config or abort without user choice. It SHALL preserve unrelated changes and stop on unrelated staged content. Commit messages SHALL use `git commit -F <file>` in the run directory.
 
 #### Scenario: Nothing is pushed
 
@@ -366,7 +328,7 @@ Invoking `/sai-merge` SHALL authorize exactly these local operations: the launch
 
 ### Requirement: Merge closing report
 
-The run SHALL close when the integration is finalized, when the branch was already integrated, when the user chose to leave the operation in progress or abort it, or when an escalation was dismissed. The closing report, in the chat language, SHALL state the method, target and source branches, the operation with the resulting `HEAD` and the subject of each commit the run made, the prediction of the pre-launch simulation (the method it simulated, its predicted stops, and its repeated files) beside the stops that happened or that the prediction was unavailable, the conflicts resolved per stop with how each file was decided, a shortcut file with the reason recorded in `stop-{n}-shortcuts.md`, the final-tree review with each introduced duplicate block, its `path:line` occurrences, and what was done about it, the verification against the baseline naming every `new`, `flaky`, `preexisting`, and `not-comparable` test or that it was unavailable and why, the pending findings, the collision repairs and reported escalations, the assumptions, and the escalations with their answers. For every run that changed the branch, it SHALL name the `HEAD` recorded before the launch and the command `git reset --hard <sha>` that restores it, and when the provenance's `upstream.force_push_needed` is true it SHALL say that the next push needs a force push. When autostash could not reapply the changes, it SHALL name the stash entry that stays and the command `git stash pop` that restores it. A run that did not complete SHALL add the blocker, the options offered, and the answer. A run that finalized the integration SHALL end with exactly `Merge done.`, and every other run SHALL end with its report and no closing line.
+The run SHALL close after finalization, an already integrated source without pending work, a user stop or abort, or dismissal. Report in chat language: method, branches, resulting `HEAD`, each commit subject, prediction versus stops or unavailability, per-file decisions, review judgments and pending findings, collisions and escalations, assumptions, options and answers, flaky and persistent failures without assigning origin or why verification was unavailable. Changed branches SHALL include the pre-launch `HEAD` and restore command. Warn when `upstream.force_push_needed` or stash recovery applies. Only finalized integrations SHALL end with `Merge done.`.
 
 #### Scenario: Restore command for a changed branch
 
@@ -385,8 +347,8 @@ The run SHALL close when the integration is finalized, when the branch was alrea
 
 #### Scenario: Shortcut decisions are reported
 
-- **WHEN** a stop resolved files through the stop shortcut
-- **THEN** the closing report lists each shortcut file with the reason recorded in `stop-{n}-shortcuts.md`
+- **WHEN** a conflict was decided by an escalation answer the user gave
+- **THEN** the closing report lists that decision with the answer the user chose
 
 #### Scenario: Introduced duplicate blocks are reported
 
@@ -400,7 +362,7 @@ The run SHALL close when the integration is finalized, when the branch was alrea
 
 ### Requirement: Merge coordinator loads only its own contracts
 
-Both `/sai-merge` wrappers SHALL load the harness fetch skill and `sai/commands/merge/coordinator.md` directly, with no boot adapter and no command bootstrap. The coordinator SHALL load only `public-chat`, `chat-language`, `remember`, `safe-operations`, `tool-resolution`, and `obstacle-escalation` at the start, `incremental-review` at the first stop review, and `test-execution` when Final verifies conflicted or corrected files, and SHALL follow `subagent-coordinator` (loaded through the merge worker binding) for every merge worker report, SHALL resolve `merge.js`, `test-select.js`, `temp-root.js`, `review-delta.js`, and the `sai-state` CLI per `tool-resolution`, SHALL load no budget binding, and SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, or `no-commit-guard`. The only subagent of a run SHALL be the merge worker; lookups that shared policies delegate to a `budget-explorer` SHALL be done by the coordinator itself.
+Both `/sai-merge` wrappers SHALL load the harness fetch skill and `sai/commands/merge/coordinator.md` directly, with no boot adapter and no command bootstrap. The coordinator SHALL load only `public-chat`, `chat-language`, `remember`, `safe-operations`, `tool-resolution`, `tool-results`, and `obstacle-escalation`, SHALL follow `subagent-coordinator` (loaded through the merge worker binding) for every merge worker report, SHALL resolve `merge.js`, `test-select.js`, `temp-root.js`, and the `sai-state` CLI per `tool-resolution`, SHALL load no budget binding, and SHALL load none of `command-runner`, `worker-core`, `bounded-recovery`, `stop-options`, `unattended-runtime-recovery`, or `no-commit-guard`. The merge worker loads `test-execution` for the verification it runs. The only subagent of a run SHALL be the merge worker in its integrator or reviewer mode; lookups that shared policies delegate to a `budget-explorer` SHALL be done by the coordinator itself.
 
 #### Scenario: Wrapper reaches the coordinator directly
 
@@ -423,16 +385,16 @@ The merge tool's `provenance` action SHALL also record the current branch's upst
 
 ### Requirement: Merge tool has no stage entry points
 
-`sai/tools/merge.js` SHALL offer only its fact and write actions (`preflight`, `provenance`, `simulate`, `conflicts`, `shortcut`, `correction`, `bundle`, `write`, `valid`, `resolution`, `verify`, `collision`, `renumber`, `duplicates`, and `status`) and SHALL NOT offer `enter --stage`, `instructions --stage`, `--reconstruct`, or `suite`. Worker instructions SHALL travel by pointer to the step files under `sai/commands/merge/steps/`, and replacement state SHALL travel by hand-over file.
+`sai/tools/merge.js` SHALL offer only its fact and check actions (`preflight`, `provenance`, `simulate`, `conflicts`, `bundle`, `valid`, `verify`, `collision`, `duplicates`, and `status`) and SHALL NOT offer `enter --stage`, `instructions --stage`, `--reconstruct`, `suite`, `shortcut`, `correction`, `write`, `resolution`, or `renumber`. Worker instructions SHALL travel by the worker contract `sai/commands/merge/worker.md` and each message's brief, and replacement state SHALL travel by hand-over file.
 
 #### Scenario: Retired entry point is unknown
 
 - **WHEN** the merge tool's usage text is printed
-- **THEN** it lists neither `enter`, `instructions`, nor `suite`
+- **THEN** it lists none of `enter`, `instructions`, `suite`, `shortcut`, `correction`, `write`, `resolution`, or `renumber`
 
 ### Requirement: Harness-parity goal-driven merge
 
-Claude Code and opencode SHALL run `/sai-merge` from the same coordinator, worker contract, step files, and `merge.js` engine, with the same arguments, authority, escalation options, and closing report; only the native picker, the standalone worker binding, and the continuation mechanics of each harness SHALL differ.
+Claude Code and opencode SHALL run `/sai-merge` from the same coordinator, worker contract, and `merge.js` engine, with the same arguments, authority, escalation options, and closing report; only the native picker, the standalone worker binding, and the continuation mechanics of each harness SHALL differ.
 
 #### Scenario: Both harnesses render the same standalone binding
 
@@ -441,7 +403,7 @@ Claude Code and opencode SHALL run `/sai-merge` from the same coordinator, worke
 
 ### Requirement: Start questions precede the baseline
 
-When the invocation leaves the branch or the method open, or the autostash question applies, the coordinator SHALL settle what is open in one question step right after the preflight, before it runs the pre-launch simulation, opens the run state, resolves the test command, and records the dirty git state. The open questions, in this order, SHALL be: the branch, when no branch argument is given, with the newest preflight `candidates` as options up to the picker capacity and the picker's free text for any other branch; the method (merge, rebase, or squash), when neither `--rebase` nor `--squash` is given, with no option marked as recommended; and the autostash question, when it applies. The coordinator SHALL ask every open question in one native picker call, answered in one turn: one `AskUserQuestion` call with one entry of `questions` per open question on Claude Code, and one `question` call with several questions on opencode. With no open question, the coordinator SHALL open no picker. On Claude Code, when the branch is open and the preflight returns fewer than 2 candidates, the coordinator SHALL ask the branch first in plain text and then the remaining open questions in one picker call; opencode SHALL keep one picker. When the native picker is unavailable, the coordinator SHALL ask a missing branch in plain text, the method SHALL be a merge, no autostash question SHALL be asked, and the run SHALL go on. Cancelling or dismissing the picker SHALL end the run with nothing launched and nothing written. A run that resumes an interrupted integration SHALL take the method from the `merge-run@1` store and SHALL ask nothing.
+When the invocation leaves the branch or the method open, or the autostash question applies, the coordinator SHALL settle what is open in one question step right after the preflight, before it runs the pre-launch simulation, opens the run state, resolves the test command, and records the dirty git state. The open questions, in this order, SHALL be: the branch, when no branch argument is given, with the newest preflight `candidates` as options up to the picker capacity and the picker's free text for any other branch; the method (merge, rebase, or squash), when neither `--rebase` nor `--squash` is given, with no option marked as recommended; and the autostash question, when it applies. The coordinator SHALL ask every open question in one native picker call, answered in one turn: one `AskUserQuestion` call with one entry of `questions` per open question on Claude Code, and one `question` call with several questions on opencode. With no open question, the coordinator SHALL open no picker. On Claude Code, when the branch is open and the preflight returns fewer than 2 candidates, the coordinator SHALL ask the branch first in plain text and then the remaining open questions in one picker call; opencode SHALL keep one picker. When the native picker is unavailable, the coordinator SHALL ask a missing branch in plain text, the method SHALL be a merge, no autostash question SHALL be asked, and the run SHALL go on. Cancelling or dismissing the picker SHALL end the run with nothing launched and nothing written. A run that resumes an interrupted integration SHALL take the method from the `merge-run@2` store and SHALL ask nothing.
 
 #### Scenario: Method is asked with the branch before the baseline
 
@@ -571,66 +533,9 @@ During a rebase, the history facts of the upstream range (its commits, their pat
 - **WHEN** a conflicted file lacks one of the three stages
 - **THEN** it carries commit evidence and its line indicators are `null`
 
-### Requirement: Coordinator stop shortcut
-
-The `/sai-merge` coordinator SHALL decide once per conflict stop, after the capture and before any worker step, which files take a whole-side checkout without the worker. A file SHALL take the shortcut only when the safety check holds for stage 2 and the commit evidence and line indicators agree that the replayed change is already contained in the other side, allowing for an upstream version that evolved after the replayed commit; the decision SHALL come from the indicators, not from a fixed mechanical rule. A file whose safety check fails, or whose indicators are weak or contradict each other, SHALL go to the worker. In a merge the decision SHALL be made per file from the indicators of the source branch's commits. The coordinator SHALL route every file of the stop with its reason through `merge.js shortcut`, which SHALL run `git checkout --ours` for each shortcut path in the working tree only, check it in the materialized phase, give a rejected file its captured bytes back, and write every file's decision and reason to `stop-{n}-shortcuts.md` in the run directory; the coordinator SHALL send a rejected file to the worker, emit `record` with `ref` `shortcut`, and stage the passed paths. A shortcut file SHALL have no stop review. When files remain, the coordinator SHALL capture them again with `merge.js conflicts --record <run>/stop-{n}-rest.json` and the following steps SHALL use that latest capture. The shortcut SHALL use only the already authorized whole-side checkout and the existing resolution check, SHALL never touch the index, and the coordinator SHALL write no repository file directly. The behavior SHALL be the same on Claude Code and opencode.
-
-#### Scenario: Contained change skips the worker
-
-- **WHEN** a file's safety check holds and its indicators agree that the replayed change is already on the other side
-- **THEN** `merge.js shortcut` resolves it with `git checkout --ours`, checks it in the materialized phase, and records the decision and reason in `stop-{n}-shortcuts.md`, and the coordinator stages it without sending it to the worker
-
-#### Scenario: Failed safety check goes to the worker
-
-- **WHEN** the safety check of a file fails for stage 2
-- **THEN** the file takes no shortcut and goes to the worker
-
-#### Scenario: Contradicting indicators go to the worker
-
-- **WHEN** the replayed commit adds lines that the other side lacks
-- **THEN** the coordinator takes no shortcut for that file and sends it to the worker
-
-#### Scenario: Mixed stop is split
-
-- **WHEN** a stop has both shortcut files and files that need judgment
-- **THEN** the shortcut files are resolved and staged first, the remaining files are captured again in `stop-{n}-rest.json`, and the worker receives only those files
-
-### Requirement: Partial materialized resolution check
-
-`merge.js resolution` SHALL accept `--partial`, which checks only the files the resolution source names instead of requiring the complete affected file inventory, and SHALL still fail when the source names no affected file. `merge.js shortcut` SHALL check each shortcut file this way, as a `git-ours` resolution with no decisions.
-
-#### Scenario: Shortcut files of a mixed stop pass alone
-
-- **WHEN** a stop has several conflicted files and the resolution names only the shortcut files, each checked out from its captured stage
-- **THEN** `merge.js resolution --phase materialized --partial` succeeds and lists only those files as checked
-
-#### Scenario: Without partial the inventory stays complete
-
-- **WHEN** the same resolution is checked without `--partial`
-- **THEN** the check fails with an incomplete affected file inventory
-
-### Requirement: Merge worker created at the first judgment
-
-The `/sai-merge` coordinator SHALL create the merge worker only when a step needs judgment: the `resolve` or `reuse` step of a stop with files left after the shortcut, a final-tree correction, or a test correction of a new failure. A clean launch, and a run whose stops all take the shortcut and that needs no final-tree correction or test correction, SHALL create no worker. Once created, one worker SHALL serve the rest of the run, and Finalize SHALL dispose it only when one was created.
-
-#### Scenario: All stops resolved by shortcut
-
-- **WHEN** every file of every stop takes the shortcut and the final tree needs no correction
-- **THEN** the run finalizes without creating a worker
-
-#### Scenario: First correction creates the worker
-
-- **WHEN** no worker exists and final verification finds a `new` failure
-- **THEN** the coordinator creates the worker before it sends the test-correction step
-
-#### Scenario: Final-tree correction creates the worker
-
-- **WHEN** no worker exists and the final-tree review confirms a defect to correct
-- **THEN** the coordinator creates the worker before it sends the final-correction step
-
 ### Requirement: Final-tree review of the integration result
 
-Once the integration is whole (a merge with its resolution staged, a rebase after its last stop) and before the suite runs, the `/sai-merge` coordinator SHALL review the integration result as a whole: the diff of the final tree against the source branch over every file the run's commits touched, including commits replayed without conflicts and a launch without conflicts. It SHALL judge that diff against the commit intent of both sides, run `merge.js duplicates`, and write each finding and each judgment to `final-review.md` in the run directory. Each introduced duplicate block SHALL be judged: an intentional repetition SHALL stay with its reason, and a defect SHALL be corrected, never removed by a rule. A finding still open after 3 attempts SHALL be the obstacle `final-review`. Corrections SHALL follow the test-correction commit rule: on a merge they SHALL join the merge commit, and on a rebase they SHALL go in one additional local commit on top of the rebased branch.
+Once the integration is whole (a merge with its resolution staged, a rebase after its last stop) and before the suite runs, the `/sai-merge` coordinator SHALL have a fresh read-only reviewer, an instance of the merge worker in reviewer mode with no history of the run that writes nothing in the repository, review the integration result as a whole: the diff of the final tree against the source branch over every file the run's commits touched, including commits replayed without conflicts and a launch without conflicts. The reviewer SHALL judge that diff against the commit intent of both sides, run `merge.js duplicates`, and return its findings. The coordinator SHALL write each finding and each judgment to `final-review.md` in the run directory. Each introduced duplicate block SHALL be judged: an intentional repetition SHALL stay with its reason, and a defect SHALL be corrected, never removed by a rule. The coordinator SHALL send the findings to the integrator as one ordered list in one message, once; the integrator SHALL correct each defect within the invariants and report, and the reviewer SHALL NOT run again. A finding the integrator does not correct SHALL be reported in `final-review.md` and the closing report. Corrections SHALL follow the test-correction commit rule: on a merge they SHALL join the merge commit, and on a rebase they SHALL go in one additional local commit on top of the rebased branch.
 
 #### Scenario: Commit replayed without conflicts is reviewed
 
@@ -666,18 +571,9 @@ Once the integration is whole (a merge with its resolution staged, a rebase afte
 - **WHEN** a repeated block has fewer than four lines with a letter or digit, its other lines being blank or brace-only
 - **THEN** `duplicates` does not list it
 
-### Requirement: Final-tree correction through the worker
-
-The coordinator SHALL write no repository file to correct a final-tree finding. It SHALL send the worker `Active step: final-correction — follow sai/commands/merge/steps/final-correction.md` with each finding, its paths, lines, and occurrence ranges, capture the ranges the worker proposes with `merge.js correction --record <file> --source <accepted report>`, send the `resolve` step with that snapshot so the worker writes through `merge.js write`, review the diff, stage it, and run the duplicates check again. The final-correction report SHALL carry `analysis` and `corrections` as byte ranges with each file's `before_hash`, and SHALL report a correction that would change a conflict strategy's decision instead of making it.
-
-#### Scenario: Defect is corrected through the existing correction path
-
-- **WHEN** the final-tree review confirms an introduced duplicate block as a defect
-- **THEN** the worker proposes the ranges in a `final-correction` report, the coordinator captures them with `merge.js correction`, and the worker writes the corrected text through `merge.js write` in its `resolve` step
-
 ### Requirement: Conflict signature in the stop snapshot
 
-`merge.js conflicts` SHALL give every conflicted file a `signature` in the stop record and in its stdout summary, holding `path`, `category`, `regions` (the number of conflict regions), `region_lines` (per region, `[ours_lines, theirs_lines]`, the line counts of the two sides between the markers, with the base version left out), and `id`, the sha256 of the JSON array `[path, category, region_lines]`. The region text SHALL NOT be part of the signature. A file with no conflict region SHALL have `regions: 0`. Two files SHALL have the same signature exactly when their `id` values are equal, and that comparison SHALL decide reuse, never a worker's or the coordinator's reading.
+`merge.js conflicts` SHALL give every conflicted file a `signature` in the stop record and in its stdout summary, holding `path`, `category`, `regions` (the number of conflict regions), `region_lines` (per region, `[ours_lines, theirs_lines]`, the line counts of the two sides between the markers, with the base version left out), and `id`, the sha256 of the JSON array `[path, category, region_lines]`. The region text SHALL NOT be part of the signature. A file with no conflict region SHALL have `regions: 0`. Two files SHALL have the same signature exactly when their `id` values are equal.
 
 #### Scenario: Changed region text keeps the signature
 
@@ -693,44 +589,6 @@ The coordinator SHALL write no repository file to correct a final-tree finding. 
 
 - **WHEN** a conflicted file has no conflict region, such as a binary file or a deletion on one side
 - **THEN** its signature has `regions: 0` and an empty `region_lines`
-
-### Requirement: Saved procedure reuse at a later stop
-
-A completed `resolve` report MAY carry `recipe`, a list of `{path, signature}` entries naming a saved procedure the worker wrote as a Markdown file in `<run directory>/recipes/` and the signature `id` of the file it was saved from. The coordinator SHALL accept an entry only when that `id` belongs to a file the same stop record resolved by the worker's own decision, and SHALL keep each accepted entry as one line of `recipes.md` in the run directory, so a replacement worker and a resumed run still reuse it. A recipe SHALL hold no resolution text to paste: reuse SHALL write through `merge.js write`, and its result SHALL pass `merge.js resolution`. At a later stop, each file left after the shortcut whose signature `id` equals a `recipes.md` line SHALL go to the worker with `Active step: reuse — follow sai/commands/merge/steps/reuse.md` and its recipe path, and the files without a matching line SHALL take the `resolve` step. The coordinator SHALL check the reuse report with `merge.js resolution --partial`, whose confirmed decisions default to the report's `decisions`, and review the written files once under the stop review criteria with no fix rounds. A failed reuse report, a file the worker left untouched, a rejected check, or a review finding SHALL send those files to the `resolve` step with the same record and the findings, and SHALL remove their recipe line from `recipes.md`. A stop that went through an escalation SHALL save no recipe.
-
-#### Scenario: Matching file reuses its recipe
-
-- **WHEN** a later rebase stop holds a file whose signature `id` equals a line of `recipes.md`
-- **THEN** the coordinator sends that file to the `reuse` step with the recipe path, checks the written result with `merge.js resolution --partial`, and reviews it in one pass with no fix rounds
-
-#### Scenario: Only part of a stop matches
-
-- **WHEN** a stop holds some files whose signature matches a saved recipe and other files that match none
-- **THEN** the matching files take the `reuse` step and the remaining files take the `resolve` step
-
-#### Scenario: Failed reuse returns to the normal step
-
-- **WHEN** the reused procedure's result fails the `merge.js resolution` check or the single review pass finds a defect
-- **THEN** the coordinator sends those files to the `resolve` step with the same record and the findings and removes their recipe line from `recipes.md`
-
-#### Scenario: Escalated stop saves no recipe
-
-- **WHEN** a stop is resolved after an escalation answered by the user
-- **THEN** the coordinator accepts no `recipe` from that stop, so a later stop with the same signature gets its own decision
-
-### Requirement: Merge recipe role field
-
-`recipe` SHALL be one of the closed merge role fields in `sai/tools/worker-report-validator.js` (listed in its `validate --help`): a list of `{path, signature}` records, accepted only on a `completed` report. A merge report that carries `recipe` with any other status or shape SHALL be invalid.
-
-#### Scenario: Recipe on a completed report validates
-
-- **WHEN** a completed merge report carries `recipe` as a list of `{path, signature}` records
-- **THEN** `worker-report-validator.js validate --kind terminal --command merge` accepts it
-
-#### Scenario: Recipe on a failed report is rejected
-
-- **WHEN** a failed merge report carries `recipe`
-- **THEN** the validator rejects the report
 
 ### Requirement: Pre-launch stop simulation
 
@@ -763,7 +621,7 @@ Before the launch, once the start questions are answered and the branch and the 
 
 ### Requirement: Simulation file in the merge run state
 
-When Start produced a simulation file, the coordinator SHALL emit `record` (`simulation`) to `merge-run@1` with its path once the run state opens. A completed run SHALL remove the simulation directory through `sai-state merge-close`, together with the run directory; a stopped, escalated, or unanswered run SHALL keep it. A run that ends before the simulation is recorded, including one that ends while the run state opens (a tool error, or a stored run that ended outside this command), SHALL remove the simulation directory. A run that ends at the start questions SHALL leave no simulation directory, because the simulation runs only after the answers.
+When Start produced a simulation file, the coordinator SHALL emit `record` (`simulation`) to `merge-run@2` with its path once the run state opens. A completed run SHALL remove the simulation directory through `sai-state merge-close`, together with the run directory; a stopped, escalated, or unanswered run SHALL keep it. A run that ends before the simulation is recorded, including one that ends while the run state opens (a tool error, or a stored run that ended outside this command), SHALL remove the simulation directory. A run that ends at the start questions SHALL leave no simulation directory, because the simulation runs only after the answers.
 
 #### Scenario: Simulation file is recorded when the run state opens
 
@@ -779,49 +637,6 @@ When Start produced a simulation file, the coordinator SHALL emit `record` (`sim
 
 - **WHEN** the user cancels the start picker that holds the method question
 - **THEN** the run ends with nothing launched and no simulation directory exists, because the simulation has not run
-
-### Requirement: Merge resolves its test command through the shared resolver
-
-The merge coordinator SHALL resolve the test command once, before the launch, with `test-select.js command --cwd <project-root>` under `sai/policies/test-execution.md`, and SHALL keep the answer in `assumptions.md`. `merge.js` SHALL NOT discover a test command or a suite itself. A `none` answer SHALL make the verification unavailable, and the closing report SHALL say so; an `ambiguous` answer SHALL be the obstacle `test-command`. No test SHALL run before the launch: `sai-state merge-open` SHALL record only the dirty git state (`git status --porcelain` to `baseline-dirty.txt` in the run directory), and the coordinator SHALL pass its path as the `baseline` of the `launch` event of `merge-run@1`.
-
-#### Scenario: No test runs before the launch
-
-- **WHEN** a run with a resolved test command reaches its launch
-- **THEN** no test has run, and `baseline-dirty.txt` holds the dirty git state recorded before the launch
-
-#### Scenario: An ambiguous command is an obstacle
-
-- **WHEN** the resolver answers `ambiguous`
-- **THEN** the coordinator works the `test-command` obstacle with its budget of 3 attempts
-
-### Requirement: Merge verification runs related tests on the final tree
-
-The tests SHALL run once on the final tree, after the resolution is staged for a merge and after the last stop for a rebase, never per stop, and after the final-tree review. The test set SHALL be the tests related to the conflicted files and to the files that the final-tree review or a test correction changed, selected with `test-select.js select` on a list of only those conflicted and corrected files, with the conflicted test files as indicated tests; a merge with no conflict and no correction SHALL run no test. An untrusted selection SHALL run the degraded set: the `build_command` line when it is not `null`, the conflicted test files, and the related tests of the resolved files, with no regression guards and never the full suite. The coordinator SHALL build one exact command line per group of the selection from that group's `command`, its `scoping_idiom`, and the group's `tests`, prefixing `cd <dir> && ` for a group whose `dir` is not `.`, and SHALL run them with `merge.js verify --command '<line>' --record <file>`, repeating `--command` once per group: every line runs and the verification fails when any line fails. An `unavailable` verify result SHALL be the obstacle `test-command`. Each failing test SHALL be classified under `sai/policies/test-execution.md` against the pre-launch `HEAD`: rerun once with `merge.js verify`, then run at the pre-launch `HEAD` through `test-select.js swap --base <pre-launch HEAD> --paths-file <the files that differ between the pre-launch HEAD and the final tree, deletions included>` and `restore`, leaving the index that holds the resolution unchanged; a `restore` that answers `failed` SHALL block the run. Flaky and pre-existing failures SHALL be reported and SHALL NOT block. Only a new failure SHALL block: it SHALL be the obstacle `new-failure`, corrected through the worker's test-correction and `resolve` steps and verified again with the selection computed again; on a merge the correction SHALL join the merge commit, and on a rebase it SHALL be one additional local commit on top of the rebased branch.
-
-#### Scenario: Only tests related to the integration run
-
-- **WHEN** the conflicted and corrected files together touch two source files and `select` reports three related test files
-- **THEN** `merge.js verify` runs the command line of each group over that group's files on the final tree
-
-#### Scenario: A failure the pre-launch HEAD already had does not block
-
-- **WHEN** a failing test fails again on its rerun and also fails with the changed paths swapped to the pre-launch `HEAD`
-- **THEN** `restore` brings the final tree back, the test is reported as pre-existing, and finalization goes on
-
-#### Scenario: A confirmed new failure blocks
-
-- **WHEN** a failing test fails again on its rerun and passes at the pre-launch `HEAD`
-- **THEN** the coordinator works the `new-failure` obstacle before finalizing
-
-#### Scenario: Classification never runs at a conflict stop
-
-- **WHEN** a rebase stops on a conflict
-- **THEN** no test runs and no `swap` happens until the rebase has finished
-
-#### Scenario: One line per group runs from its own directory
-
-- **WHEN** the selection holds tests in a workspace package whose `dir` is not `.`
-- **THEN** that group's `--command` line carries the `cd <dir> && ` prefix and its test paths are relative to the package, and the verification adds no cache-bypass option
 
 ### Requirement: Merge verify takes only an explicit command line
 
@@ -839,7 +654,7 @@ The tests SHALL run once on the final tree, after the resolution is staged for a
 
 ### Requirement: Merge runs one final full suite only after a production or build conflict
 
-After the test set of the merge verification has run, `test-select.js classify` SHALL decide whether the final tree runs the full suite. The classifier SHALL assign each conflicted file one class in this order: `build` for a build or dependency file of the closed list (`package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `*.lock`, `*.csproj`, `*.sln`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `NuGet.config`), `test` for a test file, `other` for a file of a type in `NEVER_CODE`, and `production` for the rest. A `production` or `build` verdict SHALL run the full suite once on the final tree, unless the final tree's hash (`git write-tree` of the staged resolution for a merge, the tree of `HEAD` for a finished rebase) equals the `full_suite_tree` of `merge-run@1`, and a green run SHALL record that hash with the `full-suite` event; a correction round SHALL NOT repeat the full suite. A `test` or `other` verdict, or no conflicted file, SHALL run no full suite. The closing report SHALL state the full-suite result or why none ran, and SHALL NOT refer the full suite to CI.
+After related tests `test-select.js classify` SHALL classify conflicted files in order: `build` for a build or dependency file (`package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `*.lock`, `*.csproj`, `*.sln`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `NuGet.config`), `test` for tests, `other` for `NEVER_CODE`, `production` otherwise. Only `production` or `build` conflicts SHALL run the full suite once, never again in a correction round. A green run SHALL record `git write-tree` of the tested index (including staged rebase corrections) via `full-suite` only without unstaged or untracked changes. Reuse SHALL require those same clean conditions and a match with `full_suite_tree` in `merge-run@2`. Report the result or skip reason rather than referring to CI.
 
 #### Scenario: A production conflict runs the full suite once
 
@@ -855,3 +670,116 @@ After the test set of the merge verification has run, `test-select.js classify` 
 
 - **WHEN** the merge has no conflict and no correction
 - **THEN** no test and no full suite run
+
+### Requirement: Goal-driven merge objective
+
+The `/sai-merge` coordinator SHALL state the integration to the merge worker as an objective, its invariants, and its tools instead of a numbered step-by-step procedure. The coordinator SHALL keep the start questions, the launch, the launch of the worker and the reviewer, the escalations, and the closing report, and the worker SHALL decide how to reach the objective within its invariants.
+
+#### Scenario: Worker receives an objective
+
+- **WHEN** a merge run reaches its first conflict stop
+- **THEN** the coordinator sends the integrator the objective, the invariants, and the tools of `sai/commands/merge/worker.md` with the brief of the run, and no numbered procedure
+
+### Requirement: Invariants hold at run end
+
+A merge run SHALL end with no unmerged path and no conflict marker, with the commit intent of both sides kept, with no ADR or DDR number duplicated by the integration, and with no reference to a renamed record broken, however the run gets there.
+
+#### Scenario: Run ends with invariants met
+
+- **WHEN** a merge run finalizes
+- **THEN** the integrated tree has no conflict marker, no duplicated ADR or DDR number introduced by the branch, and no broken reference to a renamed record
+
+### Requirement: Deleted or archived content stays gone
+
+A file that one side deleted or archived SHALL stay deleted or archived after the merge, with or without a git conflict.
+
+#### Scenario: Archived change does not come back
+
+- **WHEN** one side archives a change and the other side still carries it
+- **THEN** the merged tree keeps the change archived
+
+### Requirement: Final-tree verification reruns and reports
+
+The tests SHALL run once on the final tree, after the resolution is staged for a merge and after the last stop for a rebase, never per stop, and after the final-tree review. The test set SHALL be the tests related to the conflicted files and to the files that the final-tree review or a correction changed, selected with `test-select.js select` on a list of only those conflicted and corrected files, with the conflicted test files as indicated tests; a merge with no conflict and no correction SHALL run no test. An untrusted selection SHALL run the degraded set: the `build_command` line when it is not `null`, the conflicted test files, and the related tests of the resolved files, with no regression guards and never the full suite. The worker SHALL build one exact command line per group of the selection from that group's `command`, its `scoping_idiom`, and the group's `tests`, prefixing `cd <dir> && ` for a group whose `dir` is not `.`, and SHALL run them with `merge.js verify --command '<line>' --record <file>`, repeating `--command` once per group: every line runs and the verification fails when any line fails. A test that fails on the final tree is rerun once; a failure that still holds is a new failure. The integrator SHALL correct each new failure once, in one message, and the corrected run SHALL be verified again with the selection computed again; on a merge the correction SHALL join the merge commit, and on a rebase it SHALL be one additional local commit on top of the rebased branch. A new failure that remains after its correction SHALL be reported with its test, and the merge SHALL be finalized anyway, the closing report naming every failing test. No failing test is classified against the pre-launch `HEAD`.
+
+#### Scenario: Only tests related to the integration run
+
+- **WHEN** the conflicted and corrected files together touch two source files and `select` reports three related test files
+- **THEN** `merge.js verify` runs the command line of each group over that group's files on the final tree
+
+#### Scenario: A failure that survives its correction is reported
+
+- **WHEN** a new failure remains after the integrator's one correction and its rerun
+- **THEN** the merge is finalized and the closing report names the failing test
+
+#### Scenario: Classification never runs at a conflict stop
+
+- **WHEN** a rebase stops on a conflict
+- **THEN** no test runs until the rebase has finished
+
+#### Scenario: One line per group runs from its own directory
+
+- **WHEN** the selection holds tests in a workspace package whose `dir` is not `.`
+- **THEN** that group's `--command` line carries the `cd <dir> && ` prefix and its test paths are relative to the package, and the verification adds no cache-bypass option
+
+### Requirement: Integrator and reviewer are created when a step needs them
+
+The coordinator SHALL create one integrator after a clean or conflicted launch for integration, repairs, corrections, verification and finalization. A fresh reviewer SHALL review once. Finalize SHALL dispose every remaining worker.
+
+#### Scenario: Clean launch needs an integrator
+
+- **WHEN** the launch leaves no conflict and the final-tree review finds nothing to correct
+- **THEN** the integrator checks archives and collisions before review and finalizes afterwards
+
+#### Scenario: First conflict creates the integrator
+
+- **WHEN** a launch leaves an unmerged path and no integrator exists
+- **THEN** the coordinator creates the integrator before it sends the first integration message
+
+#### Scenario: Final-tree correction reuses the integrator
+
+- **WHEN** the final-tree review confirms a defect to correct
+- **THEN** the coordinator sends the findings to the existing integrator
+
+### Requirement: Integrator owns clean and conflicted launches
+
+The integrator SHALL capture each stop with `merge.js conflicts --record` before writes, resolve every conflict by commit intent and stage the results without a strategy gate. Non-text conflicts SHALL use a whole side including deletion or escalate. The coordinator SHALL write no repository file. The same integrator SHALL continue with `GIT_EDITOR=true git rebase --continue` through all stops. Only after the merge is staged or rebase finished SHALL it check collisions before the single review and verification.
+
+#### Scenario: Clean launch still checks collisions
+
+- **WHEN** the launch leaves no unmerged path
+- **THEN** the integrator checks ADR/DDR collisions before final-tree review and verification
+
+#### Scenario: Findings open after round three are pending
+
+- **WHEN** the integrator leaves a finding of the final-tree review uncorrected
+- **THEN** it is recorded as pending in `final-review.md`, appears in the closing report, and the run continues
+
+#### Scenario: Later rebase stop reuses the worker
+
+- **WHEN** `git rebase --continue` stops at another conflicted commit after an integrator was created
+- **THEN** the coordinator answers the new stop with the same integrator and its own obstacle budgets
+
+#### Scenario: Inherited whitespace does not block staging
+
+- **WHEN** a rebase stop's resolved file keeps trailing whitespace that the replayed commit already carried
+- **THEN** the integrator stages the resolved paths with `git add` and continues the rebase without a whitespace check
+
+#### Scenario: A stop that needs no escalation takes one worker step
+
+- **WHEN** a stop has conflicts that commit intent decides all of
+- **THEN** the integrator decides, writes, and stages every conflicted file of the stop in one integration phase, and the coordinator checks the report's status and escalations only
+
+### Requirement: Merge resolves verification availability before launch
+
+Before launch the coordinator SHALL resolve the command once with `test-select.js command --cwd <project-root>` and save it in `assumptions.md`. `merge.js` SHALL NOT discover a command or suite. `none` and `ambiguous` SHALL finalize without asking and report why verification was unavailable. No test SHALL run before launch: `merge-open` SHALL save `git status --porcelain` to `baseline-dirty.txt` for the `baseline` of `merge-run@2` launch.
+
+#### Scenario: No test runs before the launch
+
+- **WHEN** a run with a resolved test command reaches its launch
+- **THEN** no test has run, and `baseline-dirty.txt` holds the dirty git state recorded before the launch
+
+#### Scenario: An ambiguous command leaves verification unavailable
+
+- **WHEN** the resolver answers `ambiguous`
+- **THEN** the merge finalizes without asking and reports the ambiguity

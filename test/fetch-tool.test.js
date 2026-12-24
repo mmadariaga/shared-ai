@@ -641,9 +641,7 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/commands/implement/coordinator.md': ['sai/orchestration/workers/bindings/red-worker.md', 'sai/policies/inherent-risk.md', 'sai/policies/sai-learnings-format.md', 'sai/policies/decision-record-creation.md', 'sai/policies/tool-results.md'],
   'sai/commands/implement/steps/green-step.md': ['sai/policies/sai-learnings-consumption.md'],
   'sai/commands/implement/steps/red-step.md': ['sai/policies/sai-learnings-consumption.md'],
-  'sai/commands/merge/coordinator.md': ['sai/orchestration/workers/bindings/merge-worker.md', 'sai/policies/tool-results.md', 'sai/policies/incremental-review.md', 'sai/policies/test-execution.md'],
-  'sai/commands/merge/steps/resolve.md': ['sai/policies/code-quality-priority-stack.md'],
-  'sai/commands/merge/steps/test-correction.md': ['sai/policies/code-quality-priority-stack.md'],
+  'sai/commands/merge/coordinator.md': ['sai/orchestration/workers/bindings/merge-worker.md', 'sai/policies/tool-results.md'],
   'sai/commands/plan/coordinator.md': ['sai/policies/expert.md', 'sai/commands/spec/coordinator.md', 'sai/commands/plan/publication.md', 'sai/commands/plan/stage.md'],
   'sai/commands/plan/cycle.md': ['sai/commands/plan/validation.md'],
   'sai/commands/retire-docs/body.md': ['sai/policies/obstacle-escalation.md'],
@@ -671,7 +669,7 @@ test('the required directives stay unmarked and the conditional ones keep the ma
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
   assert.equal(required, 20, 'the required classification pins 20 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 98, 'the conditional classification pins 98 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 94, 'the conditional classification pins 94 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

@@ -31,44 +31,20 @@ The merge worker SHALL NOT repeat a read-only check with a definitive answer whi
 
 ### Requirement: One standalone merge worker serves the run
 
-The merge worker SHALL keep the name `sai-merge-worker` and its worker-matrix key, and `merge` SHALL be listed in `STANDALONE_PHASES` of `bin/worker-matrix.js` so that its binding renders from the standalone worker template on both harnesses. The coordinator SHALL create the worker only at the first step that needs judgment, and once created one worker SHALL serve every later conflict stop, final-tree correction, and test correction of the run; a run with no such step creates none. The message that creates it SHALL carry its first task, and the worker SHALL return no `event: ready`. The worker contract SHALL load no policy of its own beyond `subagent-worker` (loaded by the worker template), SHALL resolve `merge.js` with the fetch tool in path mode, and the worker SHALL dispatch no subagent.
+The merge worker SHALL keep the name `sai-merge-worker` and its worker-matrix key, and `merge` SHALL be listed in `STANDALONE_PHASES` of `bin/worker-matrix.js` so that its binding renders from the standalone worker template on both harnesses. One integrator SHALL serve the launch, clean or conflicted, through finalization. A fresh reviewer SHALL review once. The creation message SHALL carry the first task without an `event: ready`. The worker SHALL load `subagent-worker` through the template, `code-quality-priority-stack` before authoring code, and `test-execution` for verification, resolve `merge.js` by fetch in path mode and dispatch no subagent.
 
 #### Scenario: The task arrives with the creation
 
 - **WHEN** the coordinator creates the merge worker
 - **THEN** the creation message carries the `--report-dir` line and the first brief, and the worker returns no ready payload
 
-### Requirement: Merge worker steps arrive by pointer
-
-The creation message of a merge worker, and that of a replacement, SHALL open with the line `--report-dir <path>`, which the worker SHALL strip and keep for every later message; no later message SHALL carry it. Each message SHALL then carry the two chat-language lines of `sai/policies/chat-language.md` § Workers, which the worker SHALL strip before it looks for the pointer and SHALL follow for its `summary` prose, and then `Active step: <id> — follow <path>` naming one of `sai/commands/merge/steps/resolve.md`, `reuse.md`, `final-correction.md`, or `test-correction.md`, followed by a complete brief: the method, the provenance file, the stop number, the snapshot record and its hash, and the run directory. The `resolve` step SHALL hold its decision rules in its § Decide, and a `resolve` report that carries `escalations` SHALL be the escalation report of that section, with nothing written. The worker SHALL fetch the named step file once per session, read the shared definitions in `steps/common.md` once, do the step, and save the report it names. A message without a pointer line SHALL leave the active step unchanged as a fix round or an answer.
-
-#### Scenario: Fix round keeps the active step
-
-- **WHEN** the worker receives a message with findings and no pointer line
-- **THEN** it corrects exactly the listed items within the current step
-
-#### Scenario: The report directory arrives once
-
-- **WHEN** the coordinator creates a new or replacement merge worker with its first brief
-- **THEN** the creation message opens with `--report-dir <path>` before the pointer line, and later messages carry only the pointer line and brief
-
-#### Scenario: Final-tree correction arrives by pointer
-
-- **WHEN** the final-tree review needs a correction
-- **THEN** the coordinator sends `Active step: final-correction — follow sai/commands/merge/steps/final-correction.md` with the findings and their occurrence ranges
-
-#### Scenario: Reuse arrives by pointer with its recipe
-
-- **WHEN** a stop holds a file whose conflict signature matches a saved recipe
-- **THEN** the coordinator sends `Active step: reuse — follow sai/commands/merge/steps/reuse.md` with the brief and the recipe path of each file, and the worker saves no new recipe in that step
-
 ### Requirement: Merge worker reports are run-directory files
 
-The merge worker SHALL save each report as `sai/policies/subagent-worker.md` says: it SHALL write the report to a draft file, save it with `subagent-reports.js put --exclusive --command merge` into the file the coordinator named for that message, correcting the draft and saving it again when `put` answers `outcome: report-invalid`, and end its turn with a closing line, with no raw output, file contents, or logs. Every report SHALL follow the closed schema of `worker-report-validator.js validate --help`: `status` `completed`, `failed`, or `cancelled`, with `summary`, `changed_files`, and the role fields its step file names. A report SHALL carry no time field and no `warming` field. When something stops the worker, it SHALL return a `failed` report naming the blocker and the affected path in `summary`, and SHALL ask the user nothing. A report with `status` `done`, `blocked`, or `escalate`, and a message that carries its result inline, SHALL be an invalid report.
+The merge worker SHALL save each report as `sai/policies/subagent-worker.md` says: it SHALL write the report to a draft file, save it with `subagent-reports.js put --exclusive --command merge` into the file the coordinator named for that message, correcting the draft and saving it again when `put` answers `outcome: report-invalid`, and end its turn with a closing line, with no raw output, file contents, or logs. Every report SHALL follow the closed schema of `worker-report-validator.js validate --help`: `status` `completed`, `failed`, or `cancelled`, with `summary`, `changed_files`, and the role fields that `sai/commands/merge/worker.md` § Reports names. A report SHALL carry no time field and no `warming` field. When something stops the worker, it SHALL return a `failed` report naming the blocker and the affected path in `summary`, and SHALL ask the user nothing. A report with `status` `done`, `blocked`, or `escalate`, and a message that carries its result inline, SHALL be an invalid report.
 
 #### Scenario: Final message is only the path
 
-- **WHEN** the worker finishes a step
+- **WHEN** the worker finishes a phase
 - **THEN** its final message is a closing line, and the coordinator receives the expected file with `--command merge` before it reads any field
 
 #### Scenario: A blocker is a failed report
@@ -78,21 +54,12 @@ The merge worker SHALL save each report as `sai/policies/subagent-worker.md` say
 
 ### Requirement: Merge worker decides by commit intent
 
-The merge worker SHALL resolve every conflict it receives by commit intent (files the coordinator settled through the stop shortcut never reach it), judged from each side's commits, and SHALL keep declared rules (governing specs, ADRs, and DDRs), facts, and labelled inferences apart, with declared rules outranking inferred objectives. It SHALL map git stages to branches by method (for `merge`, stage 2 is the current branch and stage 3 the selected branch; for `rebase` and `rebase-squash`, stage 2 is the selected branch and stage 3 the current branch's replayed commit) and SHALL describe each choice by branch and behavior. When commit intent cannot decide between two sides, the escalation report SHALL be `completed` with a non-empty `escalations` list giving what each side does, what each choice gives up, and a recommendation, and SHALL NOT pick; the `escalations` list, not the status, SHALL tell the coordinator to escalate.
+The merge worker SHALL resolve every conflict it receives by commit intent, judged from each side's commits, and SHALL keep declared rules (governing specs, ADRs, and DDRs), facts, and labelled inferences apart, with declared rules outranking inferred objectives. It SHALL map git stages to branches by method (for `merge`, stage 2 is the current branch and stage 3 the selected branch; for `rebase` and `rebase-squash`, stage 2 is the selected branch and stage 3 the current branch's replayed commit) and SHALL describe each choice by branch and behavior. When commit intent cannot decide between two sides, the escalation report SHALL be `completed` with a non-empty `escalations` list giving what each side does, what each choice gives up, and a recommendation, and SHALL NOT pick; the `escalations` list, not the status, SHALL tell the coordinator to escalate.
 
 #### Scenario: Incompatible sides are escalated
 
 - **WHEN** both sides change the same behavior incompatibly and no rule or evidence prefers one
 - **THEN** the escalation report has `status: completed` and lists that conflict in a non-empty `escalations` list instead of choosing a side
-
-### Requirement: Merge worker writes only through the merge tool
-
-The merge worker SHALL change an affected file only by handing resolved text to `merge.js write`, SHALL report every path the tool placed in `changed_files`, and SHALL create no other file than its report drafts, payload files, resolution records, and recipes in the run directory and its saved reports in the report directory, all outside the repository. It SHALL run only read-only git commands (`status`, `rev-parse`, `branch`, `diff`, `show`, `log`, `ls-files`, `merge-base`, `cat-file`), SHALL never rename a file, and SHALL leave the launch, checkouts, renames, staging, rebase continuation, commits, and every test run to the coordinator. A test correction SHALL be proposed as byte ranges the coordinator captures with `merge.js correction` before any write.
-
-#### Scenario: Test correction waits for captured ranges
-
-- **WHEN** the worker completes a test-correction step
-- **THEN** it has written nothing to the repository and its report lists the proposed byte ranges with each file's current hash
 
 ### Requirement: Replacement merge worker starts from a hand-over file
 
@@ -102,3 +69,31 @@ A replacement merge worker SHALL be created with a message that names the hand-o
 
 - **WHEN** a worker is replaced during a conflict stop
 - **THEN** the new worker reads `handover-{k}.md` and continues from the files it names
+
+### Requirement: Merge worker phase messages
+
+The creation message of a merge worker or replacement SHALL open with `--report-dir <path>` for the worker's lifetime. Each message SHALL give the phase (integration, review, review findings, verify, test failures or finalize), method, provenance file, run directory, pre-launch `HEAD` and expected report file. A message with findings or failing tests SHALL carry the list to correct, and a message without a new phase SHALL repeat the last phase with the listed answers. The worker SHALL save the report of each phase in its expected file, and it SHALL correct only the listed items of a fix message. A completed green full-suite report MAY include `full_suite_tree`, the full Git tree hash of the tested index, only without unstaged or untracked changes.
+
+#### Scenario: Fix round keeps the phase
+
+- **WHEN** the worker receives a message with findings and no new phase
+- **THEN** it corrects exactly the listed items within the current phase
+
+#### Scenario: The report directory arrives once
+
+- **WHEN** the coordinator creates a new or replacement merge worker with its first brief
+- **THEN** the creation message opens with `--report-dir <path>` and later messages carry only the phase and brief
+
+### Requirement: Merge worker writes under its authority
+
+The integrator SHALL use its file-write tool and only authorized git mutations: staging owned changes, `git rm -- <path>` to preserve a deletion, whole-side checkout, `git mv` and reference edits for collisions, `GIT_EDITOR=true git rebase --continue`, the merge commit or one additional post-rebase correction commit with `git commit -F <file>` outside the repository. It SHALL never push, amend, force, bypass hooks, manipulate stashes, abort or change git config. The reviewer SHALL use read-only git and write only external evidence and reports. Each report SHALL list every changed repository file in `changed_files`.
+
+#### Scenario: Reviewer writes nothing
+
+- **WHEN** the merge worker runs in reviewer mode
+- **THEN** it writes no repository file and reports only its findings
+
+#### Scenario: Integrator stages what it resolved
+
+- **WHEN** the integrator resolves a conflicted file
+- **THEN** it stages that file, lists it in `changed_files`, and runs no push or amend

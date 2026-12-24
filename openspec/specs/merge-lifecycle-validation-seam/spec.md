@@ -7,7 +7,7 @@ Defines the coordinator-owned merge lifecycle state machine: its states, the exh
 
 ### Requirement: Merge run state replaces the lifecycle table
 
-`/sai-merge` SHALL have no lifecycle state table or transition validator: `sai/commands/merge/lifecycle.md` SHALL be retired with a retirement entry in `sai/install-manifest.json`, and the run's progress SHALL be held by the `merge-run@1` machine and the git state, the git state winning when they disagree.
+`/sai-merge` SHALL have no lifecycle state table or transition validator: `sai/commands/merge/lifecycle.md` SHALL be retired with a retirement entry in `sai/install-manifest.json`, and the run's progress SHALL be held by the `merge-run@2` machine and the git state, the git state winning when they disagree.
 
 #### Scenario: Lifecycle card is retired
 

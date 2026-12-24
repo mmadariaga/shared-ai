@@ -26,8 +26,8 @@ A tool SHALL answer `--help` (or `-h`) in any position of its arguments, includi
 
 #### Scenario: Subcommand help is scoped
 
-- **WHEN** an agent runs `node sai/tools/merge.js resolution --help`
-- **THEN** the tool exits 0 and prints the usage lines and examples of `resolution` only
+- **WHEN** an agent runs `node sai/tools/merge.js verify --help`
+- **THEN** the tool exits 0 and prints the usage lines and examples of `verify` only
 
 #### Scenario: Help wins over invalid arguments
 

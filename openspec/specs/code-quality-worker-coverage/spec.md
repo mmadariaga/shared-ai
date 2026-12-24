@@ -25,24 +25,24 @@ The Direct Build worker SHALL explicitly load `sai/policies/code-quality-priorit
 
 ### Requirement: Merge Loads the Policy Before Code Authorship
 
-Merge's writing-resolution instructions (`sai/commands/merge/steps/resolve.md`) SHALL require loading `sai/policies/code-quality-priority-stack.md` before authoring a code resolution or coordinator-authorized code correction. Its test-correction instructions SHALL require the same load before authoring a proposed code correction. In the `resolve` step the worker's decisions by commit intent, and in test-correction the approved strategy, together with behavior-preservation requirements SHALL prevail over the policy. Application SHALL remain within authorized ranges, and proposed correction guidance SHALL grant no write permission: the coordinator MUST authorize and capture correction ranges before application.
+Merge's worker contract (`sai/commands/merge/worker.md`) SHALL require loading `sai/policies/code-quality-priority-stack.md` before authoring a code resolution or a coordinator-authorized code correction. Its test-correction instructions SHALL require the same load before authoring a proposed code correction. The worker's decisions by commit intent, and the integration result the reviewer finds, together with behavior-preservation requirements SHALL prevail over the policy. Application SHALL remain within the conflicted regions and the authorized repairs, and proposed correction guidance SHALL grant no write permission beyond the findings the integrator was sent.
 
-Choosing a complete existing version through `git-ours` or `git-theirs` alone SHALL require no policy load.
+Choosing a complete existing version through `git checkout --ours` or `--theirs` alone SHALL require no policy load.
 
 #### Scenario: Merge authors a resolution
 
-- **WHEN** the merge worker authors a code resolution or coordinator-authorized code correction
-- **THEN** the writing-resolution instructions require the existing policy load while preserving the worker's decisions by commit intent, behavior, and authorized ranges
-
-#### Scenario: Merge proposes a correction after whole-side selection
-
-- **WHEN** merge enters test-correction to author a proposed code correction after a whole-side-only resolution
-- **THEN** the test-correction instructions require the existing policy load without granting write permission before coordinator authorization and range capture
+- **WHEN** the merge worker authors a code resolution or a coordinator-authorized code correction
+- **THEN** the worker contract requires the existing policy load while preserving the worker's decisions by commit intent, behavior, and the authorized regions
 
 #### Scenario: Merge selects an existing version without authoring code
 
-- **WHEN** merge only chooses a complete existing version through `git-ours` or `git-theirs`
-- **THEN** that choice alone requires no code-quality policy load
+- **WHEN** merge selects a complete existing version through `git checkout --ours` or `--theirs` and authors no code
+- **THEN** the worker contract requires no policy load
+
+#### Scenario: Merge proposes a correction after whole-side selection
+
+- **WHEN** merge authors a proposed code correction after a whole-side-only resolution
+- **THEN** the worker contract requires the existing policy load without granting write permission beyond the listed findings
 
 ### Requirement: Coverage Remains Single-Sourced and Harness-Equivalent
 
