@@ -207,8 +207,8 @@ test('a worker record needs a run, a role, a handle, and a reason', () => {
   assert.equal(machine.transition(running, create({ handle: 'h1', reason: 'create' })).rejected, 'role required');
   assert.equal(machine.transition(running, create({ role: 'r:ed', handle: 'h1', reason: 'create' })).rejected, 'role required');
   assert.equal(machine.transition(running, create({ role: 'red', reason: 'create' })).rejected, 'handle required');
-  assert.equal(machine.transition(running, create({ role: 'red', handle: 'h1', reason: 'again' })).rejected, 'reason must be create, replace, or resume');
-  assert.equal(machine.transition(running, create({ role: 'red', handle: 'h1' })).rejected, 'reason must be create, replace, or resume');
+  assert.equal(machine.transition(running, create({ role: 'red', handle: 'h1', reason: 'again' })).rejected, 'reason must be create, replace, resume, or rotate');
+  assert.equal(machine.transition(running, create({ role: 'red', handle: 'h1' })).rejected, 'reason must be create, replace, resume, or rotate');
   assert.equal(machine.transition(running, { kind: 'record', ref: 'essay', path: '/x' }).rejected, 'unknown reference kind');
   assert.deepEqual(run(start).run.workers, []);
 });

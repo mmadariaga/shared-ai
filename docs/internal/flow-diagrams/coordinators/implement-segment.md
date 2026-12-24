@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 119.3k; with every on-demand file: 149.6k. |
+| Size | Always loaded: 123.8k; with every on-demand file: 154.1k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a test must be written or corrected) |
@@ -21,11 +21,11 @@ the calling command's final verification does.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 47.2k; with every on-demand file: 47.2k.
+**Prompts:** Always loaded: 51.7k; with every on-demand file: 51.7k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["coordinator.md (47.2k) › § Start"]
+    subgraph ST["coordinator.md (51.7k) › § Start"]
         S1["1. Opened run<br/>Use build-open's run, report directory and recorded Implement baseline"]
         S1 -->|recovered| RES[["🔗 § Resuming (section 5)"]]
         S1 --> S3["2. Work<br/>tasks, scoped findings, design check"]
@@ -50,14 +50,14 @@ fields before Start (see
 
 ## 2. The step cycle
 
-**Prompts:** Always loaded: 47.2k; with every on-demand file: 47.2k.
+**Prompts:** Always loaded: 51.7k; with every on-demand file: 51.7k.
 
 One step is normally one `## Step N` of `tasks.md`: brief → (fix RED) → GREEN →
 review → commit.
 
 ```mermaid
 flowchart TD
-    subgraph SC["coordinator.md (47.2k) › § The step cycle"]
+    subgraph SC["coordinator.md (51.7k) › § The step cycle"]
         B["Brief + emit step-start<br/>scenario titles, tests, Test Command, stub files,<br/>writable production paths"]
         B --> VO{"¶ Verification-only step<br/>Files Affected = None?"}
         VO -->|yes| VCH["Check the closure criterion yourself"] --> COM
@@ -86,13 +86,26 @@ flowchart TD
         OF -->|"wrong or missing test"| FR
         OF -->|"none, or after round 3 (→ findings.md)"| COM>"¶ Commit<br/>tasks.md checkboxes, **Verified** ·<br/>plan-git.js checkpoint (own message, private index) ·<br/>leftover: follow-up commit or escalate · emit step-done"]
     end
-    COM --> NEXT{"Unchecked task left?"}
+    COM --> ROT{"¶ GREEN rotation<br/>GREEN worked on the step?<br/>context-size.js > threshold?"}
+    ROT -->|"no, or no task left"| NEXT{"Unchecked task left?"}
+    ROT -->|"yes: hand-off request, dispose,<br/>successor at the next GREEN step"| HO>"hand-off file: handoff record,<br/>successor gets Hand-off: read path"]
+    HO --> NEXT
     NEXT -->|yes| B
     NEXT -->|no| CHG>"scenario-coverage.js change"]
     CHG --> AUD[["🔗 § Audit findings (section 3)"]]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class FR,GR,TS,SF,RVJ subagent
 ```
+
+**¶ GREEN rotation:** after a step the GREEN worker worked on closes, the
+coordinator measures the worker with `sai/tools/context-size.js` and compares it
+with `implement.greenHandoffTokens` (read once at Start; 300000 by default). Above
+the threshold, and while a step is left, the worker writes its hand-off to the run
+directory, the `handoff` event records it, the worker is disposed, and the next
+GREEN step creates the successor (`record` reason `rotate`, then `handoff-received`).
+An invalid report, a dead worker, or a missing or empty file makes the coordinator write
+the hand-off itself, with no retry and no attempt. A measure failure is a notice, and
+the same worker goes on.
 
 **¶ Git attribution:** nothing is staged in the real index; `plan-git.js` takes a
 snapshot before and a scope after every worker intervention and makes each step
@@ -110,18 +123,18 @@ own report directory, and its reports are read only through
 
 ## 3. Audit findings and workers
 
-**Prompts:** Always loaded: 47.2k; with every on-demand file: 47.2k.
+**Prompts:** Always loaded: 51.7k; with every on-demand file: 51.7k.
 
 ```mermaid
 flowchart TD
-    subgraph AF["coordinator.md (47.2k) › § Audit findings"]
+    subgraph AF["coordinator.md (51.7k) › § Audit findings"]
         A0["review.md · security.md · performance.md · accessibility.md<br/>open fixable findings, EXCLUDED skipped"]
         A0 --> A1{"Fix touches only plan artifacts?"}
         A1 -->|yes| A2["Coordinator edits them itself"]
         A1 -->|no| A3[["🔗 One step cycle per finding (section 2)<br/>fix RED first when a test can pin it"]]
         A2 & A3 --> A4["Commit carries the fix + the fixed mark"]
     end
-    subgraph WK["coordinator.md (47.2k) › § Workers"]
+    subgraph WK["coordinator.md (51.7k) › § Workers"]
         W1["🔗 green-worker binding<br/>creates sai-3-green-worker at the first GREEN step"]
         W2["🔗 red-worker binding (Fetch?)<br/>creates sai-3-red-worker when a step first needs a test written or corrected"]
         W1 & W2 --> HS["¶ Handles<br/>right after creation (first brief in the creation message):<br/>record ref=worker role, handle, reason"]
@@ -139,11 +152,11 @@ flowchart TD
 
 ## 4. Close
 
-**Prompts:** Always loaded: 47.2k; with every on-demand file: 52.3k.
+**Prompts:** Always loaded: 51.7k; with every on-demand file: 56.8k.
 
 ```mermaid
 flowchart TD
-    subgraph CL["coordinator.md (47.2k) › § Close"]
+    subgraph CL["coordinator.md (51.7k) › § Close"]
         C1["1. Inherent-risk ratings<br/>only when an audit finding was fixed and review.md is in scope"]
         C1 --> C2["2. Promote learnings<br/>SAI_LEARNINGS.md from qualifying deviations"]
         C2 --> C3{"3. Decision records<br/>outermost command?"}
@@ -152,7 +165,7 @@ flowchart TD
         DRC --> C4["4. Read deviations, overrides, findings<br/>inside Build: pending-findings.md → build directory"]
         C4 --> C5D["5. Stop the proof broker · dispose GREEN, fix RED, live explorer<br/>(dispose.js + native stops, one batch; keep GREEN only when completed and the caller's expert stage runs next)"]
         C5D --> C5{"Run completed?"}
-        C5 -->|yes| C5R["Remove the run directory · close every report directory<br/>of run.report_dirs but the kept worker's"]
+        C5 -->|yes| C5R["Pending hand-off → handoff-green-pending.md in the build directory ·<br/>remove the run directory · close every report directory<br/>of run.report_dirs but the kept worker's"]
         C5 -->|"stopped, blocked, unanswered escalation"| C5K["Keep both directories"]
         C5R & C5K --> C6["6. Prepare the closing report"]
         C6 --> C7["7. Emit close · reset step machines"]
@@ -168,22 +181,22 @@ flowchart TD
 
 ## 5. Resuming and obstacles
 
-**Prompts:** Always loaded: 47.2k; with every on-demand file: 47.2k.
+**Prompts:** Always loaded: 51.7k; with every on-demand file: 51.7k.
 
 ```mermaid
 flowchart TD
-    subgraph RS["coordinator.md (47.2k) › § Resuming"]
+    subgraph RS["coordinator.md (51.7k) › § Resuming"]
         R1[("After compaction: implement-inspect with held generation")] --> R2>"restore a pending swap record"]
         REC["Recovery verdict already restored swaps"] --> R3
         R2 --> R3["Commits, checkboxes, fixed marks win over the store"]
-        R4["Recreate workers (reason resume) + hand-over summary"]
+        R4["Recreate workers (reason resume) + hand-over summary<br/>(pending hand-off: GREEN is the rotation's successor, reason rotate)"]
         R3 --> RD{"last report directory of the run view still there?"}
         RD -->|no| RR["stop: Rerun /sai-{caller} {name}"]
         RD -->|yes| DSP>"Dispose the role's last recorded handle (one batch):<br/>dispose.js on the handle and its recorded dir + native stop<br/>(No task found / none = disposed)"]
         DSP --> R4
         R4 --> R5["Restart at the first unchecked task or open finding"]
     end
-    subgraph OB["coordinator.md (47.2k) › § Obstacles"]
+    subgraph OB["coordinator.md (51.7k) › § Obstacles"]
         O1["step-{n} · test-command · git · final-suite (failed restore of the base check)"] --> O2["3 attempts: corrected instruction · plan edit ·<br/>override · new worker (handover-{role}-{k}.md)"]
         O2 --> O3(["escalate → continue / stop"])
     end
@@ -195,13 +208,13 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 119.3k; with every on-demand file: 149.6k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 123.8k; with every on-demand file: 154.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 149.6k chars
-sai/commands/implement/coordinator.md  (47.2k)
+graph: 1 entries, 21 nodes, 7 conditional, 4 skills, 0 unresolved, 154.1k chars
+sai/commands/implement/coordinator.md  (51.7k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -230,7 +243,7 @@ sai/commands/implement/coordinator.md  (47.2k)
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/coordinator.md (47.2k)<br/>implement segment"]
+    N0["commands/implement/coordinator.md (51.7k)<br/>implement segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]

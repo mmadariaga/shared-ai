@@ -209,6 +209,13 @@ const CATALOGUE = {
     label: 'Telemetry',
     absent: 'off',
   },
+  // The context tokens above which the GREEN worker of `/sai-build` and `/sai-deep-review` is rotated at a step's close.
+  // It has no menu row. `askIsValue` lets `ask` reach the validator, so it warns like any other invalid value.
+  'implement.greenHandoffTokens': {
+    validate: value => (Number.isInteger(value) && value > 0 ? null : 'must be a positive integer'),
+    askIsValue: true,
+    fallback: 'the threshold stays at 300000 tokens',
+  },
   'explore.readyToProposeLanguage': {
     validate: value => nonEmptyString(value) || (isKeyword(value, 'none') ? 'must name a language, not none' : null),
     normalize: languageName,
