@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 79.6k; with every on-demand file: 248.1k. |
+| Size | Always loaded: 79.6k; with every on-demand file: 252.8k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -22,7 +22,7 @@ emitted, and the Close ended with `Deep review done.`.
 
 ## 1. Segments
 
-**Prompts:** Always loaded: 29.3k; with every on-demand file: 76.5k.
+**Prompts:** Always loaded: 29.3k; with every on-demand file: 81.0k.
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ flowchart TD
         G2 --> G3[["🔗 3. Audits, in parallel (section 2)"]]
         G3 --> G4[["🔗 4. Assessment pass (section 3)"]]
         G4 -->|"no open fixable finding"| G7
-        G4 --> G5[["🔗 5. Implement segment as the fix segment<br/>implement/coordinator.md (47.2k), Composition reports"]]
+        G4 --> G5[["🔗 5. Implement segment as the fix segment<br/>implement/coordinator.md (51.7k), Composition reports"]]
         G5 --> G6[["🔗 6. Expert stage (section 4)"]]
         G6 --> G7[["🔗 7. Decision records and final verification (section 4)"]]
         G7 --> CLOSE["§ Close<br/>one report · Deep review done."]
@@ -139,19 +139,19 @@ to its own pass.
 
 ## 4. Fix, expert stage, and final commit
 
-**Prompts:** Always loaded: 52.8k; with every on-demand file: 105.1k.
+**Prompts:** Always loaded: 53.1k; with every on-demand file: 109.9k.
 
 ```mermaid
 flowchart TD
     subgraph FS["coordinator.md (25.2k) › § Fixing › § Fix segment"]
-        F1["🔗 implement/coordinator.md (47.2k), loaded on demand<br/>build-open fix with held generation and scoped reports"]
+        F1["🔗 implement/coordinator.md (51.7k), loaded on demand<br/>build-open fix with held generation and scoped reports"]
         F1 --> F2["Implement takes the opening verdict, Composition reports,<br/>and the resolved parent_branch · FIXED marks · ratings block ·<br/>step commits through plan-git.js --build-dir"]
     end
     F2 -->|fix completed| XS
     subgraph EX["coordinator.md (25.2k) › § Expert stage"]
         XS{"Applied answer"}
         XS -->|no| SK[("expert_checkpoint skipped")]
-        XS -->|"auto / ask"| XR["🔗 build/expert-checkpoint.md (12.4k), loaded on demand<br/>§ Diff and paths · § Workers · § Expert stage · § Expert procedures<br/>expert vs the kept sai-3-green-worker · no review stage"]
+        XS -->|"auto / ask"| XR["🔗 build/expert-checkpoint.md (12.6k), loaded on demand<br/>§ Diff and paths · § Workers · § Expert stage · § Expert procedures<br/>expert vs the kept sai-3-green-worker · no review stage"]
         XR --> XD[("checkpoint expert stage · expert_checkpoint done<br/>empty product → skipped")]
     end
     SK & XD --> D1
@@ -199,12 +199,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 79.6k; with every on-demand file: 248.1k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 79.6k; with every on-demand file: 252.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 26 conditional, 4 skills, 0 unresolved, 248.2k chars
+graph: 1 entries, 37 nodes, 26 conditional, 4 skills, 0 unresolved, 252.9k chars
 sai/commands/deep-review/coordinator.md  (25.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -225,7 +225,7 @@ sai/commands/deep-review/coordinator.md  (25.2k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.7k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
   ? sai/commands/audit/coordinator.md  (4.6k)
-  ? sai/commands/implement/coordinator.md  (47.2k)
+  ? sai/commands/implement/coordinator.md  (51.7k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
     ? sai/policies/test-execution.md  (15.6k)
@@ -238,7 +238,7 @@ sai/commands/deep-review/coordinator.md  (25.2k)
     ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/sai-learnings-format.md  (6.9k)
     ? sai/policies/decision-record-creation.md  (5.1k)
-  ? sai/commands/build/expert-checkpoint.md  (12.4k)
+  ? sai/commands/build/expert-checkpoint.md  (12.6k)
   ? sai/commands/build/coordinator.md  (15.2k)
     ? sai/policies/publication-answer.md  (2.9k)
     ? sai/policies/question-rounds.md  (2.2k)
@@ -273,7 +273,7 @@ flowchart LR
         N17["🔗 orchestration/workers/bindings/expert-worker.md (1.7k)<br/>binding: creates sai-expert-worker"]
         N18["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N19["🔗 commands/audit/coordinator.md (4.6k)<br/>audit cycle"]
-        N20["🔗 commands/implement/coordinator.md (47.2k)<br/>implement segment"]
+        N20["🔗 commands/implement/coordinator.md (51.7k)<br/>implement segment"]
         N21["🔗 budget-executor skill"]
         N22["🔗 budget-explorer skill"]
         N23["policies/test-execution.md (15.6k)<br/>choose, run, classify tests"]
@@ -286,7 +286,7 @@ flowchart LR
         N30["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N31["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N32["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
-        N33["🔗 commands/build/expert-checkpoint.md (12.4k)<br/>expert and review stages"]
+        N33["🔗 commands/build/expert-checkpoint.md (12.6k)<br/>expert and review stages"]
         N34["🔗 commands/build/coordinator.md (15.2k)<br/>build card"]
         N35["🔗 policies/publication-answer.md (2.9k)<br/>publication choice and target authorization"]
         N36["policies/question-rounds.md (2.2k)"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 33.2k; with every on-demand file: 214.2k. |
+| Size | Always loaded: 33.2k; with every on-demand file: 218.9k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -55,17 +55,17 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 15.2k; with every on-demand file: 74.8k.
+**Prompts:** Always loaded: 15.2k; with every on-demand file: 79.6k.
 
 ```mermaid
 flowchart TD
     subgraph SEGS["coordinator.md (15.2k) › § Segments"]
-        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (47.2k)<br/>conditional load · build-open before implementation"]]
+        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (51.7k)<br/>conditional load · build-open before implementation"]]
         S1 -->|"failed / stopped / blocked"| ENDB["status: stopped, cause, overrides and warnings · Next step: recovery"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>answer auto / ask, checkpoint absent or expert?"}
     end
     S2 -.->|yes| XS
-    subgraph EXP["build/expert-checkpoint.md (12.4k)"]
+    subgraph EXP["build/expert-checkpoint.md (12.6k)"]
         XS[["🔗 § Expert stage (section 3)"]] --> RS[["🔗 § Review stage (section 3)"]]
     end
     S2 -->|no| DR
@@ -91,7 +91,7 @@ dispatches the review worker directly, in patch mode.
 
 ## 3. Expert and review stages
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 22.1k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 22.4k.
 
 `expert-checkpoint.md` runs only when the answer is `auto` or `ask` and the
 recorded `expert_checkpoint` is absent or `expert`. The **product** is fixed
@@ -106,7 +106,7 @@ expert, an unclaimed one is left in place, uncommitted, and reported.
 
 ```mermaid
 flowchart TD
-    subgraph DP["expert-checkpoint.md (12.4k) › § Diff and paths"]
+    subgraph DP["expert-checkpoint.md (12.6k) › § Diff and paths"]
         P0["¶ Product<br/>product.txt when absent"]
         P0 --> P1{"¶ Empty product?"}
         P1 -->|no| P2[("¶ Review base<br/>emit review_base when absent")]
@@ -114,11 +114,11 @@ flowchart TD
     P1 -->|"yes: expert_checkpoint skipped,<br/>dispose the kept build worker"| SKIP["No stage, no worker"]
     P2 -->|"checkpoint expert"| V1
     P2 -->|"no checkpoint"| X1
-    subgraph XS["expert-checkpoint.md (12.4k) › § Expert stage"]
+    subgraph XS["expert-checkpoint.md (12.6k) › § Expert stage"]
         X1["1. § Workers creates the expert on first need<br/>(Fetch? expert.md (9.7k) § Worker pass): mode mutations,<br/>Allowed write paths = product + eligible new siblings"]
         X1 --> X2["2. Receive its report (a first invalid one goes back once, expert.md (9.7k))<br/>(stays invalid / missing / failed = failed pass → scope,<br/>restore pre-stage content, no commit; restore-uncertain stops)"]
         X2 --> X3>"3. Run the attribution<br/>plan-git.js scope over product.txt"]
-        X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker); none kept or no answer →<br/>create one (green-worker binding), relay + hand-over as its creation message"]
+        X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker); none kept or no answer →<br/>create one (green-worker binding), relay + hand-over<br/>(with a rotation's pending hand-off) as its creation message"]
         X4 --> X5["5. Continue the expert with the answers<br/>(¶ Feedback round)"]
         X5 --> X6{"6. The pass changed files<br/>and round < 3?"}
         X6 -->|yes| X2
@@ -129,7 +129,7 @@ flowchart TD
         X8 & XN --> XE[("9. emit expert_checkpoint expert")]
     end
     XE --> V1
-    subgraph RS["expert-checkpoint.md (12.4k) › § Review stage"]
+    subgraph RS["expert-checkpoint.md (12.6k) › § Review stage"]
         V1["🔗 1. One task message, mode: patch, base review_base<br/>sai-4-review-worker (review-worker binding): its creation message when none is alive"]
         V1 --> V2{"2. Attribution<br/>patches reported or edits attributed?"}
         V2 -->|"edits without patches"| V2C["Report-only correction<br/>from the same worker"] --> V3
@@ -203,12 +203,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 214.2k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 33.2k; with every on-demand file: 218.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 214.3k chars
+graph: 1 entries, 34 nodes, 33 conditional, 4 skills, 0 unresolved, 219.0k chars
 sai/commands/build/coordinator.md  (15.2k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -228,7 +228,7 @@ sai/commands/build/coordinator.md  (15.2k)
   ? sai/policies/question-context.md  (2.0k)
   ? sai/policies/remember.md  (2.8k)
     ? [skill] token-efficient-languages
-  ? sai/commands/implement/coordinator.md  (47.2k)
+  ? sai/commands/implement/coordinator.md  (51.7k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -242,7 +242,7 @@ sai/commands/build/coordinator.md  (15.2k)
     ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/sai-learnings-format.md  (6.9k)
     ? sai/policies/decision-record-creation.md  (5.1k)
-  ? sai/commands/build/expert-checkpoint.md  (12.4k)
+  ? sai/commands/build/expert-checkpoint.md  (12.6k)
     ? sai/orchestration/workers/bindings/review-worker.md  (1.7k)
   ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/build/publication.md  (5.3k)
@@ -273,7 +273,7 @@ flowchart LR
         N16["policies/question-context.md (2.0k)<br/>question shape"]
         N17["policies/remember.md (2.8k)<br/>standing session rules"]
         N18["🔗 token-efficient-languages skill"]
-        N19["🔗 commands/implement/coordinator.md (47.2k)<br/>implement segment"]
+        N19["🔗 commands/implement/coordinator.md (51.7k)<br/>implement segment"]
         N20["🔗 budget-executor skill"]
         N21["🔗 budget-explorer skill"]
         N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -287,7 +287,7 @@ flowchart LR
         N30["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N31["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N32["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
-        N33["commands/build/expert-checkpoint.md (12.4k)<br/>expert and review stages"]
+        N33["commands/build/expert-checkpoint.md (12.6k)<br/>expert and review stages"]
         N34["🔗 orchestration/workers/bindings/review-worker.md (1.7k)<br/>binding: creates sai-4-review-worker"]
         N35["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N36["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]

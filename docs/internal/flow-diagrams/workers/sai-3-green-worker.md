@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 8.5k; with every on-demand file: 9.4k. |
+| Size | Always loaded: 9.4k; with every on-demand file: 10.3k. |
 | Card | `sai/commands/implement/green-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
@@ -20,7 +20,7 @@ the expert's changes.
 
 ## Flow
 
-**Prompts:** Always loaded: 6.4k; with every on-demand file: 7.3k.
+**Prompts:** Always loaded: 7.3k; with every on-demand file: 8.2k.
 
 ```mermaid
 flowchart TD
@@ -36,9 +36,13 @@ flowchart TD
         G2 --> G3["3. Run the tests as the card's § Done says, iterate<br/>(closure-criterion step: run the command or read the file)"]
     end
     G3 --> D
-    subgraph GW["implement/green-worker.md (2.2k)"]
+    subgraph GW["implement/green-worker.md (3.1k)"]
         D{"§ Done<br/>tests pass (proof check or test_command),<br/>receipt copied, no placeholder left?"}
         D -->|"needs a test or stub-signature change"| NI["§ Needs input<br/>failing test, contradiction, path, ways forward"]
+    end
+    M -->|"hand-off request (not a step; GREEN rotation)"| HF
+    subgraph GH["implement/green-worker.md (3.1k) › § Hand-off"]
+        HF["Write the hand-off to the path the message names<br/>(the only file written) · changed_files: [], test_command: \"\""]
     end
     M -->|"expert-change list (/sai-build, /sai-deep-review stages)"| EL
     subgraph ECL["implement/expert-change-list.md (0.9k)"]
@@ -47,6 +51,7 @@ flowchart TD
     D -->|yes| REP
     NI --> REP
     EL --> REP
+    HF --> REP
     subgraph WC2["implement/worker-common.md (3.1k) › § Report"]
         REP["subagent-reports.js put --command implement (validates first)<br/>into the named file → closing line"]
     end
@@ -56,10 +61,13 @@ flowchart TD
     style ECL stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
+A rotated GREEN worker (GREEN rotation in the implement segment) writes its hand-off
+and is disposed; its successor reads that file as context, not as a requirement.
+
 The kept build worker answers the expert-change relays in the report directory
 it kept from segment 1, which the implement Close leaves open until the expert
 stage closes. Only a build worker created for the relay (segment 1 created none,
-or the kept one is dead) gets a new directory, at its creation.
+rotated its last one away, or the kept one is dead) gets a new directory, at its creation.
 
 > **Links:** [implement segment](../coordinators/implement-segment.md) ·
 > [`/sai-build` coordinator](../coordinators/sai-build.md) ·
@@ -76,13 +84,13 @@ names extra production files and the closure-criterion check. On an expert-chang
 
 ## Load tree
 
-Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 8.5k; with every on-demand file: 9.4k.
+Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 9.4k; with every on-demand file: 10.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 5 nodes, 1 conditional, 1 skills, 0 unresolved, 9.4k chars
-sai/commands/implement/green-worker.md  (2.2k)
+graph: 1 entries, 5 nodes, 1 conditional, 1 skills, 0 unresolved, 10.3k chars
+sai/commands/implement/green-worker.md  (3.1k)
   sai/commands/implement/worker-common.md  (3.1k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (1.7k)
@@ -92,7 +100,7 @@ sai/commands/implement/green-worker.md  (2.2k)
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/green-worker.md (2.2k)"]
+    N0["commands/implement/green-worker.md (3.1k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (3.1k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
