@@ -96,15 +96,13 @@ const COMMAND_OUTCOMES = Object.freeze({
   'build-review': [],
 });
 
-/** Keys every terminal report may carry, whatever its command. */
-const TERMINAL_BASE_KEYS = ['status', 'summary', 'changed_files', 'outcome', 'question', 'options'];
-
-/** Keys of a progress report. */
-const PROGRESS_KEYS = ['event', 'step_ids', 'changed_files'];
+/** The valid `--command` values, as every error about that flag states them. */
+const COMMAND_VALUES = `[${Object.keys(COMMAND_OUTCOMES).join(', ')}]`;
 
 const STRING = { kind: 'string' };
 const STRING_LIST = { kind: 'string[]' };
 const OBJECT_LIST = { kind: 'object[]' };
+const OPTIONS = { kind: 'options' };
 const BOOLEAN = { kind: 'boolean' };
 const counts = (...keys) => ({ kind: 'counts', keys });
 const records = (...keys) => ({ kind: 'records', keys });
@@ -114,16 +112,49 @@ const PLAN_TESTS = { kind: 'plan-tests' };
 const FINDINGS = { kind: 'findings' };
 const RECEIPTS = { kind: 'receipts' };
 
-/** The closed verification receipt of a Plan producer: the identity of one signed proof record. */
-const RECEIPT_KEYS = Object.freeze(['check', 'key_fingerprint', 'binding', 'output_digest', 'outcome', 'exit_code']);
 const RECEIPT_OUTCOMES = Object.freeze(['passed', 'nonzero']);
+/** The closed verification receipt of a Plan producer, the identity of one signed proof record: each key with its form. */
+const RECEIPT_FIELDS = Object.freeze({
+  check: 'an approved check id',
+  key_fingerprint: '64 lowercase hex characters',
+  binding: '64 lowercase hex characters',
+  output_digest: '64 lowercase hex characters',
+  outcome: `one of [${RECEIPT_OUTCOMES.join(', ')}]`,
+  exit_code: 'a non-negative integer',
+});
+const RECEIPT_KEYS = Object.freeze(Object.keys(RECEIPT_FIELDS));
 const RECEIPT_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const RECEIPT_HEX = /^[0-9a-f]{64}$/;
+
+/** The keys of one `plan_tests` item and of one entry of its `tests`. */
+const PLAN_TESTS_KEYS = Object.freeze(['step', 'test_command', 'tests']);
+const PLAN_TEST_KEYS = Object.freeze(['path', 'name', 'regression_guard']);
 
 /** The closed severity set and finding keys of the expert report. */
 const FINDING_SEVERITIES = Object.freeze(['High', 'Medium', 'Low']);
 const FINDING_REQUIRED_KEYS = Object.freeze(['identifier', 'severity', 'location', 'issue', 'correction']);
 const FINDING_KEYS = Object.freeze([...FINDING_REQUIRED_KEYS, 'paths']);
+
+/**
+ * The base fields of a terminal report, with their types, read by the errors and by --help alike.
+ * `status` is checked against VALID_STATUSES. Every role field of COMMAND_FIELDS sits beside them.
+ */
+const TERMINAL_BASE_FIELDS = Object.freeze({
+  summary: STRING,
+  changed_files: STRING_LIST,
+  outcome: STRING,
+  question: STRING,
+  options: OPTIONS,
+});
+
+/** Keys every terminal report may carry, whatever its command. */
+const TERMINAL_BASE_KEYS = Object.freeze(['status', ...Object.keys(TERMINAL_BASE_FIELDS)]);
+
+/** The fields of a progress report, with their types. */
+const PROGRESS_FIELDS = Object.freeze({ event: STRING, step_ids: STRING_LIST, changed_files: STRING_LIST });
+
+/** Keys of a progress report. */
+const PROGRESS_KEYS = Object.freeze(Object.keys(PROGRESS_FIELDS));
 
 /**
  * The role fields of each command's terminal reports: the single source of the
@@ -244,7 +275,7 @@ class ToolError extends Error {
  */
 function validateStringField(payload, fieldName, errors) {
   if (!(fieldName in payload)) {
-    errors.push(`${fieldName} is missing`);
+    errors.push(`${fieldName} is missing (expected ${describeType(STRING)})`);
   } else if (typeof payload[fieldName] !== 'string') {
     errors.push(`${fieldName} must be a string, got ${typeof payload[fieldName]}`);
   }
@@ -255,7 +286,7 @@ function validateStringField(payload, fieldName, errors) {
  */
 function validateStringArray(payload, fieldName, errors) {
   if (!(fieldName in payload)) {
-    errors.push(`${fieldName} is missing`);
+    errors.push(`${fieldName} is missing (expected ${describeType(STRING_LIST)})`);
   } else if (!Array.isArray(payload[fieldName])) {
     errors.push(`${fieldName} must be an array, got ${typeof payload[fieldName]}`);
   } else if (!payload[fieldName].every((v) => typeof v === 'string')) {
@@ -269,7 +300,7 @@ function validateStringArray(payload, fieldName, errors) {
  */
 function validateOptionObject(opt) {
   if (typeof opt !== 'object' || opt === null || !('label' in opt) || !('value' in opt)) {
-    return 'options must be an array of objects with label and value fields';
+    return 'options must be an array of objects with string label and value fields';
   }
   if (typeof opt.label !== 'string' || typeof opt.value !== 'string') {
     return 'each option must have string label and value';
@@ -303,7 +334,7 @@ function checkType(name, value, type) {
       if (!isRecord(value)) return `${name} must be an object, got ${describe(value)}`;
       const keys = Object.keys(value);
       if (keys.length !== type.keys.length || !type.keys.every((k) => keys.includes(k))) {
-        return `${name} must have exactly the keys [${type.keys.join(', ')}]`;
+        return `${name} must have exactly the keys [${type.keys.join(', ')}] (non-negative integers)`;
       }
       const bad = type.keys.find((k) => !Number.isInteger(value[k]) || value[k] < 0);
       return bad ? `${name}.${bad} must be a non-negative integer` : null;
@@ -312,7 +343,7 @@ function checkType(name, value, type) {
       if (!isRecord(value)) return `${name} must be an object, got ${describe(value)}`;
       const keys = Object.keys(value);
       if (keys.length !== type.keys.length || !type.keys.every((k) => keys.includes(k))) {
-        return `${name} must have exactly the keys [${type.keys.join(', ')}]`;
+        return `${name} must have exactly the keys [${type.keys.join(', ')}] (strings)`;
       }
       return type.keys.every((k) => typeof value[k] === 'string') ? null : `${name} must have string values`;
     }
@@ -322,7 +353,7 @@ function checkType(name, value, type) {
         if (!isRecord(item)) return `${name}[${index}] must be an object`;
         const keys = Object.keys(item);
         if (keys.length !== type.keys.length || !type.keys.every((k) => keys.includes(k))) {
-          return `${name}[${index}] must have exactly the keys [${type.keys.join(', ')}]`;
+          return `${name}[${index}] must have exactly the keys [${type.keys.join(', ')}] (strings)`;
         }
         if (!type.keys.every((k) => typeof item[k] === 'string')) return `${name}[${index}] must have string values`;
       }
@@ -333,16 +364,16 @@ function checkType(name, value, type) {
       for (const [index, item] of value.entries()) {
         const at = `${name}[${index}]`;
         if (!isRecord(item)) return `${at} must be an object`;
-        const extra = Object.keys(item).find((k) => !['step', 'test_command', 'tests'].includes(k));
-        if (extra) return `${at} has the unknown key ${extra}`;
+        const extra = Object.keys(item).find((k) => !PLAN_TESTS_KEYS.includes(k));
+        if (extra) return `${at} has the unknown key ${extra}; its keys are [${PLAN_TESTS_KEYS.join(', ')}]`;
         if (!Number.isInteger(item.step) || item.step < 1) return `${at}.step must be a positive integer`;
         if (typeof item.test_command !== 'string' || item.test_command === '') return `${at}.test_command must be a non-empty string`;
         if (!Array.isArray(item.tests) || item.tests.length === 0) return `${at}.tests must be a non-empty array`;
         for (const [n, test] of item.tests.entries()) {
           const where = `${at}.tests[${n}]`;
           if (!isRecord(test)) return `${where} must be an object`;
-          const bad = Object.keys(test).find((k) => !['path', 'name', 'regression_guard'].includes(k));
-          if (bad) return `${where} has the unknown key ${bad}`;
+          const bad = Object.keys(test).find((k) => !PLAN_TEST_KEYS.includes(k));
+          if (bad) return `${where} has the unknown key ${bad}; its keys are [${PLAN_TEST_KEYS.join(', ')}]`;
           if (typeof test.path !== 'string' || test.path === '') return `${where}.path must be a non-empty string`;
           if (typeof test.name !== 'string' || test.name === '') return `${where}.name must be a non-empty string`;
           if ('regression_guard' in test && typeof test.regression_guard !== 'boolean') return `${where}.regression_guard must be a boolean`;
@@ -358,17 +389,17 @@ function checkType(name, value, type) {
         const at = `${name}[${index}]`;
         if (!isRecord(item)) return `${at} must be an object`;
         const extra = Object.keys(item).find(key => !RECEIPT_KEYS.includes(key));
-        if (extra) return `${at} has the unknown key ${extra}`;
+        if (extra) return `${at} has the unknown key ${extra}; its keys are [${RECEIPT_KEYS.join(', ')}]`;
         const missing = RECEIPT_KEYS.find(key => !(key in item));
-        if (missing) return `${at}.${missing} is missing`;
-        if (typeof item.check !== 'string' || !RECEIPT_ID.test(item.check)) return `${at}.check must be an approved check id`;
+        if (missing) return `${at}.${missing} is missing (expected ${RECEIPT_FIELDS[missing]})`;
+        if (typeof item.check !== 'string' || !RECEIPT_ID.test(item.check)) return `${at}.check must be ${RECEIPT_FIELDS.check}`;
         for (const key of ['key_fingerprint', 'binding', 'output_digest']) {
-          if (typeof item[key] !== 'string' || !RECEIPT_HEX.test(item[key])) return `${at}.${key} must be 64 lowercase hex characters`;
+          if (typeof item[key] !== 'string' || !RECEIPT_HEX.test(item[key])) return `${at}.${key} must be ${RECEIPT_FIELDS[key]}`;
         }
         if (!RECEIPT_OUTCOMES.includes(item.outcome)) {
-          return `${at}.outcome must be one of [${RECEIPT_OUTCOMES.join(', ')}], got "${item.outcome}"`;
+          return `${at}.outcome must be ${RECEIPT_FIELDS.outcome}, got "${item.outcome}"`;
         }
-        if (!Number.isInteger(item.exit_code) || item.exit_code < 0) return `${at}.exit_code must be a non-negative integer`;
+        if (!Number.isInteger(item.exit_code) || item.exit_code < 0) return `${at}.exit_code must be ${RECEIPT_FIELDS.exit_code}`;
       }
       return null;
     }
@@ -380,8 +411,9 @@ function checkType(name, value, type) {
         const at = `${name}[${index}]`;
         if (!isRecord(item)) return `${at} must be an object`;
         const extra = Object.keys(item).find((k) => !FINDING_KEYS.includes(k));
-        if (extra) return `${at} has the unknown key ${extra}`;
+        if (extra) return `${at} has the unknown key ${extra}; its keys are [${FINDING_KEYS.join(', ')}]`;
         for (const key of FINDING_REQUIRED_KEYS) {
+          if (key === 'severity') continue;
           if (typeof item[key] !== 'string' || item[key] === '') return `${at}.${key} must be a non-empty string`;
         }
         if (!FINDING_SEVERITIES.includes(item.severity)) {
@@ -399,6 +431,20 @@ function checkType(name, value, type) {
 }
 
 /**
+ * The fields a terminal report of `command` admits at `status`: the base fields, then the role fields. A field
+ * that another status alone may carry is left out; a missing or invalid status narrows nothing.
+ */
+function terminalFieldNames(command, status) {
+  const at = (statuses) => !VALID_STATUSES.includes(status) || statuses.includes(status);
+  const base = TERMINAL_BASE_KEYS.filter((key) => {
+    if (key === 'outcome') return COMMAND_OUTCOMES[command].length > 0 && at(['completed']);
+    return !['question', 'options'].includes(key) || at(['needs_input']);
+  });
+  const role = Object.entries(COMMAND_FIELDS[command]).filter(([, spec]) => !spec.only || at(spec.only)).map(([key]) => key);
+  return [...base, ...role].join(', ');
+}
+
+/**
  * Validate a terminal status payload against the closed shape of its command.
  * Base fields: status, summary, changed_files; `outcome` on a completed report;
  * `question` and `options` on a needs_input report. Every other key must be a role
@@ -410,11 +456,11 @@ function validateTerminal(payload, options = {}) {
   const errors = [];
   const { command } = options;
   const fields = command && Object.hasOwn(COMMAND_FIELDS, command) ? COMMAND_FIELDS[command] : null;
-  if (!command) errors.push('a terminal report needs the command whose shape applies (--command)');
-  else if (!fields) errors.push(`unknown command: ${command}`);
+  if (!command) errors.push(`a terminal report needs the command whose shape applies (--command, one of ${COMMAND_VALUES})`);
+  else if (!fields) errors.push(`unknown command: ${command}; the valid values are ${COMMAND_VALUES}`);
 
   if (!('status' in payload)) {
-    errors.push('status is missing');
+    errors.push(`status is missing (expected one of [${VALID_STATUSES.join(', ')}])`);
   } else if (!VALID_STATUSES.includes(payload.status)) {
     errors.push(`status must be one of [${VALID_STATUSES.join(', ')}], got "${payload.status}"`);
   }
@@ -427,7 +473,7 @@ function validateTerminal(payload, options = {}) {
   if (status === 'needs_input') {
     validateStringField(payload, 'question', errors);
     if (!('options' in payload)) {
-      errors.push('options is missing');
+      errors.push(`options is missing (expected ${describeType(OPTIONS)})`);
     } else if (!Array.isArray(payload.options)) {
       errors.push(`options must be an array, got ${typeof payload.options}`);
     } else {
@@ -466,9 +512,9 @@ function validateTerminal(payload, options = {}) {
   for (const key of Object.keys(payload)) {
     if (TERMINAL_BASE_KEYS.includes(key)) continue;
     if (PROGRESS_KEYS.includes(key) && !(fields && key in fields)) {
-      errors.push(`${key} belongs to a progress report, not a terminal one`);
+      errors.push(`${key} belongs to a progress report, not a terminal one${fields ? `; its fields are: ${terminalFieldNames(command, status)}` : ''}`);
     } else if (!fields || !(key in fields)) {
-      if (fields) errors.push(`${key} is not a field of a ${command} report`);
+      if (fields) errors.push(`${key} is not a field of a ${command} report; its fields are: ${terminalFieldNames(command, status)}`);
     } else if (fields[key].only && !fields[key].only.includes(status)) {
       errors.push(`${key} is allowed only on a ${fields[key].only.join(' or ')} report`);
     } else {
@@ -479,11 +525,11 @@ function validateTerminal(payload, options = {}) {
   for (const [key, spec] of Object.entries(fields || {})) {
     if (key in payload) continue;
     if (spec.required && spec.required.includes(reading)) {
-      errors.push(`${key} is missing`);
+      errors.push(`${key} is missing (expected ${describeType(spec.type)})`);
     } else if (spec.requiredWith && status === spec.requiredWith.status && spec.requiredWith.key in payload) {
       errors.push(status === 'failed'
-        ? `${key} is missing (required for post-resolution failed)`
-        : `${key} is missing (required on a ${status} report that carries ${spec.requiredWith.key})`);
+        ? `${key} is missing (required for post-resolution failed; expected ${describeType(spec.type)})`
+        : `${key} is missing (required on a ${status} report that carries ${spec.requiredWith.key}; expected ${describeType(spec.type)})`);
     }
   }
   // Each out-of-scope fix's file is also a changed file: the fix is a change the report must list.
@@ -497,7 +543,7 @@ function validateTerminal(payload, options = {}) {
   // An optional pair arrives whole or not at all: one member alone states half a fact.
   for (const [key, spec] of Object.entries(fields || {})) {
     if (status !== 'completed' || !spec.pair || !(key in payload)) continue;
-    if (!(spec.pair in payload)) errors.push(`${spec.pair} is missing (required with ${key})`);
+    if (!(spec.pair in payload)) errors.push(`${spec.pair} is missing (required with ${key}; expected ${describeType(fields[spec.pair].type)})`);
   }
 
   return errors;
@@ -528,7 +574,7 @@ function validateProgress(payload) {
   const errors = [];
 
   if (!('event' in payload)) {
-    errors.push('event is missing');
+    errors.push('event is missing (expected "progress")');
   } else if (payload.event !== 'progress') {
     errors.push(`event must be "progress" for a progress event, got "${payload.event}"`);
   }
@@ -538,9 +584,8 @@ function validateProgress(payload) {
 
   for (const key of Object.keys(payload)) {
     if (PROGRESS_KEYS.includes(key)) continue;
-    errors.push(TERMINAL_BASE_KEYS.includes(key)
-      ? `${key} belongs to a terminal report, not a progress one`
-      : `${key} is not a field of a progress report`);
+    const reason = TERMINAL_BASE_KEYS.includes(key) ? 'belongs to a terminal report, not a progress one' : 'is not a field of a progress report';
+    errors.push(`${key} ${reason}; its fields are: ${PROGRESS_KEYS.join(', ')}`);
   }
 
   return errors;
@@ -570,7 +615,7 @@ function validatePayload(payload, kind, options = {}) {
   if (kind === 'auto') {
     const detected = detectKind(payload);
     if (detected === null) return [KIND_ERROR];
-    if (detected === 'terminal' && !options.command) return ['a terminal report needs --command <name>'];
+    if (detected === 'terminal' && !options.command) return [`a terminal report needs --command <name>, one of ${COMMAND_VALUES}`];
     return validatePayload(payload, detected, options);
   }
 
@@ -775,15 +820,20 @@ function filteredContent(command) {
 function describeType(type) {
   switch (type.kind) {
     case 'counts': return `counts {${type.keys.join(', ')}} (integers)`;
-    case 'records': return `list of {${type.keys.join(', ')}}`;
+    case 'records': return `list of {${type.keys.join(', ')}} (strings)`;
     case 'object': return `object {${type.keys.join(', ')}} (strings)`;
     case 'enum': return `one of ${type.values.join('|')}`;
-    case 'plan-tests': return 'list of {step, test_command, tests: list of {path, name, regression_guard}}';
+    case 'plan-tests': return `list of {${PLAN_TESTS_KEYS.join(', ')}: list of {${PLAN_TEST_KEYS.join(', ')}}}`;
     case 'findings': return `list of {${FINDING_REQUIRED_KEYS.join(', ')}} with optional paths (string list); severity ${FINDING_SEVERITIES.join('|')}`;
     case 'receipts': return `list of {${RECEIPT_KEYS.join(', ')}}`;
+    case 'string[]': return 'list of strings';
+    case 'options': return 'list of {label, value} (strings)';
     default: return type.kind;
   }
 }
+
+/** The base fields of `names` with their types, as --help states them (`name (type)`). */
+const typedFields = (table, names) => names.map((name) => `${name} (${describeType(table[name])})`).join(', ');
 
 function describeField(name, field) {
   const parts = [`${name}: ${describeType(field.type)}`];
@@ -806,9 +856,9 @@ function schemaNotes(only = null) {
   });
   const describesPlanTests = Object.entries(COMMAND_FIELDS).some(([command, fields]) => 'plan_tests' in fields && (only === null || command === only));
   return [
-    'Schema. A terminal report: status (completed|needs_input|failed|cancelled), summary (string), changed_files (string list);',
-    'needs_input adds question (string) and options (list of {label, value}); a completed report may carry outcome when its command admits one.',
-    'A progress report: event (progress), step_ids (string list, plan order), changed_files (string list). Both kinds are closed:',
+    `Schema. A terminal report: status (completed|needs_input|failed|cancelled), ${typedFields(TERMINAL_BASE_FIELDS, ['summary', 'changed_files'])};`,
+    `needs_input adds ${typedFields(TERMINAL_BASE_FIELDS, ['question', 'options'])}; a completed report may carry outcome when its command admits one.`,
+    `A progress report: event (progress), ${typedFields(PROGRESS_FIELDS, ['step_ids', 'changed_files'])}. Both kinds are closed:`,
     'an unknown key, or a key of the other kind, is invalid. A failed report that carries resolved_change_name also carries',
     `failure_class (${VALID_FAILURE_CLASSES.join('|')}) and unrecoverable (boolean). Role fields per --command:`,
     ...roles,
@@ -850,7 +900,8 @@ const USAGE = {
         '--cwd': true,
       },
       messages: {
-        invalid: { '--kind': value => `invalid --kind value: ${value}`, '--command': value => `invalid --command value: ${value}` },
+        required: { '--command': `value required for --command; the valid values are ${COMMAND_VALUES}` },
+        invalid: { '--kind': value => `invalid --kind value: ${value}`, '--command': value => `invalid --command value: ${value}; the valid values are ${COMMAND_VALUES}` },
       },
     },
   },
@@ -887,7 +938,7 @@ function parseArgs(argv) {
     else if (arg === '--cwd') opts.cwd = argv[++i];
     else if (arg === '--kind') opts.kind = argv[++i];
     else if (arg === '--command') {
-      if (!argv[i + 1] || argv[i + 1].startsWith('--')) return { error: 'missing value for --command' };
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) return { error: `missing value for --command; the valid values are ${COMMAND_VALUES}` };
       opts.outcomeCommand = argv[++i];
     }
     else if (arg === '--input-file') {
@@ -922,7 +973,7 @@ async function main(argv) {
   const filtered = helpCommand(argv);
   if (filtered !== null) {
     if (!Object.hasOwn(COMMAND_OUTCOMES, filtered)) {
-      process.stderr.write(`invalid --command value: ${filtered}\n${usage()}\n`);
+      process.stderr.write(`invalid --command value: ${filtered}; the valid values are ${COMMAND_VALUES}\n${usage()}\n`);
       return 2;
     }
     process.stdout.write(`${filteredUsage(filtered)}\n`);
@@ -956,7 +1007,7 @@ async function main(argv) {
     return 2;
   }
   if (opts.outcomeCommand !== null && !Object.hasOwn(COMMAND_OUTCOMES, opts.outcomeCommand)) {
-    process.stderr.write(`invalid --command value: ${opts.outcomeCommand}\n${usage()}\n`);
+    process.stderr.write(`invalid --command value: ${opts.outcomeCommand}; the valid values are ${COMMAND_VALUES}\n${usage()}\n`);
     return 2;
   }
   if (kind === 'terminal' && opts.outcomeCommand === null) {

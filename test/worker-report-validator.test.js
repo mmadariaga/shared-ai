@@ -246,7 +246,7 @@ test('validate without --kind reads the kind from the content, and a terminal re
   const result = tool(JSON.stringify(payload), ['validate', '--json']);
   assert.equal(result.status, 1);
   assert.equal(result.payload.kind, 'terminal');
-  assert.ok(result.payload.errors.includes('a terminal report needs --command <name>'));
+  assert.ok(result.payload.errors.some((e) => e.startsWith('a terminal report needs --command <name>, one of [spec, design, implement, ')));
   const both = tool(JSON.stringify({ ...payload, event: 'progress', step_ids: ['1'] }), ['validate', '--command', 'implement', '--json']);
   assert.equal(both.status, 1, 'a payload with both kinds is invalid');
 });
@@ -587,7 +587,7 @@ test('a spec report lists its research_files as {path, sha256} references, and a
   assert.deepEqual(verdict({ ...spec, research_files: [] }, 'spec').errors, [], 'an empty list is valid');
   const missing = { ...spec };
   delete missing.research_files;
-  assert.deepEqual(verdict(missing, 'spec').errors, ['research_files is missing']);
+  assert.deepEqual(verdict(missing, 'spec').errors, ['research_files is missing (expected list of {path, sha256} (strings))']);
   assert.ok(verdict({ ...spec, research_files: 'x' }, 'spec').errors.some(error => /research_files must be an array/.test(error)));
   assert.ok(verdict({ ...spec, research_files: [{ path: '/tmp/a' }] }, 'spec').errors.some(error => /research_files\[0\] must have exactly the keys \[path, sha256\]/.test(error)));
   assert.ok(verdict({ ...spec, research_files: [{ path: '/tmp/a', sha256: 1 }] }, 'spec').errors.some(error => /research_files\[0\] must have string values/.test(error)));
@@ -601,7 +601,7 @@ test('an expert report carries its closed finding list and document copies', () 
   assert.deepEqual(verdict({ ...review, findings: [] }, 'expert').errors, [], 'an empty finding list is valid');
   const noFindings = { ...review };
   delete noFindings.findings;
-  assert.deepEqual(verdict(noFindings, 'expert').errors, ['findings is missing']);
+  assert.deepEqual(verdict(noFindings, 'expert').errors, ['findings is missing (expected list of {identifier, severity, location, issue, correction} with optional paths (string list); severity High|Medium|Low)']);
   const wrongSeverity = { ...review, findings: [{ ...review.findings[0], severity: 'Critical' }] };
   assert.ok(verdict(wrongSeverity, 'expert').errors.some(error => /findings\[0\]\.severity must be one of \[High, Medium, Low\]/.test(error)));
   const missingCorrection = { ...review, findings: [{ identifier: 'H1', severity: 'High', location: 'a', issue: 'b' }] };
@@ -630,9 +630,9 @@ test('E1: a role field of the wrong type is rejected, and a missing required one
   assert.ok(verdict(base({ ...REVIEW_FIELDS, counts: { critical: 0, high: 0, medium: 0, low: 0 } }), 'review').errors.some((e) => e.startsWith('counts must have exactly the keys')));
   assert.ok(verdict(base({ ...REVIEW_FIELDS, counts: { critical: -1, high: 0, medium: 0, low: 0, questions: 0 } }), 'review').errors.includes('counts.critical must be a non-negative integer'));
   assert.ok(verdict(base({ ...CONTRACT_REPORTS.security, counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0 } }), 'security').errors.some((e) => e.startsWith('counts must have exactly the keys')));
-  assert.ok(verdict(base({ test_command: 'x' }), 'implement').errors.includes('notes is missing'));
-  assert.ok(verdict(base(), 'archive').errors.includes('resolved_change_name is missing'));
-  assert.ok(verdict({ status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [] }, 'archive').errors.includes('resolved_change_name is missing'));
+  assert.ok(verdict(base({ test_command: 'x' }), 'implement').errors.includes('notes is missing (expected string)'));
+  assert.ok(verdict(base(), 'archive').errors.some((e) => e.startsWith('resolved_change_name is missing')));
+  assert.ok(verdict({ status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [] }, 'archive').errors.some((e) => e.startsWith('resolved_change_name is missing')));
   assert.ok(verdict(base({ ...CONTRACT_REPORTS.spec, warnings: [{ spec_assertion: 'a' }] }), 'spec').errors.some((e) => e.startsWith('warnings[0] must have exactly the keys')));
   assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, applicability: 'no-collision' }), 'merge').errors.some((e) => e.includes('applicability')), 'the renumbering plan left the worker');
   assert.ok(verdict(base({ ...CONTRACT_REPORTS.merge, resolution: { path: '/tmp/r.json' } }), 'merge').errors.some((e) => e.startsWith('resolution must have exactly the keys')));
@@ -652,18 +652,84 @@ test('a review report that carries an outcome owes no role field, and a failed o
 test('E2: an unknown key and a cross-kind key are rejected, for every command', () => {
   for (const [command, report] of Object.entries(CONTRACT_REPORTS)) {
     const unknown = verdict({ ...report, surprise: 1 }, command);
-    assert.deepEqual(unknown.errors, [`surprise is not a field of a ${command} report`], command);
+    assert.equal(unknown.errors.length, 1, command);
+    assert.ok(unknown.errors[0].startsWith(`surprise is not a field of a ${command} report; its fields are: status, summary, changed_files`), command);
     const crossKind = verdict({ ...report, event: 'progress' }, command);
-    assert.ok(crossKind.errors.includes('event belongs to a progress report, not a terminal one'), command);
+    assert.ok(crossKind.errors.some((e) => e.startsWith('event belongs to a progress report, not a terminal one; its fields are: status, ')), command);
   }
   const progress = { event: 'progress', step_ids: ['a'], changed_files: [] };
   assert.deepEqual(verdict(progress, null, 'progress').errors, []);
-  assert.deepEqual(verdict({ ...progress, status: 'completed' }, null, 'progress').errors, ['status belongs to a terminal report, not a progress one']);
-  assert.deepEqual(verdict({ ...progress, extra: true }, null, 'progress').errors, ['extra is not a field of a progress report']);
+  assert.deepEqual(verdict({ ...progress, status: 'completed' }, null, 'progress').errors, ['status belongs to a terminal report, not a progress one; its fields are: event, step_ids, changed_files']);
+  assert.deepEqual(verdict({ ...progress, extra: true }, null, 'progress').errors, ['extra is not a field of a progress report; its fields are: event, step_ids, changed_files']);
   // A role field of another command is an unknown key here.
-  assert.ok(verdict({ ...CONTRACT_REPORTS.commit, notes: 'x' }, 'commit').errors.includes('notes is not a field of a commit report'));
+  assert.ok(verdict({ ...CONTRACT_REPORTS.commit, notes: 'x' }, 'commit').errors.some((e) => e.startsWith('notes is not a field of a commit report')));
   // question and options belong to needs_input only.
   assert.ok(verdict({ ...CONTRACT_REPORTS.commit, question: 'q' }, 'commit').errors.includes('question is allowed only on a needs_input report'));
+});
+
+test('an unknown field error lists only the fields admitted at the report status', () => {
+  const fieldsOf = (report, command) => verdict({ ...report, surprise: 1 }, command).errors
+    .find((e) => e.startsWith('surprise ')).split('its fields are: ')[1].split(', ');
+  assert.deepEqual(fieldsOf(base(REVIEW_FIELDS), 'review'), ['status', 'summary', 'changed_files', 'outcome', 'review_path', 'counts']);
+  assert.deepEqual(fieldsOf(base({ test_command: 't', notes: '' }), 'implement'),
+    ['status', 'summary', 'changed_files', 'test_command', 'notes', 'plan_tests', 'modified_tests', 'verification_receipts']);
+  assert.deepEqual(fieldsOf({ status: 'failed', summary: 's', changed_files: [] }, 'direct-build'),
+    ['status', 'summary', 'changed_files', 'resolved_change_name', 'failure_class', 'unrecoverable']);
+  assert.deepEqual(fieldsOf({ status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [] }, 'expert'),
+    ['status', 'summary', 'changed_files', 'question', 'options', 'findings']);
+  for (const [key, value] of [['step_ids', ['a']], ['event', 'progress']]) {
+    assert.ok(verdict({ ...CONTRACT_REPORTS.implement, [key]: value }, 'implement').errors.some((e) => e.startsWith(`${key} `) && e.includes('test_command')), key);
+  }
+});
+
+test('a missing field states its expected type, and the base types read the same in --help', () => {
+  assert.deepEqual(verdict({}, 'commit').errors, [
+    'status is missing (expected one of [completed, needs_input, failed, cancelled])',
+    'summary is missing (expected string)',
+    'changed_files is missing (expected list of strings)',
+  ]);
+  assert.deepEqual(verdict({ status: 'needs_input', summary: 's', changed_files: [] }, 'commit').errors,
+    ['question is missing (expected string)', 'options is missing (expected list of {label, value} (strings))']);
+  assert.deepEqual(verdict({}, null, 'progress').errors, [
+    'event is missing (expected "progress")',
+    'step_ids is missing (expected list of strings)',
+    'changed_files is missing (expected list of strings)',
+  ]);
+  const help = validator.schemaNotes().join('\n');
+  for (const field of ['summary (string)', 'question (string)', 'changed_files (list of strings)', 'step_ids (list of strings)', 'options (list of {label, value} (strings))']) {
+    assert.ok(help.includes(field), field);
+  }
+  const failed = verdict({ status: 'failed', summary: 's', changed_files: [], resolved_change_name: 'x' }, 'archive').errors;
+  assert.ok(failed.some((e) => /^failure_class is missing .*expected one of /.test(e)));
+  assert.ok(failed.some((e) => /^unrecoverable is missing .*expected boolean/.test(e)));
+});
+
+test('an invalid list item states the keys it admits and the type of a missing one', () => {
+  const [finding] = CONTRACT_REPORTS.expert.findings;
+  const expert = (extra) => verdict({ ...CONTRACT_REPORTS.expert, ...extra }, 'expert').errors.join('\n');
+  assert.ok(expert({ findings: [{ ...finding, extra: 1 }] }).includes('its keys are [identifier, severity, location, issue, correction, paths]'));
+  const { severity, ...noSeverity } = finding;
+  assert.ok(expert({ findings: [noSeverity] }).includes('findings[0].severity must be one of [High, Medium, Low]'));
+  const plan = { step: 1, test_command: 't', tests: [{ path: 'p', name: 'n', extra: 1 }] };
+  assert.ok(expert({ plan_tests: [plan], modified_tests: [] }).includes('its keys are [path, name, regression_guard]'));
+  assert.ok(expert({ corrected_documents: [{ path: 'p' }] }).includes('must have exactly the keys [path, sha256, change_name] (strings)'));
+  const hex = 'a'.repeat(64);
+  const receipt = { check: 'unit-tests', key_fingerprint: hex, binding: hex, output_digest: hex, outcome: 'passed', exit_code: 0 };
+  assert.ok(expert({ verification_receipts: [{ ...receipt, extra: 1 }] }).includes('its keys are [check, key_fingerprint, binding, output_digest, outcome, exit_code]'));
+  const { exit_code, ...noExit } = receipt;
+  assert.ok(expert({ verification_receipts: [noExit] }).includes('verification_receipts[0].exit_code is missing (expected a non-negative integer)'));
+});
+
+test('a missing or unknown --command states the valid values on every path', () => {
+  const values = Object.keys(validator.COMMAND_OUTCOMES).join(', ');
+  for (const args of [['--kind', 'terminal'], ['--command'], ['--command', 'nope'], ['--help', '--command', 'nope']]) {
+    const result = tool(JSON.stringify(base()), ['validate', ...args]);
+    assert.equal(result.status, 2, args.join(' '));
+    assert.ok(result.stderr.split('\n')[0].includes(values), args.join(' '));
+  }
+  assert.ok(verdict(base(), null).errors[0].includes(values));
+  assert.ok(verdict(base(), 'nope').errors[0].includes(values));
+  assert.ok(verdict(base(), null, 'auto').errors[0].includes(values));
 });
 
 test('the commit role carries the authorized message, amend flag, and confirmed list on completed only', () => {
@@ -675,7 +741,7 @@ test('the commit role carries the authorized message, amend flag, and confirmed 
     assert.ok(verdict({ ...asking, [key]: fields[key] }, 'commit').errors.includes(`${key} is allowed only on a completed report`), key);
   }
   assert.deepEqual(verdict(base({ commit_message: 'feat: x\n' }), 'commit').errors,
-    ['amend is missing (required on a completed report that carries commit_message)']);
+    ['amend is missing (required on a completed report that carries commit_message; expected boolean)']);
   assert.ok(verdict(base({ commit_message: 3, amend: false }), 'commit').errors.some((e) => e.includes('commit_message')));
   assert.ok(verdict(base({ amend: 'yes' }), 'commit').errors.some((e) => e.includes('amend')));
   assert.ok(verdict(base({ acknowledged_sensitive_files: '.env' }), 'commit').errors.some((e) => e.includes('acknowledged_sensitive_files')));
@@ -690,7 +756,7 @@ test('the failure fields exist only on the failed reports of archive, backfill, 
     assert.ok(verdict(base({ resolved_change_name: 'x', failure_class: 'validation-failed' }), command).errors.includes('failure_class is allowed only on a failed report'), command);
   }
   for (const command of ['commit', 'review', 'merge', 'implement']) {
-    assert.ok(verdict(failed({ failure_class: 'validation-failed' }), command).errors.includes(`failure_class is not a field of a ${command} report`), command);
+    assert.ok(verdict(failed({ failure_class: 'validation-failed' }), command).errors.some((e) => e.startsWith(`failure_class is not a field of a ${command} report`)), command);
   }
 });
 
@@ -706,10 +772,10 @@ test('E3: a terminal validation without --command is a usage error; a progress o
 test('E6: the batch questions form of needs_input is rejected, while counts.questions stays valid', () => {
   const batch = verdict({ status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [],
     questions: [{ id: 'a', question: 'q', options: [{ label: 'a', value: 'a' }] }] }, 'merge');
-  assert.deepEqual(batch.errors, ['questions is not a field of a merge report']);
+  assert.deepEqual(batch.errors, ['questions is not a field of a merge report; its fields are: status, summary, changed_files, question, options, strategy, decisions, escalations, analysis, corrections']);
   const onlyBatch = verdict({ status: 'needs_input', summary: 's', changed_files: [],
     questions: [{ id: 'a', question: 'q', options: [] }] }, 'merge');
-  assert.ok(onlyBatch.errors.includes('question is missing'));
+  assert.ok(onlyBatch.errors.some((e) => e.startsWith('question is missing')));
   assert.deepEqual(verdict(base(REVIEW_FIELDS), 'review').errors, []);
   assert.equal(fs.readFileSync(TOOL, 'utf8').includes('batch v1'), false, 'the batch form is gone from the validator');
 });
@@ -777,7 +843,7 @@ test('the plan RED report carries per-step plan_tests and modified_tests, typed 
   assert.ok(bad({ plan_tests: [{ ...plan[0], tests: [] }] }).includes('plan_tests[0].tests must be a non-empty array'));
   assert.ok(bad({ plan_tests: [{ ...plan[0], tests: [{ path: 'p', name: '' }] }] }).includes('plan_tests[0].tests[0].name must be a non-empty string'));
   assert.ok(bad({ plan_tests: [{ ...plan[0], tests: [{ path: 'p', name: 'n', regression_guard: 'yes' }] }] }).includes('plan_tests[0].tests[0].regression_guard must be a boolean'));
-  assert.ok(bad({ plan_tests: [{ ...plan[0], extra: 1 }] }).includes('plan_tests[0] has the unknown key extra'));
+  assert.ok(bad({ plan_tests: [{ ...plan[0], extra: 1 }] }).some((e) => e.startsWith('plan_tests[0] has the unknown key extra; its keys are [step, test_command, tests]')));
   assert.ok(bad({ modified_tests: [{ path: 'p' }] }).some((e) => e.startsWith('modified_tests[0] must have exactly the keys')));
   const needs = verdict({ status: 'needs_input', summary: 's', changed_files: [], question: 'q', options: [], plan_tests: plan }, 'implement');
   assert.ok(needs.errors.includes('plan_tests is allowed only on a completed report'));

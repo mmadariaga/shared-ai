@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 26.3k; with every on-demand file: 45.0k. |
+| Size | Always loaded: 26.3k; with every on-demand file: 46.6k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -71,12 +71,12 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 26.3k; with every on-demand file: 45.0k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 26.3k; with every on-demand file: 46.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 5 conditional, 4 skills, 0 unresolved, 45.1k chars
+graph: 1 entries, 11 nodes, 6 conditional, 4 skills, 0 unresolved, 46.7k chars
 commands/sai-retire-docs.md  (0.5k)
   [skill] fetch
   sai/commands/retire-docs/body.md  (13.5k)
@@ -89,6 +89,7 @@ commands/sai-retire-docs.md  (0.5k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/tool-resolution.md  (7.8k)
       ? sai/policies/tool-call-notes.md  (2.7k)
+      ? sai/policies/tool-source.md  (1.6k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
     ? [skill] budget-subagent
 ```
@@ -110,8 +111,9 @@ flowchart LR
         N9["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
         N10["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N11["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N12["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N13["🔗 budget-subagent skill"]
+        N12["policies/tool-source.md (1.6k)"]
+        N13["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N14["🔗 budget-subagent skill"]
     end
     N0 --> N1
     N0 --> N2
@@ -124,10 +126,11 @@ flowchart LR
     N2 -.->|"before an improvised hand-back"| N9
     N2 -.->|"chat language read or Step 5 tool resolution"| N10
     N10 --> N11
-    N2 -.->|"a stop on an error"| N12
-    N2 -.->|"on demand"| N13
+    N10 --> N12
+    N2 -.->|"a stop on an error"| N13
+    N2 -.->|"on demand"| N14
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N9,N10,N11,N12,N13 lazy
+    class N9,N10,N11,N12,N13,N14 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

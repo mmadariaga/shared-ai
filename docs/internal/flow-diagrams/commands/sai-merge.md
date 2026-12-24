@@ -232,6 +232,7 @@ commands/sai-merge.md  (0.7k)
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/tool-results.md  (3.2k)
@@ -256,8 +257,9 @@ flowchart LR
         N6["🔗 safe-operations skill"]
         N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N9["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N9["policies/tool-source.md (1.6k)"]
+        N10["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N11["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N11["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
@@ -277,18 +279,19 @@ flowchart LR
     N2 --> N6
     N2 --> N7
     N7 --> N8
-    N2 --> N9
+    N7 --> N9
     N2 --> N10
-    N2 -.->|"before reading a tool result"| N11
-    N2 -.->|"first judgment step needs the worker"| N12
-    N12 --> N13
-    N13 -.->|"progress report to a step machine"| N14
-    N14 --> N15
-    N12 -.->|"route query answers opencode"| N16
-    N2 -.->|"first review pass of a stop (step 3 or 6)"| N17
-    N2 -.->|"Final 2, conflicted or corrected files"| N18
+    N2 --> N11
+    N2 -.->|"before reading a tool result"| N12
+    N2 -.->|"first judgment step needs the worker"| N13
+    N13 --> N14
+    N14 -.->|"progress report to a step machine"| N15
+    N15 --> N16
+    N13 -.->|"route query answers opencode"| N17
+    N2 -.->|"first review pass of a stop (step 3 or 6)"| N18
+    N2 -.->|"Final 2, conflicted or corrected files"| N19
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N11,N12,N13,N14,N15,N16,N17,N18 lazy
+    class N12,N13,N14,N15,N16,N17,N18,N19 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

@@ -196,6 +196,7 @@ sai/commands/direct-build/run.md  (21.6k)
   sai/policies/test-execution.md  (16.3k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
   sai/policies/command-execution.md  (4.1k)
   sai/policies/no-commit-guard.md  (11.0k)
   sai/policies/subagent-coordinator.md  (10.1k)
@@ -255,11 +256,11 @@ flowchart LR
     N0 --> N2
     N2 --> N3
     N3 --> N4
-    N0 --> N5
+    N3 --> N5
     N0 --> N6
     N0 --> N7
-    N7 -.->|"progress report to a step machine"| N8
-    N0 --> N9
+    N0 --> N8
+    N8 -.->|"progress report to a step machine"| N9
     N0 --> N10
     N0 --> N11
     N0 -.->|"Step 3, worker route"| N12

@@ -122,7 +122,7 @@ flowchart TD
         X1["1. § Workers creates the expert on first need<br/>(Fetch? expert.md (10.0k) § Worker pass): mode mutations,<br/>Allowed write paths = product + eligible new siblings"]
         X1 --> X2["2. Receive its report (a first invalid one goes back once, expert.md (10.0k))<br/>(stays invalid / missing / failed = failed pass → scope,<br/>restore pre-stage content, no commit, emit code_owner implementer;<br/>restore-uncertain stops)"]
         X2 --> X3>"3. Run the attribution<br/>plan-git.js scope over product.txt"]
-        X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker); none kept or no answer →<br/>create one (green-worker binding), relay + hand-over<br/>(with a rotation's pending hand-off) as its creation message"]
+        X3 --> X4["🔗 4. Relay one expert-change list<br/>to the build worker (sai-3-green-worker); none kept or no answer →<br/>create one (green-worker binding), relay + hand-over as its creation message"]
         X4 --> X5["5. Continue the expert with the answers<br/>(¶ Feedback round)"]
         X5 --> X6{"6. The pass changed files<br/>and round < 3?"}
         X6 -->|yes| X2
@@ -220,6 +220,7 @@ sai/commands/build/coordinator.md  (16.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/tool-source.md  (1.6k)
   sai/policies/chat-language.md  (3.1k)
   ? sai/policies/tool-results.md  (3.2k)
   ? sai/policies/unattended-run.md  (2.1k)
@@ -264,7 +265,8 @@ flowchart LR
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N4["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N4["policies/tool-source.md (1.6k)"]
+        N5["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N5["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]

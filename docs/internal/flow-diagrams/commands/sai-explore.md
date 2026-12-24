@@ -420,6 +420,7 @@ commands/sai-explore.md  (0.7k)
       [skill] token-efficient-languages
     sai/policies/question-context.md  (2.0k)
     sai/policies/tool-resolution.md  (7.8k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -444,7 +445,8 @@ flowchart LR
         N17["🔗 token-efficient-languages skill"]
         N18["policies/question-context.md (2.0k)<br/>question shape"]
         N19["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N20["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N20["policies/tool-source.md (1.6k)"]
+        N21["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N7["commands/explore/steps/issue-intake.md (4.6k)<br/>issue intake"]
@@ -454,11 +456,11 @@ flowchart LR
         N11["commands/explore/steps/stage-selectors.md (1.1k)<br/>native stage selectors"]
         N12["commands/explore/steps/poc-entry.md (1.8k)<br/>POC go/no-go"]
         N13["commands/explore/steps/artifact-review-language-gate.md (5.0k)"]
-        N21["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N22["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N23["🔗 budget-executor skill"]
-        N24["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
-        N25["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
+        N22["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N23["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N24["🔗 budget-executor skill"]
+        N25["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
+        N26["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
     end
     N0 --> N1
     N0 --> N2
@@ -479,14 +481,15 @@ flowchart LR
     N16 --> N17
     N2 --> N18
     N2 --> N19
-    N2 --> N20
-    N2 -.->|"before an improvised hand-back"| N21
-    N2 -.->|"a stop on an error"| N22
-    N2 -.->|"on demand"| N23
-    N2 -.->|"first command-runner dispatch"| N24
-    N2 -.->|"request is one https URL"| N25
+    N19 --> N20
+    N2 --> N21
+    N2 -.->|"before an improvised hand-back"| N22
+    N2 -.->|"a stop on an error"| N23
+    N2 -.->|"on demand"| N24
+    N2 -.->|"first command-runner dispatch"| N25
+    N2 -.->|"request is one https URL"| N26
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N7,N8,N9,N10,N11,N12,N13,N21,N22,N23,N24,N25 lazy
+    class N7,N8,N9,N10,N11,N12,N13,N22,N23,N24,N25,N26 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

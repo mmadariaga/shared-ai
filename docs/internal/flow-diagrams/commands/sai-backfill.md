@@ -143,6 +143,7 @@ commands/sai-backfill.md  (0.5k)
       [skill] token-efficient-languages
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/no-commit-guard.md  (11.0k)
     sai/orchestration/workers/bindings/backfill-worker.md  (1.8k)
@@ -188,19 +189,20 @@ flowchart LR
     N4 --> N5
     N2 --> N6
     N6 --> N7
-    N2 --> N8
+    N6 --> N8
     N2 --> N9
     N2 --> N10
-    N10 --> N11
-    N11 -.->|"progress report to a step machine"| N12
-    N12 --> N13
-    N10 -.->|"route query answers opencode"| N14
-    N2 --> N15
+    N2 --> N11
+    N11 --> N12
+    N12 -.->|"progress report to a step machine"| N13
+    N13 --> N14
+    N11 -.->|"route query answers opencode"| N15
     N2 --> N16
-    N2 -.->|"before an improvised hand-back"| N17
-    N2 -.->|"before reading a tool result"| N18
+    N2 --> N17
+    N2 -.->|"before an improvised hand-back"| N18
+    N2 -.->|"before reading a tool result"| N19
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N12,N13,N14,N17,N18 lazy
+    class N13,N14,N15,N18,N19 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

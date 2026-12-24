@@ -226,6 +226,7 @@ commands/sai-build.md  (0.7k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/tool-results.md  (3.2k)
     ? sai/policies/unattended-run.md  (2.1k)
@@ -272,7 +273,8 @@ flowchart LR
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N6["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N6["policies/tool-source.md (1.6k)"]
+        N7["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N7["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]

@@ -144,6 +144,7 @@ commands/sai-direct-build.md  (0.8k)
       [skill] token-efficient-languages
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/start-round.md  (8.3k)
       sai/policies/question-rounds.md  (2.4k)
@@ -231,7 +232,7 @@ flowchart LR
     N4 --> N5
     N2 --> N6
     N6 --> N7
-    N2 --> N8
+    N6 --> N8
     N2 --> N9
     N9 --> N10
     N2 --> N11

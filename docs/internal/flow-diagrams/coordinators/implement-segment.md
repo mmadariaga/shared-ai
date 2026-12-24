@@ -86,26 +86,13 @@ flowchart TD
         OF -->|"wrong or missing test"| FR
         OF -->|"none, or after round 3 (→ findings.md)"| COM>"¶ Commit<br/>tasks.md checkboxes, **Verified** ·<br/>plan-git.js checkpoint (own message, private index) ·<br/>leftover: follow-up commit or escalate · emit step-done"]
     end
-    COM --> ROT{"¶ GREEN rotation<br/>GREEN worked on the step?<br/>context-size.js > threshold?"}
-    ROT -->|"no, or no task left"| NEXT{"Unchecked task left?"}
-    ROT -->|"yes: hand-off request, dispose,<br/>successor at the next GREEN step"| HO>"hand-off file: handoff record,<br/>successor gets Hand-off: read path"]
-    HO --> NEXT
+    COM --> NEXT{"Unchecked task left?"}
     NEXT -->|yes| B
     NEXT -->|no| CHG>"scenario-coverage.js change"]
     CHG --> AUD[["🔗 § Audit findings (section 3)"]]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class FR,GR,TS,SF,RVJ subagent
 ```
-
-**¶ GREEN rotation:** after a step the GREEN worker worked on closes, the
-coordinator measures the worker with `sai/tools/context-size.js` and compares it
-with `implement.greenHandoffTokens` (read once at Start; 300000 by default). Above
-the threshold, and while a step is left, the worker writes its hand-off to the run
-directory, the `handoff` event records it, the worker is disposed, and the next
-GREEN step creates the successor (`record` reason `rotate`, then `handoff-received`).
-An invalid report, a dead worker, or a missing or empty file makes the coordinator write
-the hand-off itself, with no retry and no attempt. A measure failure is a notice, and
-the same worker goes on.
 
 **¶ Git attribution:** nothing is staged in the real index; `plan-git.js` takes a
 snapshot before and a scope after every worker intervention and makes each step
@@ -165,7 +152,7 @@ flowchart TD
         DRC --> C4["4. Read deviations, overrides, findings<br/>inside Build: pending-findings.md → build directory"]
         C4 --> C5D["5. Stop the proof broker · dispose GREEN, fix RED, live explorer<br/>(dispose.js + native stops, one batch; keep GREEN only when completed and the caller's stages still need it)"]
         C5D --> C5{"Run completed?"}
-        C5 -->|yes| C5R["Pending hand-off → handoff-green-pending.md in the build directory ·<br/>remove the run directory · close every report directory<br/>of run.report_dirs but the kept worker's"]
+        C5 -->|yes| C5R["Remove the run directory · close every report directory<br/>of run.report_dirs but the kept worker's"]
         C5 -->|"stopped, blocked, unanswered escalation"| C5K["Keep both directories"]
         C5R & C5K --> C6["6. Prepare the closing report"]
         C6 --> C7["7. Emit close · reset step machines"]
@@ -189,7 +176,7 @@ flowchart TD
         R1[("After compaction: implement-inspect with held generation")] --> R2>"restore a pending swap record"]
         REC["Recovery verdict already restored swaps"] --> R3
         R2 --> R3["Commits, checkboxes, fixed marks win over the store"]
-        R4["Recreate workers (reason resume) + hand-over summary<br/>(pending hand-off: GREEN is the rotation's successor, reason rotate)"]
+        R4["Recreate workers (reason resume) + hand-over summary"]
         R3 --> RD{"last report directory of the run view still there?"}
         RD -->|no| RR["stop: Rerun /sai-{caller} {name}"]
         RD -->|yes| DSP>"Dispose the role's last recorded handle (one batch):<br/>dispose.js on the handle and its recorded dir + native stop<br/>(No task found / none = disposed)"]
@@ -223,6 +210,7 @@ sai/commands/implement/coordinator.md  (49.1k)
   [skill] budget-explorer
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/tool-source.md  (1.6k)
   sai/policies/obstacle-escalation.md  (6.4k)
   sai/policies/test-execution.md  (16.3k)
   sai/policies/finding-state.md  (3.4k)
@@ -280,24 +268,25 @@ flowchart LR
     N0 --> N6
     N0 --> N7
     N7 --> N8
-    N0 --> N9
+    N7 --> N9
     N0 --> N10
     N0 --> N11
     N0 --> N12
     N0 --> N13
-    N13 --> N14
-    N0 --> N15
+    N0 --> N14
+    N14 --> N15
     N0 --> N16
     N0 --> N17
-    N0 -.->|"before reading a tool result"| N18
-    N0 -.->|"first worker run of a step's tests"| N19
-    N0 -.->|"a step first needs a test written or corrected"| N20
-    N20 -.->|"route query answers opencode"| N21
-    N0 -.->|"Close 1, audit finding fixed"| N22
-    N0 -.->|"Close 2, a deviation qualifies"| N23
-    N0 -.->|"Close 3, invoked directly"| N24
+    N0 --> N18
+    N0 -.->|"before reading a tool result"| N19
+    N0 -.->|"first worker run of a step's tests"| N20
+    N0 -.->|"a step first needs a test written or corrected"| N21
+    N21 -.->|"route query answers opencode"| N22
+    N0 -.->|"Close 1, audit finding fixed"| N23
+    N0 -.->|"Close 2, a deviation qualifies"| N24
+    N0 -.->|"Close 3, invoked directly"| N25
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N18,N19,N20,N21,N22,N23,N24 lazy
+    class N19,N20,N21,N22,N23,N24,N25 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

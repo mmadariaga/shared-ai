@@ -212,6 +212,7 @@ sai/commands/deep-review/coordinator.md  (25.3k)
   [skill] safe-operations
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
+    sai/policies/tool-source.md  (1.6k)
   sai/policies/finding-state.md  (3.4k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
@@ -303,10 +304,10 @@ flowchart LR
     N0 --> N4
     N0 --> N5
     N5 --> N6
-    N0 --> N7
+    N5 --> N7
     N0 --> N8
-    N8 --> N9
-    N0 --> N10
+    N0 --> N9
+    N9 --> N10
     N0 --> N11
     N0 --> N12
     N12 --> N13

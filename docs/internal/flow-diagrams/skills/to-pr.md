@@ -120,9 +120,10 @@ flowchart LR
     N0 -.->|"stored ratings stale or absent"| N2
     N2 --> N3
     N3 --> N4
-    N2 -.->|"before reading a tool result"| N5
-    N0 -.->|"description over the provider limit"| N6
+    N3 --> N5
+    N2 -.->|"before reading a tool result"| N6
+    N0 -.->|"description over the provider limit"| N7
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N1,N2,N3,N4,N5,N6 lazy
+    class N1,N2,N3,N4,N5,N6,N7 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```

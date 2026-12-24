@@ -219,6 +219,7 @@ commands/sai-archive.md  (0.6k)
     [skill] safe-operations
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
     sai/policies/command-execution.md  (4.1k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/change-picker.md  (4.6k)
@@ -274,7 +275,7 @@ flowchart LR
     N2 --> N6
     N2 --> N7
     N7 --> N8
-    N2 --> N9
+    N7 --> N9
     N2 --> N10
     N2 --> N11
     N2 --> N12
