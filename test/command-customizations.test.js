@@ -160,6 +160,7 @@ for (const harness of ['claude', 'opencode']) {
       : path.join(global, 'commands', 'sai-explore.md');
     fs.writeFileSync(command, fs.readFileSync(command, 'utf8').replace(/^model:.*$/m, 'model: custom-model') + '\nMy rule.\n');
     const options = {
+      executableOnPath: () => true,
       argv: ['--json', '--offline'], projectRoot: project,
       claudeBase: harness === 'claude' ? global : path.join(root, 'no-claude'),
       opencodeBase: harness === 'opencode' ? global : path.join(root, 'no-opencode'),

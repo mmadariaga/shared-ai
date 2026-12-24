@@ -14,7 +14,7 @@ const { resolveGlobalRoot } = require('../skills/universal/fetch/harness-root');
 const { loadInstallManifest, expandInstallManifest } = require('./install-manifest');
 const { recognizedRetirement } = require('./retirement-identity');
 const { splitCustomizations } = require('./managed-customizations');
-const { resolveOpencode, SHIM_UNRESOLVED } = require('../sai/tools/opencode-launcher');
+const { resolveOpencode, isOnPath, SHIM_UNRESOLVED } = require('../sai/tools/opencode-launcher');
 const {
   CODEGRAPH_MIN_VERSION,
   OPENSPEC_MIN_VERSION,
@@ -181,9 +181,9 @@ function renderHuman(sections) {
 
 function detectHarnesses({ claudeBase, opencodeBase }) {
   return [
-    { id: 'Claude Code', base: claudeBase, kind: 'claude',
+    { id: 'Claude Code', base: claudeBase, kind: 'claude', binary: 'claude',
       entries: () => uninstall.enumerateClaude(claudeBase) },
-    { id: 'Opencode', base: opencodeBase, kind: 'opencode',
+    { id: 'Opencode', base: opencodeBase, kind: 'opencode', binary: 'opencode',
       entries: () => uninstall.enumerateOpencode(opencodeBase) },
   ];
 }
@@ -327,11 +327,12 @@ function openspecCliVersion(execOpenspec) {
   return readCliVersion(execOpenspec).version;
 }
 
-function checkSkillStaleness({ projectRoot, execOpenspec }) {
+// `installed` lists the kinds of the harnesses that are installed; the skills of a harness that is not installed are not checked.
+function checkSkillStaleness({ projectRoot, execOpenspec, installed = ['claude', 'opencode'] }) {
   const section = '[OpenSpec skills]';
   const roots = [
-    path.join(projectRoot, '.claude', 'skills'),
-    path.join(projectRoot, '.opencode', 'skills'),
+    ...(installed.includes('claude') ? [path.join(projectRoot, '.claude', 'skills')] : []),
+    ...(installed.includes('opencode') ? [path.join(projectRoot, '.opencode', 'skills')] : []),
     path.join(projectRoot, '.github', 'skills'),
   ];
   const skills = [];
@@ -372,7 +373,7 @@ function sectionObjFromRecords(sectionName, allRecords) {
   const obj = {};
   for (const r of sectionRecords) {
     const key = r.name;
-    if (key === 'detection' && r.message === 'not installed (user-global dir absent)') {
+    if (r.notInstalled) {
       obj.notInstalled = true;
       continue;
     }
@@ -678,8 +679,8 @@ function defaultExecOpencode(args, { resolve = resolveOpencode, spawn = childPro
 }
 
 // Runs `opencode --version` and compares the first X.Y.Z of its output with the
-// minimum. An absent binary or unparseable output is a warning (version unverified),
-// never an error. Called only when the opencode harness is checked.
+// minimum. A command that fails or unparseable output is a warning (version unverified),
+// never an error. Called only when opencode is installed, so its executable is on PATH.
 function opencodeVersionRecords(execOpencode = defaultExecOpencode) {
   const section = '[Opencode]';
   const name = 'opencode version';
@@ -776,6 +777,7 @@ async function main(options = {}) {
     execOpencode = defaultExecOpencode,
     out = process.stdout,
     fetchLatestVersion = defaultFetchLatestVersion,
+    executableOnPath = binary => isOnPath(binary),
   } = options;
   const resolvedOpencodeBase = opencodeBase !== undefined ? opencodeBase : resolveGlobalRoot('opencode');
   const effectiveOpencodeBase = resolvedOpencodeBase;
@@ -787,11 +789,17 @@ async function main(options = {}) {
 
   const latest = argv.includes('--offline') ? null : await fetchLatestVersion();
   const harnesses = detectHarnesses({ claudeBase, opencodeBase: effectiveOpencodeBase });
+  const installed = [];
   for (const h of harnesses) {
-    if (!h.base || !fs.existsSync(h.base)) {
-      records.push({ section: `[${h.id}]`, name: 'detection', severity: 'ok', message: 'not installed (user-global dir absent)' });
+    // A harness is installed only with its user-global directory and its executable on PATH (doctor-harness-inventory).
+    const section = `[${h.id}]`;
+    const dirPresent = Boolean(h.base) && fs.existsSync(h.base);
+    if (!dirPresent || !executableOnPath(h.binary)) {
+      const message = dirPresent ? `not installed (${h.binary} not found on PATH)` : 'not installed (user-global dir absent)';
+      records.push({ section, name: 'detection', severity: 'ok', message, notInstalled: true });
       continue;
     }
+    installed.push(h.kind);
     const entries = h.entries();
     const sectionRecords = inventoryHarness(h, { entries, projectRoot });
     // Claude Code project wrappers belong to the git work tree that contains the project, not to a subdirectory of it.
@@ -810,7 +818,7 @@ async function main(options = {}) {
     records.push(...sectionRecords);
   }
 
-  records.push(...checkSkillStaleness({ projectRoot, execOpenspec }));
+  records.push(...checkSkillStaleness({ projectRoot, execOpenspec, installed }));
 
   const sections = groupSections(records);
   const code = aggregateExit(records);

@@ -48,6 +48,7 @@ function stubLatest(version) {
 async function runDoctor({ projectRoot, claudeBase, opencodeBase, copilot, fetchLatestVersion }) {
   const { stream: out, end } = collectOut();
   const opts = {
+    executableOnPath: () => true,
     argv: ['--json'],
     projectRoot,
     claudeBase,

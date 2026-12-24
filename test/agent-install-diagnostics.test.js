@@ -43,6 +43,7 @@ function collectOutput() {
 async function runDoctor(projectRoot, claudeBase, opencodeBase) {
   const captured = collectOutput();
   const code = await doctorMain({
+    executableOnPath: () => true,
     argv: ['--json'],
     projectRoot,
     claudeBase,

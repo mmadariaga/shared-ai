@@ -86,4 +86,23 @@ function resolveOpencode(options = {}) {
   return resolveBinary('opencode', options);
 }
 
-module.exports = { resolveBinary, resolveOpencode, shimTarget, SHIM_UNRESOLVED, MISSING };
+const isExecutableFile = file => {
+  try {
+    const stat = fs.statSync(file);
+    return stat.isFile() && (stat.mode & 0o111) !== 0;
+  } catch { return false; }
+};
+
+/**
+ * Whether a command is on `PATH`, for the installed-harness test of doctor. On Windows a command counts as present
+ * unless `resolveBinary` reports it missing, so a broken launcher (`<binary>-shim-unresolved`) is present. On Linux and
+ * macOS a `PATH` entry counts only when it names an executable file, following links, so a dangling link does not.
+ * It takes the injectable inputs of `resolveBinary`, plus `executable` for the Linux and macOS read, and starts no process.
+ */
+function isOnPath(binary, { platform = process.platform, env = process.env, exists = isFile, read = readText, executable = isExecutableFile } = {}) {
+  if (platform === 'win32') return resolveBinary(binary, { platform, env, exists, read }).cause !== `${binary}-missing`;
+  const directories = String(env.PATH ?? '').split(':').filter(Boolean);
+  return directories.some(directory => executable(`${directory.replace(/\/+$/, '')}/${binary}`));
+}
+
+module.exports = { resolveBinary, resolveOpencode, isOnPath, shimTarget, SHIM_UNRESOLVED, MISSING };

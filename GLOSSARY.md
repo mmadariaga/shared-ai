@@ -25,6 +25,9 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Boot Request**: "Retired with the **Harness Boot Adapter**: the opaque adapter input that once carried `command_name` and `arguments_value` to a boot adapter. Wrappers now forward an `InvocationEnvelope` straight to their command card."
 *Avoid*: adapter request, boot envelope, parsed request
 
+**Broken Launcher**: "A launcher file of the command that is on `PATH` but whose real program cannot be located. It exists only on Windows, as a command or PowerShell shim that leads to no existing program file."
+*Avoid*: dangling launcher, broken shim
+
 **Build Command**: "The un-numbered `/sai-build` command (cards at `sai/commands/build/`) that chains the implement segment, the expert stage, the review stage in patch mode, a final verification, and one squash commit, in one session for a disk-resolved change name, with no approval between segments. Not the explore crystallization-close **Direct build** lane (`direct-build` / `sai-direct-build-worker`)."
 *Avoid*: sai-9-build, implement-apply macro, batch apply, build worker, Direct build, direct-build, sai-direct-build-worker
 
@@ -90,6 +93,9 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 **Envelope Contract Violation**: "A result that cannot be accepted under its closed lifecycle envelope because a required field is missing, a value is invalid, or an undeclared field is present."
 *Avoid*: malformed result, output-shape error, protocol typo
 
+**Executable**: "The `claude` or `opencode` command that can be located on `PATH`."
+*Avoid*: binary
+
 **Failure Class**: "The closed machine-readable classification on a failed routed-worker outcome that identifies the repair boundary without relying on summary prose."
 *Avoid*: failure kind, failure reason, error category
 
@@ -122,6 +128,9 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 
 **Handshake**: "The worker's trivial first nonterminal ready return before expensive work that gives the coordinator a resumable handle over the live worker."
 *Avoid*: progress event, acknowledgement, status update
+
+**Harness**: "The program that runs the SAI commands, Claude Code or opencode."
+*Avoid*: agent, host
 
 **Harness Boot Adapter**: "Retired: the per-harness entry file (`sai/adapters/{harness}/boot.md`) that once selected a command card. Every wrapper now fetches the harness fetch skill and its card directly; `sai/adapters/{harness}/` no longer exists."
 *Avoid*: harness loader, phase adapter, command wrapper
@@ -264,6 +273,9 @@ Prompt and instruction library that orchestrates a structured AI-assisted develo
 
 **Unresolved Cause**: "A non-clean closure for which coordinator evidence cannot locate the cause inside or outside the active worker boundary, carrying no **Cause Locus** claim and spending zero recovery attempts."
 *Avoid*: unknown cause, ambiguous cause, unresolved failure
+
+**User-global Directory**: "The user-level configuration directory of a harness, as the shared resolver returns it."
+*Avoid*: global dir, home config directory
 
 **Verified Precondition Hand-back**: "A protocol-approved user-facing escalation that cites an unmet precondition only after its concrete file and key have been read and the destination command's ownership of that key has been confirmed."
 *Avoid*: unverified hand-back, precondition redirect, backwards hand-off

@@ -102,7 +102,7 @@ test('E9 doctor reports the files missing from the resolved root and leaves the 
     const script = `
       const { main } = require('./bin/doctor');
       let out = '';
-      main({ argv: ['--json', '--offline'], projectRoot: ${JSON.stringify(project)}, opencodeBase: ${JSON.stringify(path.join(home, 'none-opencode'))},
+      main({ executableOnPath: () => true, argv: ['--json', '--offline'], projectRoot: ${JSON.stringify(project)}, opencodeBase: ${JSON.stringify(path.join(home, 'none-opencode'))},
         out: { write: text => { out += text; } }, execOpenspec: () => ({ status: 0, stdout: '1', error: null }) })
         .then(code => process.stdout.write(JSON.stringify({ code, report: JSON.parse(out) })));`;
     const { code, report } = JSON.parse(child(script, { home, env: { CLAUDE_CONFIG_DIR: alt } }));

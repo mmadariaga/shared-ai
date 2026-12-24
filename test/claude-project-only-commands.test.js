@@ -131,6 +131,7 @@ test('doctor checks the project wrappers of the git work tree from a subdirector
   const run = async projectRoot => {
     let text = '';
     await doctor.main({
+      executableOnPath: () => true,
       argv: ['--json', '--offline'],
       projectRoot,
       claudeBase: userRoot,

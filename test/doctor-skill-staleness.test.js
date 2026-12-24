@@ -1,6 +1,6 @@
 'use strict';
 
-const { test, describe } = require('node:test');
+const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 const os = require('os');
@@ -8,6 +8,7 @@ const fs = require('fs');
 const { PassThrough } = require('stream');
 
 const { main } = require('../bin/doctor.js');
+const { installClaude } = require('../bin/install-flow');
 
 function execVersion(version) {
   return () => ({ status: 0, stdout: version + '\n', stderr: '', error: null });
@@ -47,10 +48,9 @@ function nonexistentPath(prefix) {
   return path.join(os.tmpdir(), prefix + '-' + ts + '-' + rnd);
 }
 
-async function runDoctor({ projectRoot, execOpenspec }) {
+// `claudeBase` and `opencodeBase` default to absent directories: a harness is installed only when its test passes one.
+async function runDoctor({ projectRoot, execOpenspec, claudeBase = nonexistentPath('sai-ss-claude-'), opencodeBase = nonexistentPath('sai-ss-oc-') }) {
   const { stream: out, end } = collectOut();
-  const claudeBase = nonexistentPath('sai-ss-claude-');
-  const opencodeBase = nonexistentPath('sai-ss-oc-');
   const copilot = {
     promptsBase: nonexistentPath('sai-ss-cp-prompts-'),
     skillsBase: nonexistentPath('sai-ss-cp-skills-'),
@@ -65,6 +65,7 @@ async function runDoctor({ projectRoot, execOpenspec }) {
     copilot,
     execOpenspec,
     execOpencode: () => ({ status: 0, stdout: '2.2.5\n', stderr: '', error: null }),
+    executableOnPath: () => true,
     out,
   });
   const raw = end();
@@ -73,6 +74,13 @@ async function runDoctor({ projectRoot, execOpenspec }) {
 }
 
 describe('doctor skill staleness', () => {
+  // The tests that check `.claude/skills` and expect exit code 0 need a complete Claude Code install.
+  let claudeBase;
+  before(() => {
+    claudeBase = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-ss-claude-'));
+    installClaude(claudeBase);
+  });
+  after(() => fs.rmSync(claudeBase, { recursive: true, force: true }));
 
   test('1: generatedBy matches CLI version — ok severity', async () => {
     const projectRoot = makeGoodFixture();
@@ -80,6 +88,7 @@ describe('doctor skill staleness', () => {
       createSkillDir(projectRoot, '.claude', 'explore', '1.5.0');
       const { code, parsed } = await runDoctor({
         projectRoot,
+        claudeBase,
         execOpenspec: execVersion('1.5.0'),
         execOpencode: () => ({ status: 0, stdout: '2.2.5\n', stderr: '', error: null }),
       });
@@ -102,6 +111,7 @@ describe('doctor skill staleness', () => {
       createSkillDir(projectRoot, '.claude', 'explore', '1.4.0');
       const { code, parsed } = await runDoctor({
         projectRoot,
+        claudeBase,
         execOpenspec: execVersion('1.5.0'),
         execOpencode: () => ({ status: 0, stdout: '2.2.5\n', stderr: '', error: null }),
       });
@@ -126,6 +136,7 @@ describe('doctor skill staleness', () => {
       createSkillDir(projectRoot, '.claude', 'explore', null);
       const { code, parsed } = await runDoctor({
         projectRoot,
+        claudeBase,
         execOpenspec: execVersion('1.5.0'),
         execOpencode: () => ({ status: 0, stdout: '2.2.5\n', stderr: '', error: null }),
       });
@@ -169,6 +180,7 @@ describe('doctor skill staleness', () => {
       createSkillDir(projectRoot, '.claude', 'explore', '1.5.0');
       const { code, parsed } = await runDoctor({
         projectRoot,
+        claudeBase,
         execOpenspec: execNoVersion(),
         execOpencode: () => ({ status: 0, stdout: '2.2.5\n', stderr: '', error: null }),
       });
@@ -182,6 +194,54 @@ describe('doctor skill staleness', () => {
       assert.ok(warnRecord.message.includes('indeterminate'), 'message should indicate version indeterminate');
     } finally {
       fs.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('6: skills of a harness that is not installed are omitted; the .github skills stay checked', async () => {
+    const projectRoot = makeGoodFixture();
+    try {
+      createSkillDir(projectRoot, '.claude', 'explore', '1.4.0');
+      createSkillDir(projectRoot, '.github', 'propose', '1.4.0');
+      const { parsed } = await runDoctor({
+        projectRoot,
+        execOpenspec: execVersion('1.5.0'),
+      });
+
+      const skills = parsed['[OpenSpec skills]'];
+      const names = skills.map(r => r.name);
+      assert.ok(!names.includes('openspec-explore'), 'the uninstalled Claude Code skills are not checked');
+      assert.ok(names.includes('openspec-propose'), 'the .github skills are always checked');
+    } finally {
+      fs.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('7: E6 only skills of harnesses that are not installed leave nothing to check', async () => {
+    const projectRoot = makeGoodFixture();
+    try {
+      createSkillDir(projectRoot, '.claude', 'explore', '1.4.0');
+      createSkillDir(projectRoot, '.opencode', 'propose', '1.4.0');
+      const { parsed } = await runDoctor({ projectRoot, execOpenspec: execVersion('1.5.0') });
+      const skills = parsed['[OpenSpec skills]'];
+      assert.equal(skills.length, 1);
+      assert.equal(skills[0].severity, 'ok');
+      assert.match(skills[0].message, /nothing to check/);
+    } finally {
+      fs.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('8: the skills of an installed opencode are checked while those of an absent Claude Code are omitted', async () => {
+    const projectRoot = makeGoodFixture();
+    const opencodeBase = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-ss-oc-'));
+    try {
+      createSkillDir(projectRoot, '.claude', 'explore', '1.4.0');
+      createSkillDir(projectRoot, '.opencode', 'propose', '1.4.0');
+      const { parsed } = await runDoctor({ projectRoot, opencodeBase, execOpenspec: execVersion('1.5.0') });
+      assert.deepEqual(parsed['[OpenSpec skills]'].map(r => r.name), ['openspec-propose']);
+    } finally {
+      fs.rmSync(projectRoot, { recursive: true, force: true });
+      fs.rmSync(opencodeBase, { recursive: true, force: true });
     }
   });
 
