@@ -43,6 +43,10 @@ flowchart TD
         D{"§ Done<br/>tests pass (proof check or test_command),<br/>receipt copied, no placeholder left?"}
         D -->|"needs a test change, alone or with a stub signature"| NI["§ Needs input<br/>failing test, contradiction, path, ways forward"]
     end
+    M -->|"hand-off request (not a step; GREEN rotation)"| HF
+    subgraph GH["implement/green-worker.md (3.1k) › § Hand-off"]
+        HF["Write the hand-off to the path the message names<br/>(the only file written) · changed_files: [], test_command: \"\""]
+    end
     M -->|"expert-change list (/sai-build, /sai-deep-review stages)"| EL
     subgraph ECL["implement/expert-change-list.md (0.9k)"]
         EL["One line per entry: accept | reject — reason<br/>no file changed, changed_files: [], test_command: \"\""]
@@ -55,6 +59,7 @@ flowchart TD
     NI --> REP
     EL --> REP
     RPL --> REP
+    HF --> REP
     subgraph WC2["implement/worker-common.md (3.5k) › § Report"]
         REP["subagent-reports.js put --command implement (validates first)<br/>into the named file → closing line"]
     end
@@ -65,10 +70,13 @@ flowchart TD
     style RPLC stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
+A rotated GREEN worker (GREEN rotation in the implement segment) writes its hand-off
+and is disposed; its successor reads that file as context, not as a requirement.
+
 The kept build worker answers the expert-change relays in the report directory
 it kept from segment 1, which the implement Close leaves open until the worker
 is disposed. Only a build worker created for the relay (segment 1 created none,
-or the kept one is gone) gets a new directory, at its creation.
+rotated its last one away, or the kept one is gone) gets a new directory, at its creation.
 
 > **Links:** [implement segment](../coordinators/implement-segment.md) ·
 > [`/sai-build` coordinator](../coordinators/sai-build.md) ·

@@ -25,3 +25,9 @@ When the brief names a proof tool path, directory, approval and check, run the t
 ## Needs input
 
 When passing needs a change to a test or fixture, or to a stub signature that a test must change with, stop and report `needs_input`: the failing test, the exact contradiction, and the production path involved in `summary`, and the ways forward (for example correct the test, change the interface, override the plan) as `options`. The coordinator settles it from the spec and the code, and has the fix RED correct a wrong test.
+
+## Hand-off
+
+A hand-off request is a message that is not a step. It opens with the envelope lines of `subagent-worker.md`, then the line `Hand-off request: write it to <path>`, and carries no `Active step:` line. Write the hand-off with the native file-write tool to that path: besides your report it is the only file you write, and it stays outside the repository. The hand-off holds what a successor cannot derive from the brief or the code: the conventions you followed, the files you touched, the commands that work, and the traps you found. Then answer with a `completed` report with `changed_files: []`, `test_command: ""` (no test ran), and a `summary` that names the path. Do no step work in that message.
+
+A creation message may carry the line `Hand-off: read <path>`. Read that file before the first task of the message, as context only: it adds no requirement, no scope, and no write path.

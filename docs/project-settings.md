@@ -37,6 +37,7 @@ The file is JSON with comments and trailing commas allowed. Setting ids are dott
 | `explore.chatPublicLanguage` | A language name, preferably its endonym, or `English` | Chat language of the `sai-*` commands and the segments they run, from the first explanatory message |
 | `warming` | An object with `defaults` and `rules`, or one block per harness (`claude`, `opencode`) with that shape and a global fallback; see [Cache warming](#cache-warming) | Every SAI agent that keeps its prompt cache warm (`sai/policies/cache-warming.md`) |
 | `experimental.changeTelemetry` | `true` or `false`; see [Change telemetry](#change-telemetry) | `/sai-plan`, `/sai-build`, and the `/sai-explore` in-session routes, on Claude Code and opencode |
+| `implement.greenHandoffTokens` | A positive integer of context tokens; an absent key means 300000, and an invalid value or `ask` warns and means 300000; see [GREEN rotation](#green-rotation) | `/sai-build` and `/sai-deep-review`, which rotate their GREEN worker at a step close |
 
 Both `explore.*` language ids and `pr.language` accept any non-empty string as the language name; the endonym is recommended and never checked. `English`, `none`, and `ask` match case-insensitively, and the tool returns `English` in canonical form. In `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, and `pr.language`, `none` is invalid.
 
@@ -134,6 +135,10 @@ Set `warming` by editing its key in `.sai/settings.jsonc`, or in `.sai/settings.
 - Check the result with the resolver command shown under [Cache warming](#cache-warming).
 
 The `/sai-context-cache-ttl-benchmark` command turns warming off in `.sai/settings.local.jsonc` while it measures and restores the file afterwards; see its [command page](commands/sai-context-cache-ttl-benchmark.md#warming-override).
+
+## GREEN rotation
+
+`implement.greenHandoffTokens` is the context size, in tokens, above which the GREEN worker of `/sai-build` and `/sai-deep-review` is replaced after a step it worked on closes, so its context does not keep growing over a long run. The replacement receives a hand-off that the old worker writes, and the next step continues with the new worker. The coordinator reads the value once at the start of each implement segment. The setting has no row in the post-setup menu: edit it by hand in `.sai/settings.jsonc`. A step in progress is never interrupted, and a rotation is not counted as a failed attempt.
 
 ## Change telemetry
 

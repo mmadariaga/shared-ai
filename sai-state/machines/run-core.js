@@ -62,7 +62,7 @@ function usablePath(value) {
   return typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value) ? value.trim() : null;
 }
 
-const WORKER_REASONS = Object.freeze(['create', 'replace', 'resume']);
+const WORKER_REASONS = Object.freeze(['create', 'replace', 'resume', 'rotate']);
 const WORKER_HANDLE_CHANGED = 'WORKER_HANDLE_CHANGED';
 
 // `record {ref: worker, role, handle, reason}` for a machine whose state holds a
@@ -76,7 +76,7 @@ function workerHandleRecord(ctx, current, sig) {
   if (!role || role.indexOf(':') !== -1) return ctx.reject('role required');
   const handle = ctx.usableId(sig.handle);
   if (!handle) return ctx.reject('handle required');
-  if (WORKER_REASONS.indexOf(sig.reason) === -1) return ctx.reject('reason must be create, replace, or resume');
+  if (WORKER_REASONS.indexOf(sig.reason) === -1) return ctx.reject('reason must be create, replace, resume, or rotate');
   const prefix = role + ':';
   const handles = current.workers.filter((entry) => entry.indexOf(prefix) === 0).map((entry) => entry.slice(prefix.length));
   const previous = handles.length > 0 ? handles[handles.length - 1] : '';
@@ -88,7 +88,7 @@ function workerHandleRecord(ctx, current, sig) {
 
 // The help rows of a machine whose `record` also registers worker handles.
 const WORKER_HELP = Object.freeze({
-  events: [['record {ref: worker, role, handle, reason}', 'registers the handle of the worker of a role; reason: create | replace | resume']],
+  events: [['record {ref: worker, role, handle, reason}', 'registers the handle of the worker of a role; reason: create | replace | resume | rotate']],
   warnings: { [WORKER_HANDLE_CHANGED]: 'a second distinct handle for a role under reason create: it is recorded; the role\'s worker was replaced' },
 });
 

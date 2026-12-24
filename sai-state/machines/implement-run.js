@@ -65,6 +65,20 @@ function handleEvent(ctx, current, sig) {
       return ctx.outcome(current);
     }
 
+    case 'handoff': {
+      const path = ctx.usablePath(sig.path);
+      if (!path) return ctx.reject('hand-off path required');
+      if (!ctx.running) return ctx.reject('run is not running');
+      current.handoff = path;
+      return ctx.outcome(current);
+    }
+
+    case 'handoff-received': {
+      if (!ctx.running) return ctx.reject('run is not running');
+      current.handoff = '';
+      return ctx.outcome(current);
+    }
+
     default:
       return null;
   }
@@ -74,7 +88,7 @@ module.exports = createRunMachine({
   machineId,
   hint: 'implement run state — no fetch',
   refs: REFS,
-  extraState: { step: '', committed: [], workers: [], build_base: '', build_head: '', build_dir: '' },
+  extraState: { step: '', committed: [], workers: [], handoff: '', build_base: '', build_head: '', build_dir: '' },
   publication: true,
   publicationAnswers: ['yes', 'no', 'draft'],
   choices: {
@@ -92,6 +106,8 @@ module.exports = createRunMachine({
     events: [
       ['step-start {step}', 'names the step now in progress'],
       ['step-done {step}', 'the step is committed'],
+      ['handoff {path}', 'the hand-off file of a rotated GREEN worker that no worker has received yet'],
+      ['handoff-received {}', 'the successor worker received the pending hand-off'],
       ['build_base {commit}', 'the commit the /sai-build or /sai-deep-review run started from (a full 40- or 64-hex commit id)'],
       ['build_head {commit}', 'the last temporary commit of that run (a full commit id)'],
       ['build_dir {dir}', 'that run\'s own directory (its dirty baseline)'],
