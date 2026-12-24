@@ -207,35 +207,6 @@ Every catalogue key that the post-setup menu shows as a value row SHALL declare 
 - **WHEN** the catalogue is read
 - **THEN** `warming` has the label `Cache warming`, the absent text `off`, and no `section`
 
-### Requirement: Plan publication answer setting
-
-The catalogue SHALL hold `pr.publishAfterRun`, the answer to the start-of-run publication question of `/sai-plan` and `/sai-build`, the round-3 publication question that `/sai-explore` asks once per crystallized set, and the recommendation of the standalone `/sai-plan` build hint. The reader SHALL accept `yes` or `no` compared case-insensitively after trimming and SHALL return the value in lower case; `draft` SHALL NOT be a value of this key. `ask` SHALL keep the normal question like any other key, and an absent key SHALL mean `ask`. Any other value SHALL be dropped with a warning that it must be yes, no, or ask. A `yes` or a `no` SHALL count from either settings file, the local file winning key by key. For the build hint, `no` SHALL give `--publish no`, and `yes`, `ask`, an absent key, and an invalid value SHALL give the bare `--publish` as a recommendation; the `/sai-explore` Plan route SHALL always hand `--build-publish` over and SHALL NOT read this key for the hint. The key SHALL NOT be a `/to-pr` destination field, so `readPr` SHALL NOT return it. The project settings screen SHALL list it as a three-value row of the `Backlog and PR settings` submenu, and the key SHALL NOT affect the `/sai-archive` push, which `archive.pushAfterRun` settles. `/sai-build` SHALL read this key only inside its shared read-only inspection, once and only when the flag and a valid same-run recorded answer leave publication unresolved; an unresolved `expert.build` shares that single read, warnings print verbatim once per read, and each resolved answer keeps its source and any differing-flag replacement notice.
-
-#### Scenario: Yes is normalized
-
-- **WHEN** `get pr.publishAfterRun --json --cwd <root>` runs in a project whose `.sai/settings.local.jsonc` sets `pr.publishAfterRun` to `" YES "`
-- **THEN** the CLI prints `value: yes` with `source: setting` and no warnings
-
-#### Scenario: Invalid value warns
-
-- **WHEN** the settings file sets `pr.publishAfterRun` to `"later"`
-- **THEN** the reader returns no value for it and a warning that it must be yes, no, or ask
-
-#### Scenario: Not a destination field
-
-- **WHEN** the settings file sets `pr.publishAfterRun` and `pr.repository`
-- **THEN** `readPr` returns `pr.repository` and does not return `pr.publishAfterRun`
-
-#### Scenario: Base-file yes is the answer
-
-- **WHEN** `get pr.publishAfterRun --json --cwd <root>` runs in a project whose `.sai/settings.jsonc` sets `pr.publishAfterRun` to `yes` and no local file holds the key
-- **THEN** the CLI prints `value: yes` with `source: setting` and no warnings
-
-#### Scenario: The build hint recommendation follows the setting
-
-- **WHEN** a standalone `/sai-plan` completes with no `--build-publish` and `pr.publishAfterRun` reads `no`
-- **THEN** the closing build hint names `--publish no`, and a `yes`, `ask`, absent, or invalid value names the bare `--publish`
-
 ### Requirement: PR/MR language setting
 
 The catalogue SHALL hold `pr.language`, the language of the PR/MR title subject and of the description that SAI drafts. The reader SHALL accept any non-empty string as a language name, SHALL trim it, SHALL NOT check it against a list of languages, and SHALL return `English` in canonical form when the value equals `English` case-insensitively. `none` compared case-insensitively, an empty string, and a non-string value SHALL be invalid and dropped with a warning naming `pr.language` that says the draft falls back to English. An absent key SHALL mean English. The key SHALL NOT be a `/to-pr` destination field, so `readPr` SHALL NOT return it. A catalogue entry MAY declare a `fallback` text that words what an invalid value leads to in its warning; an entry without one SHALL keep the warning ending `its question stays normal`.
@@ -326,3 +297,32 @@ The `archive.pushAfterRun` key in `.sai/settings.jsonc` (and `.sai/settings.loca
 
 - **WHEN** the reader reads `archive.pushAfterRun` with no key, with `"yes"`, with `"NO"`, or with `"maybe"`
 - **THEN** the absent key and `ask` yield no value, `"yes"` yields `yes`, `"NO"` yields `no`, and `"maybe"` yields no value with the warning above
+
+### Requirement: Publication answer setting
+
+The catalogue SHALL hold `pr.publishAfterRun`, the answer to the start-of-run publication question of `/sai-plan`, `/sai-build`, and `/sai-direct-build`. The reader SHALL accept `yes` or `no` compared case-insensitively after trimming and SHALL return the value in lower case; `draft` SHALL NOT be a value of this key. `ask` SHALL keep the normal question like any other key, and an absent key SHALL mean `ask`. Any other value SHALL be dropped with a warning that it must be yes, no, or ask. A `yes` or a `no` SHALL count from either settings file, the local file winning key by key. The key SHALL NOT be a `/to-pr` destination field, so `readPr` SHALL NOT return it. The project settings screen SHALL list it as a three-value row of the `Backlog and PR settings` submenu, and the key SHALL NOT affect the `/sai-archive` push, which `archive.pushAfterRun` settles. `/sai-direct-build` SHALL read this key after its `--publish` argument and before its question. `/sai-build` SHALL read this key only inside its shared read-only inspection, once and only when the flag and a valid same-run recorded answer leave publication unresolved; an unresolved `expert.build` shares that single read, warnings print verbatim once per read, and each resolved answer keeps its source and any differing-flag replacement notice.
+
+#### Scenario: Yes is normalized
+
+- **WHEN** `get pr.publishAfterRun --json --cwd <root>` runs in a project whose `.sai/settings.local.jsonc` sets `pr.publishAfterRun` to `" YES "`
+- **THEN** the CLI prints `value: yes` with `source: setting` and no warnings
+
+#### Scenario: Invalid value warns
+
+- **WHEN** the settings file sets `pr.publishAfterRun` to `"later"`
+- **THEN** the reader returns no value for it and a warning that it must be yes, no, or ask
+
+#### Scenario: Not a destination field
+
+- **WHEN** the settings file sets `pr.publishAfterRun` and `pr.repository`
+- **THEN** `readPr` returns `pr.repository` and does not return `pr.publishAfterRun`
+
+#### Scenario: Base-file yes is the answer
+
+- **WHEN** `get pr.publishAfterRun --json --cwd <root>` runs in a project whose `.sai/settings.jsonc` sets `pr.publishAfterRun` to `yes` and no local file holds the key
+- **THEN** the CLI prints `value: yes` with `source: setting` and no warnings
+
+#### Scenario: Direct Build reads the setting before its question
+
+- **WHEN** `/sai-direct-build` starts with no `--publish` argument and `pr.publishAfterRun` reads `yes`
+- **THEN** the command asks no publication question, and the setting answers it

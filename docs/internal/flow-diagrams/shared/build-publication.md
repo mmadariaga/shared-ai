@@ -21,7 +21,7 @@ publication reported in one paragraph; the build stays completed.
 | Caller | Held answer | `publish_pr_as_draft` | `closing_line` | Pending findings |
 |---|---|---|---|---|
 | `/sai-build` | `yes` / `draft` ([publication answer](publication-answer.md)); destination must match its held authorization | `false` for `yes`, `true` for `draft` | none: taken from the change's `backlog_origin` | disagreements the stages left open, plus segment 1's pending findings from `pending-findings.md` in the build directory |
-| Direct Build (explore slice) | the set's `yes` | `true` while another slice of a shared branch is pending, else `false` | the archive plan's line | none |
+| `/sai-direct-build` | held `yes` ([publication answer](publication-answer.md)); destination must match its held authorization | `false`: always ready for review | the archive plan's line, when it has one | none |
 
 ## Flow
 

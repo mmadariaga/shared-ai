@@ -143,3 +143,22 @@ An absent, invalid, or unreadable `expert.build` SHALL reach the Start question 
 
 - **WHEN** `/sai-direct-build` receives a `--block-file` or `--block-hash` argument
 - **THEN** it ends the run before any other check, names the retired format, and writes nothing
+
+### Requirement: Direct Build publishes its pull request
+
+When the publication answer is `yes` and its authorized target is held, `/sai-direct-build` SHALL publish the pull request or merge request of the change after the final commit and its closing footer are confirmed, by following `sai/commands/build/publication.md`. The publication SHALL receive the archived change name as `closing_change` and the archive plan's `closing_line`; a plan without a `closing_line` SHALL pass the change name alone and send no closing line. The request SHALL be published ready for review and SHALL NEVER be published as a draft. The closing report SHALL give the request URL and its state, or, when the publication was skipped, refused, or left incomplete, the reason together with any push that was confirmed. A failed or skipped publication SHALL leave the run completed.
+
+#### Scenario: Ready request with the closing line
+
+- **WHEN** the publication answer is `yes`, its authorized target is held, the final commit and its closing footer are confirmed, and the archive plan carries a `closing_line`
+- **THEN** the request is published ready for review, the publication receives the archived change name and that `closing_line`, and the closing report gives the request URL and its state
+
+#### Scenario: Plan without a closing line
+
+- **WHEN** the archive plan of the published change carries no `closing_line`
+- **THEN** the publication receives the archived change name alone and sends no closing line
+
+#### Scenario: Failed publication leaves the run completed
+
+- **WHEN** the publication of the change is skipped or fails after the final commit and its closing footer are confirmed
+- **THEN** the closing report gives the reason, together with any confirmed push, and the run stays completed

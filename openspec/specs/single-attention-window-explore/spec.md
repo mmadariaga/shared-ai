@@ -22,7 +22,7 @@ When the route answer is `Plan` or `Parar`, or the backlog answer is `publish-st
 
 ### Requirement: Non-normal-path interactions and the expert checkpoint remain unchanged
 
-The expert checkpoint SHALL still run before the shared batch, and its Start question SHALL still run when its setting is missing. Non-auto-approved publication approval, branch-name conflicts, occupied branches, ambiguous answers, and publication or branch-creation failures MAY still ask for attention outside the two batches. The settings `publication.autoApprove` and `pr.publishAfterRun` MUST keep their existing effect.
+The expert checkpoint SHALL still run before the shared batch, and its Start question SHALL still run when its setting is missing. Non-auto-approved publication approval, branch-name conflicts, occupied branches, ambiguous answers, and publication or branch-creation failures MAY still ask for attention outside the two batches. The setting `publication.autoApprove` MUST keep its existing effect.
 
 #### Scenario: Expert checkpoint precedes the shared batch
 

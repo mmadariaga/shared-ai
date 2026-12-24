@@ -19,7 +19,7 @@ const HELP_LINES = Object.freeze({
   'explore.readyToProposeLanguage': 'Language of the change document in /sai-explore. Absent: the command asks.',
   'explore.chatPublicLanguage': 'Language of the messages SAI shows you. Absent: your own language.',
   'pr.language': 'Language of PR/MR titles and descriptions. Absent: English.',
-  'pr.publishAfterRun': 'affects sai-plan (draft), sai-build (ready for review), and sai-explore',
+  'pr.publishAfterRun': 'affects sai-plan (draft), sai-build and sai-direct-build (ready for review)',
   'expert.explore': 'An independent expert agent takes over and finishes the change documents before you choose a route. Absent: asks once per set.',
   'expert.plan': 'An independent expert agent takes over and finishes the plan: specs, design, and tests. Absent: asks at Start; the unattended plan route runs it only when set to auto.',
   'expert.build': "An independent expert agent takes over and finishes the code /sai-build wrote, and Direct Build's. Absent: asks at Start.",
