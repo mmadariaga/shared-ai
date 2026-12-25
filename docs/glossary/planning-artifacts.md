@@ -16,6 +16,9 @@ Plan and design artifacts, test plans, file manifests, and change-level metadata
 **Plan Tests**: "The failing tests that the design segment leaves in code and commits failing, never skipped, identified per step by the `**Tests**` field of `tasks.md`; the implement segment and `/sai-build` turn them green step by step, and they are the plan's test oracle and review surface."
 *Avoid*: prose test contract, interfaces assertions, skeleton tests
 
+**Provisional tasks.md**: "The `tasks.md` that the design worker writes before any test exists, carrying the incomplete-plan marker and one step per group of scenarios; the plan RED completes it step by step until its final write-back removes the marker."
+*Avoid*: draft tasks.md, skeleton plan
+
 **Red by Assertion**: "The state of a test that fails because an assertion on the behavior under test does not hold, not because of a compile, import, or fixture error; the design segment accepts a plan test only in this state, or as a marked regression guard."
 *Avoid*: failing test, red test
 

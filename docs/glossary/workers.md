@@ -37,6 +37,9 @@ Routed workers and subagents: their envelopes, reports, handles, recovery, and t
 **GREEN Worker**: "The the implement segment managed worker (`sai-3-green-worker`) that lives for the whole run and writes each step's production code, leaving the plan tests and the stub signatures as they are and forbidden from creating or modifying any test file; dispatched through the worker-matrix on the budget tier."
 *Avoid*: implementation dispatch, impl agent, code worker, build dispatch, GREEN dispatch
 
+**Hand-off**: "The notes file that a rotated worker writes at a path its coordinator chose, which its successor reads before its first brief: what the successor cannot derive from the brief or the code."
+*Avoid*: handover, hand-over summary
+
 **Handle**: "The harness-native resumable identifier the coordinator captures at dispatch return and retains before any guard snapshot or continuation."
 *Avoid*: agent ID, task ID, continuation reference
 
@@ -64,8 +67,11 @@ Routed workers and subagents: their envelopes, reports, handles, recovery, and t
 **RED Worker**: "One of two managed workers that write failing tests and the interface stubs they import, with no production logic, dispatched through the worker-matrix on the budget tier: the **Plan RED Worker** and the fix RED (`sai-3-red-worker`), which writes the test of a review or audit finding during the implement segment."
 *Avoid*: test dispatch, test agent, test-first subagent, RED writer
 
-**Plan RED Worker**: "The the design segment managed worker (`sai-2-red-worker`, card `sai/commands/design/red-worker.md`, own model) that writes once, for the whole change, the interface stubs and the failing **Plan Tests** that `tasks.md` names; telemetry attributes it to Design."
+**Plan RED Worker**: "The design segment worker (`sai-2-red-worker`, card `sai/commands/design/red-worker.md`, own model) that writes interface stubs and failing **Plan Tests** one step of the provisional `tasks.md` at a time and can hand off to a successor between steps; telemetry attributes it to Design."
 *Avoid*: design RED, test author, oracle writer
+
+**Rotation**: "The replacement of a worker by a successor of the same role between two steps, when the worker's context passed the size threshold; the successor continues from its brief and the **Hand-off**, and the rotation spends no attempt."
+*Avoid*: context reset, respawn, size restart
 
 **Tool Fence**: "The Claude Code `allowed-tools` frontmatter list on a routed coordinator entrypoint that grants the coordinator's declared lifecycle tools while excluding capabilities outside that entrypoint's contract; opencode carries no equivalent and keeps the prose contract."
 *Avoid*: allowed-tools list, tool scoping, tool restriction, bare "fence", opencode fence
@@ -102,4 +108,4 @@ Routed workers and subagents: their envelopes, reports, handles, recovery, and t
 
 ## Flagged ambiguities
 
-- none
+- **Replacement and Rotation** (workers) — candidates: a worker that a coordinator replaces after an obstacle (handle reason `replace`), and a worker that a coordinator rotates by context size (handle reason `rotate`). **Resolution:** a replacement recovers from an obstacle and a rotation only passes the work on between steps; the handle reason is the only record that tells them apart.

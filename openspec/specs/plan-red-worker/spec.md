@@ -16,17 +16,22 @@ Defines `sai-2-red-worker`, the dedicated plan RED agent that writes, once for t
 
 ### Requirement: The plan RED card delegates the shared worker rules
 
-`sai/commands/design/red-worker.md` SHALL fetch `sai/commands/implement/worker-common.md` for the shared worker rules, SHALL take its step file through `red-steps@1` (the same `red-step.md` the fix RED follows, under its plan brief), and SHALL report under the `implement` command of `sai/tools/worker-report-validator.js`. One brief SHALL cover every step of `tasks.md` that lists `**Scenarios**`, answered in one report whose `test_command` is the command of the first `plan_tests` entry, which runs only that step's tests. A `completed` report of the plan RED SHALL also carry `plan_tests`, a list with one entry per step with tests holding `step`, the `test_command` that runs only that step's tests, and `tests` (each with `path`, `name`, and the boolean `regression_guard`), and MAY carry `modified_tests`, a list of `{path, reason}` entries for the existing tests it modified. The validator SHALL accept `plan_tests` and `modified_tests` only on a `completed` `implement` report and SHALL reject a `plan_tests` entry with an unknown key, a step that is not a positive integer, an empty `test_command`, an empty `tests` list, or a test without a non-empty `path` and `name`. The report SHALL be the only record of the plan test facts: a deterministic tool writes them into `tasks.md` from it.
+`sai/commands/design/red-worker.md` SHALL fetch `sai/commands/implement/worker-common.md` for the shared worker rules, SHALL take its step file through `red-steps@1` (the same `red-step.md` the fix RED follows, under its plan brief), and SHALL report under the `implement` command of `sai/tools/worker-report-validator.js`. One step brief SHALL cover the first pending scenario-bearing step, answered in one report whose `test_command` is the command of the first `plan_tests` entry, which runs only that step's tests. A `completed` step report SHALL also carry `plan_tests`, a list with one entry for the active step and each revised finished step holding `step`, the `test_command` that runs only that step's tests, and `tests` (each with `path`, `name`, and the boolean `regression_guard`), and MAY carry `modified_tests`, a list of `{path, reason}` entries for the existing tests it modified. The validator SHALL accept `plan_tests` and `modified_tests` only on a `completed` `implement` report and SHALL reject a `plan_tests` entry with an unknown key, a step that is not a positive integer, an empty `test_command`, an empty `tests` list, or a test without a non-empty `path` and `name`. The report SHALL be the only record of the plan test facts: a deterministic tool writes them into `tasks.md` from it.
 
 #### Scenario: Report of a plan brief
 
-- **WHEN** the plan RED finishes its brief
-- **THEN** it saves one `implement` report whose `test_command` is the command of the first `plan_tests` entry, which runs only that step's tests, and whose `plan_tests` lists every step that lists `**Scenarios**`
+- **WHEN** the plan RED finishes its step brief
+- **THEN** it saves one `implement` report whose `test_command` is the command of the first `plan_tests` entry, which runs only that step's tests, and whose `plan_tests` lists the step and any revised finished steps
 
 #### Scenario: A plan_tests entry without tests is rejected
 
 - **WHEN** a plan RED report carries a `plan_tests` entry whose `tests` list is empty
 - **THEN** `worker-report-validator.js` rejects the report
+
+#### Scenario: A later step changes an earlier stub
+
+- **WHEN** a new scenario forces a change to an earlier stub or test
+- **THEN** RED corrects it, reruns the affected tests and reports revised assignments and reasons
 
 ### Requirement: The plan RED delivers its own test evidence
 
@@ -89,8 +94,8 @@ The plan RED SHALL correct a Decision of `design.md` that does not work in the r
 - **THEN** the plan RED corrects it in `design.md` with the reason and declares the correction in its report
 
 ### Requirement: The plan RED writes tasks.md after its tests fail
-The plan RED SHALL write `tasks.md` after its failing tests are confirmed. Each Step SHALL be sized as one logical commit, cite the existing tests it turns green, and carry the verified Test Command or sentinel in `## Implementation Context`.
+The plan RED SHALL complete the provisional `tasks.md` after its failing tests are confirmed. Each Step SHALL be sized as one logical commit, cite the existing tests it turns green, and carry the verified Test Command or sentinel in `## Implementation Context`.
 
 #### Scenario: tasks.md written from the failing tests
 - **WHEN** the plan RED has confirmed the expected failures of its tests
-- **THEN** it writes `tasks.md` with one checkbox per Step, a `**Tests**` citation for each tested Step, and the verified Test Command in `## Implementation Context`
+- **THEN** it completes `tasks.md` through accepted write-back with one checkbox per Step, a `**Tests**` citation for each tested Step, and the verified Test Command in `## Implementation Context`

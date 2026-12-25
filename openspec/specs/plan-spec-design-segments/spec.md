@@ -66,7 +66,7 @@ A completed spec segment SHALL return its decision summary, consistency warnings
 
 ### Requirement: Segments run no review round and make no commit
 
-The spec and design segments SHALL run no review round of their own and SHALL make no commit. Their paths SHALL stay on disk for the plan stage. Each segment SHALL dispatch a worker only for work it has to produce: the design segment SHALL dispatch the plan RED worker only when at least one step of `tasks.md` lists `**Scenarios**`, and SHALL supply that brief with its own scenario and interface inputs.
+The spec and design segments SHALL run no review round of their own and SHALL make no commit. Their paths SHALL stay on disk for the plan stage. Each segment SHALL dispatch a worker only for work it has to produce: the design segment SHALL dispatch the plan RED worker for the first pending scenario-bearing step or for closure when none remains.
 
 #### Scenario: a completed design segment inside the plan run leaves its paths uncommitted
 
@@ -75,12 +75,14 @@ The spec and design segments SHALL run no review round of their own and SHALL ma
 
 #### Scenario: a plan with no scenario-bearing step dispatches no RED worker
 
+The former exclusion now applies to test-writing turns only.
+
 - **WHEN** every step of `tasks.md` carries a closure criterion and none lists scenarios
-- **THEN** the design segment creates no plan RED worker, runs no write-back, and says that no plan tests were needed
+- **THEN** Plan RED completes closure once and the coordinator runs final write-back without rotation
 
 ### Requirement: Workers are disposed at their last use
 
-The spec segment SHALL dispose its worker when the segment closes. The design segment SHALL dispose the plan RED worker, when it created one, and the design worker at a successful segment close after the final proof the run requires: under an `expert=no` answer Design supplies that proof before it closes. With an `auto` or `ask` answer, the design worker SHALL be retained through the expert pass and any final verification corrections that need its answers, and SHALL then be disposed; its disposal point SHALL NOT extend past the work that needs its answers. A pending `needs_input` question, a replacement, a dismissal, and a stop SHALL keep their existing rules under `sai/policies/subagent-coordinator.md`.
+The spec segment SHALL dispose its worker when the segment closes. Design SHALL dispose design-lite on delivery, each rotated Plan RED after recording its hand-off, and the latest Plan RED after the required segment proof. A pending `needs_input` question, a replacement, a dismissal, and a stop SHALL keep their existing rules under `sai/policies/subagent-coordinator.md`.
 
 #### Scenario: no expert lets Design and RED close with the segment
 
@@ -89,8 +91,10 @@ The spec segment SHALL dispose its worker when the segment closes. The design se
 
 #### Scenario: an expert keeps Design for its feedback
 
+The expert keeps the delivered artifacts, not the original worker.
+
 - **WHEN** the design segment completes with an `auto` or `ask` answer
-- **THEN** the plan RED worker is disposed, the design worker stays alive for the expert feedback and any related verification corrections, and it is disposed after that work
+- **THEN** the latest RED is disposed after segment delivery and design-lite has already been released
 
 #### Scenario: an unanswered question keeps its worker
 

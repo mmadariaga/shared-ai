@@ -214,7 +214,14 @@ const CATALOGUE = {
   'implement.greenHandoffTokens': {
     validate: value => (Number.isInteger(value) && value > 0 ? null : 'must be a positive integer'),
     askIsValue: true,
-    fallback: 'the threshold stays at 300000 tokens',
+    fallback: 'the threshold stays at 200000 tokens',
+  },
+  // The context tokens above which the Plan RED worker of `/sai-plan` is rotated between two steps of `tasks.md`.
+  // It has no menu row; the same rules as the GREEN threshold apply.
+  'plan.redHandoffTokens': {
+    validate: value => (Number.isInteger(value) && value > 0 ? null : 'must be a positive integer'),
+    askIsValue: true,
+    fallback: 'the threshold stays at 200000 tokens',
   },
   'explore.readyToProposeLanguage': {
     validate: value => nonEmptyString(value) || (isKeyword(value, 'none') ? 'must name a language, not none' : null),

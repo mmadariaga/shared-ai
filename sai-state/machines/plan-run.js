@@ -11,7 +11,7 @@
 // Its events, record kinds, and closed choices are the `help` below, which
 // `sai-state --help plan-run@1` renders.
 
-const { createRunMachine } = require('./run-core.js');
+const { createRunMachine, workerHandleRecord, WORKER_HELP } = require('./run-core.js');
 
 const machineId = 'plan-run@1';
 
@@ -60,6 +60,20 @@ function handleEvent(ctx, current, sig) {
       return ctx.outcome(current);
     }
 
+    case 'handoff': {
+      const path = ctx.usablePath(sig.path);
+      if (!path) return ctx.reject('hand-off path required');
+      if (!ctx.running) return ctx.reject('run is not running');
+      current.handoff = path;
+      return ctx.outcome(current);
+    }
+
+    case 'handoff-received': {
+      if (!ctx.running) return ctx.reject('run is not running');
+      current.handoff = '';
+      return ctx.outcome(current);
+    }
+
     default:
       return null;
   }
@@ -69,17 +83,21 @@ module.exports = createRunMachine({
   machineId,
   hint: 'plan run state — no fetch',
   refs: REFS,
-  extraState: { segment: '', completed: [] },
+  extraState: { segment: '', completed: [], workers: [], handoff: '' },
   publication: true,
   publicationAnswers: ['yes', 'no'],
   choices: { expert_answer: ['no', 'auto', 'ask'], expert_checkpoint: ['done', 'skipped'] },
   handleEvent,
+  handleRecord: workerHandleRecord,
   help: {
     summary: 'run state of the spec and design segments and of /sai-plan: the coordinator\'s memory outside its context window.',
     events: [
       ['segment-start {segment}', 'names the segment now running: spec | design; that segment and every later one are no longer completed, and expert_checkpoint is cleared'],
       ['segment-done {segment}', 'the segment closed'],
-    ],
+      ['handoff {path}', 'the hand-off file of a rotated Plan RED worker that no worker has received yet'],
+      ['handoff-received {}', 'the successor worker received the pending hand-off'],
+    ].concat(WORKER_HELP.events),
+    warnings: WORKER_HELP.warnings,
   },
   onClose(current) {
     if (current.stage !== 'escalated') current.segment = '';

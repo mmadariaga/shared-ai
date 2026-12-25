@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 130.2k; with every on-demand file: 161.0k. |
+| Size | Always loaded: 131.8k; with every on-demand file: 162.6k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a test must be written or corrected) |
@@ -21,11 +21,11 @@ the calling command's final verification does.
 
 ## 1. Start
 
-**Prompts:** Always loaded: 53.6k; with every on-demand file: 53.6k.
+**Prompts:** Always loaded: 51.3k; with every on-demand file: 51.3k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["coordinator.md (53.6k) › § Start"]
+    subgraph ST["coordinator.md (51.3k) › § Start"]
         S1["1. Opened run<br/>Use build-open's run, report directory and recorded Implement baseline"]
         S1 -->|recovered| RES[["🔗 § Resuming (section 5)"]]
         S1 --> S3["2. Work<br/>tasks, scoped findings, design check"]
@@ -50,14 +50,14 @@ fields before Start (see
 
 ## 2. The step cycle
 
-**Prompts:** Always loaded: 53.6k; with every on-demand file: 53.6k.
+**Prompts:** Always loaded: 51.3k; with every on-demand file: 51.3k.
 
 One step is normally one `## Step N` of `tasks.md`: brief → (fix RED) → GREEN →
 review → commit.
 
 ```mermaid
 flowchart TD
-    subgraph SC["coordinator.md (53.6k) › § The step cycle"]
+    subgraph SC["coordinator.md (51.3k) › § The step cycle"]
         B["Brief + emit step-start<br/>Plan cycles only: announce step N of M or steps N-K of M<br/>scenario titles, tests, Test Command, stub files,<br/>writable production paths"]
         B --> VO{"¶ Verification-only step<br/>Files Affected = None?"}
         VO -->|yes| VCH["Check the closure criterion yourself"] --> COM
@@ -110,18 +110,18 @@ own report directory, and its reports are read only through
 
 ## 3. Audit findings and workers
 
-**Prompts:** Always loaded: 53.6k; with every on-demand file: 53.6k.
+**Prompts:** Always loaded: 51.3k; with every on-demand file: 51.3k.
 
 ```mermaid
 flowchart TD
-    subgraph AF["coordinator.md (53.6k) › § Audit findings"]
+    subgraph AF["coordinator.md (51.3k) › § Audit findings"]
         A0["review.md · security.md · performance.md · accessibility.md<br/>open fixable findings, EXCLUDED skipped"]
         A0 --> A1{"Fix touches only plan artifacts?"}
         A1 -->|yes| A2["Coordinator edits them itself"]
         A1 -->|no| A3[["🔗 One step cycle per finding (section 2)<br/>fix RED first when a test can pin it"]]
         A2 & A3 --> A4["Commit carries the fix + the fixed mark"]
     end
-    subgraph WK["coordinator.md (53.6k) › § Workers"]
+    subgraph WK["coordinator.md (51.3k) › § Workers"]
         W1["🔗 green-worker binding<br/>creates sai-3-green-worker at the first GREEN step"]
         W2["🔗 red-worker binding (Fetch?)<br/>creates sai-3-red-worker when a step first needs a test written or corrected"]
         W1 & W2 --> HS["¶ Handles<br/>right after creation (first brief in the creation message):<br/>record ref=worker role, handle, reason"]
@@ -139,11 +139,11 @@ flowchart TD
 
 ## 4. Close
 
-**Prompts:** Always loaded: 53.6k; with every on-demand file: 58.7k.
+**Prompts:** Always loaded: 51.3k; with every on-demand file: 56.4k.
 
 ```mermaid
 flowchart TD
-    subgraph CL["coordinator.md (53.6k) › § Close"]
+    subgraph CL["coordinator.md (51.3k) › § Close"]
         C1["1. Inherent-risk ratings<br/>only when an audit finding was fixed and review.md is in scope"]
         C1 --> C2["2. Promote learnings<br/>SAI_LEARNINGS.md from qualifying deviations"]
         C2 --> C3{"3. Decision records<br/>outermost command?"}
@@ -168,11 +168,11 @@ flowchart TD
 
 ## 5. Resuming and obstacles
 
-**Prompts:** Always loaded: 53.6k; with every on-demand file: 53.6k.
+**Prompts:** Always loaded: 51.3k; with every on-demand file: 51.3k.
 
 ```mermaid
 flowchart TD
-    subgraph RS["coordinator.md (53.6k) › § Resuming"]
+    subgraph RS["coordinator.md (51.3k) › § Resuming"]
         R1[("After compaction: implement-inspect with held generation")] --> R2>"restore a pending swap record"]
         REC["Recovery verdict already restored swaps"] --> R3
         R2 --> R3["Commits, checkboxes, fixed marks win over the store"]
@@ -183,7 +183,7 @@ flowchart TD
         DSP --> R4
         R4 --> R5["Restart at the first unchecked task or open finding"]
     end
-    subgraph OB["coordinator.md (53.6k) › § Obstacles"]
+    subgraph OB["coordinator.md (51.3k) › § Obstacles"]
         O1["step-{n} · test-command · git · final-suite (failed restore of the base check)"] --> O2["3 attempts: corrected instruction · plan edit ·<br/>override · new worker (handover-{role}-{k}.md)"]
         O2 --> O3(["escalate → continue / stop"])
     end
@@ -195,13 +195,13 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 130.2k; with every on-demand file: 161.0k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 131.8k; with every on-demand file: 162.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 22 nodes, 7 conditional, 4 skills, 0 unresolved, 161.0k chars
-sai/commands/implement/coordinator.md  (53.6k)
+graph: 1 entries, 23 nodes, 7 conditional, 4 skills, 0 unresolved, 162.5k chars
+sai/commands/implement/coordinator.md  (51.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -219,6 +219,7 @@ sai/commands/implement/coordinator.md  (53.6k)
     sai/policies/stage-machine.md  (5.9k)
   sai/policies/subagent-coordinator.md  (10.1k)
   sai/policies/artifact-review-contract.md  (4.8k)
+  sai/policies/context-rotation.md  (3.9k)
   sai/orchestration/workers/bindings/green-worker.md  (1.8k)
   ? sai/policies/tool-results.md  (3.2k)
   ? sai/commands/implement/proof.md  (3.5k)
@@ -231,7 +232,7 @@ sai/commands/implement/coordinator.md  (53.6k)
 
 ```mermaid
 flowchart LR
-    N0["commands/implement/coordinator.md (53.6k)<br/>implement segment"]
+    N0["commands/implement/coordinator.md (51.3k)<br/>implement segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -250,16 +251,17 @@ flowchart LR
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N16["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
         N17["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
-        N18["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]
+        N18["policies/context-rotation.md (3.9k)"]
+        N19["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N19["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N20["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
-        N21["🔗 orchestration/workers/bindings/red-worker.md (1.8k)<br/>binding: creates sai-3-red-worker"]
-        N22["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N23["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
-        N24["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
-        N25["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
+        N20["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N21["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
+        N22["🔗 orchestration/workers/bindings/red-worker.md (1.8k)<br/>binding: creates sai-3-red-worker"]
+        N23["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N24["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
+        N25["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
+        N26["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
     end
     N0 --> N1
     N0 --> N2
@@ -279,15 +281,16 @@ flowchart LR
     N0 --> N16
     N0 --> N17
     N0 --> N18
-    N0 -.->|"before reading a tool result"| N19
-    N0 -.->|"first worker run of a step's tests"| N20
-    N0 -.->|"a step first needs a test written or corrected"| N21
-    N21 -.->|"route query answers opencode"| N22
-    N0 -.->|"Close 1, audit finding fixed"| N23
-    N0 -.->|"Close 2, a deviation qualifies"| N24
-    N0 -.->|"Close 3, invoked directly"| N25
+    N0 --> N19
+    N0 -.->|"before reading a tool result"| N20
+    N0 -.->|"first worker run of a step's tests"| N21
+    N0 -.->|"a step first needs a test written or corrected"| N22
+    N22 -.->|"route query answers opencode"| N23
+    N0 -.->|"Close 1, audit finding fixed"| N24
+    N0 -.->|"Close 2, a deviation qualifies"| N25
+    N0 -.->|"Close 3, invoked directly"| N26
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N19,N20,N21,N22,N23,N24,N25 lazy
+    class N20,N21,N22,N23,N24,N25,N26 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

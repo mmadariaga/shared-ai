@@ -61,6 +61,11 @@ const RED_LINE =
   RED_SENTINEL +
   ' (the tests and the `path :: signature` stubs of the plan show every file of the change)';
 const GUARD_MARK = ' [regression guard]';
+// The provisional tasks.md of a plan under construction (ADR 0361 amendment): the design worker writes it before the
+// plan RED starts, and it carries this marker until the final accepted write-back removes it. `/sai-build` refuses
+// the change while the marker stands, and `/sai-status` routes it to `/sai-plan`.
+const PLAN_INCOMPLETE_MARKER = '<!-- sai-plan: incomplete -->';
+const SCENARIOS_LABEL = 'Scenarios';
 
 class ToolError extends Error {
   constructor(message, code = 2) {
@@ -117,6 +122,7 @@ const USAGE = {
       usage: [`${FM} writeback <change-name> --input-file <report> [--report-command <implement|expert>] [--guard "<path> :: <name>"]... [--json] [--cwd <dir>]`],
       notes: [
         'Writes **Tests**, **Test Command**, and the [regression guard] marks into tasks.md from the accepted Plan report given with --input-file.',
+        'A provisional tasks.md (marked incomplete) takes one report per step: the steps the report names get their tests, the others keep their pending **Scenarios**, and the write that covers the last scenario-bearing step removes the marker and the **Scenarios** fields (the result prints plan: complete). A provisional plan whose steps carry no scenarios is closed by a report with an empty plan_tests list.',
         'The default is an implement (plan RED) report. With --report-command expert, the report must hold the revised facts for every step with scenarios.',
         '--guard marks one more test as a regression guard (repeatable).',
       ],
@@ -327,6 +333,11 @@ function parseSteps(text) {
   });
 }
 
+/** Whether tasks.md is a provisional plan: its marker line stands. */
+function isProvisional(tasksText) {
+  return tasksText.split(/\r?\n/).some((line) => line.trim() === PLAN_INCOMPLETE_MARKER);
+}
+
 /** A step with tests: the plan RED writes its tests, so it closes on no criterion. */
 function withTests(step) {
   return (step.hasScenarios || step.hasTests) && !step.hasClosure;
@@ -356,6 +367,11 @@ function entryText(test, guards) {
 /**
  * Plan the write-back: the new tasks.md text, or the errors that stop it.
  * `report` is the parsed payload of an accepted plan RED report.
+ *
+ * A provisional tasks.md (it carries the incomplete-plan marker) takes a report per step: the steps the report
+ * does not name keep their pending `**Scenarios**`, and a report with no plan tests closes a plan that has no scenario
+ * left. The write that covers the last scenario-bearing step is the final one: it removes the marker and every
+ * `**Scenarios**` field, and the result says `plan: complete`. Any other plan takes the whole-plan check.
  */
 function planWriteback(tasksText, report, guardList) {
   const errors = [];
@@ -363,6 +379,7 @@ function planWriteback(tasksText, report, guardList) {
   if (earlier.format === 'earlier') {
     return { errors: [{ line: 0, step: null, message: `tasks.md is in the earlier format (${earlier.signals.join('; ')}); run /sai-plan again` }] };
   }
+  const provisional = isProvisional(tasksText);
   const steps = parseSteps(tasksText);
   const planned = new Map();
   for (const entry of report.plan_tests) {
@@ -378,50 +395,76 @@ function planWriteback(tasksText, report, guardList) {
     const st = byNumber.get(n);
     if (!st) errors.push({ line: 0, step: n, message: `the report names step ${n}, which tasks.md does not have` });
     else if (!withTests(st)) errors.push({ line: st.head + 1, step: n, message: `step ${n} carries no scenarios or carries a closure criterion, so it has no plan tests` });
+    else if (planned.get(n).tests.length === 0) errors.push({ line: st.head + 1, step: n, message: `step ${n} has scenarios, and the report lists no plan tests for it` });
   }
-  for (const st of steps) {
-    if (withTests(st) && !planned.has(st.n)) errors.push({ line: st.head + 1, step: st.n, message: `step ${st.n} has tests to write, and the report lists none for it` });
+  if (!provisional) {
+    for (const st of steps) {
+      if (withTests(st) && !planned.has(st.n)) errors.push({ line: st.head + 1, step: st.n, message: `step ${st.n} has tests to write, and the report lists none for it` });
+    }
+  }
+  const lines = tasksText.split(/\r?\n/);
+  const assigned = (st) => st.fields.some((f) => f.label === 'Tests' &&
+    lines.slice(f.start + 1, f.stop).some((line) => /^- .+ :: .+/.test(line))) &&
+    st.fields.some((f) => f.label === 'Test Command' && /^\*\*Test Command\*\*:\s*\S/.test(lines[f.start]));
+  const pending = steps.filter((st) => st.hasScenarios && !planned.has(st.n) && !assigned(st));
+  if (provisional && planned.size === 0 && pending.length > 0) {
+    errors.push({ line: 0, step: null, message: `the plan has ${pending.length} step${pending.length === 1 ? '' : 's'} with scenarios and the report lists no plan tests for them` });
   }
   if (errors.length > 0) return { errors };
 
-  const lines = tasksText.split(/\r?\n/);
+  // Final: every scenario-bearing step carries its tests, after this write.
+  const final = provisional && pending.length === 0;
+  if (final) {
+    const unfinished = steps.find((st) => !st.hasScenarios && !st.hasClosure);
+    if (!steps.length || unfinished) return { errors: [{ line: unfinished ? unfinished.head + 1 : 0,
+      step: unfinished?.n ?? null, message: 'complete the untested steps with closure criteria before final write-back' }] };
+  }
   const out = [];
   let cursor = 0;
   for (const st of steps) {
-    if (!planned.has(st.n)) continue;
     const entry = planned.get(st.n);
     const drop = new Set();
     for (const f of st.fields) {
-      if (f.label !== 'Tests' && f.label !== 'Test Command') continue;
+      const replaced = entry && (f.label === 'Tests' || f.label === 'Test Command');
+      const scenarios = final && f.label === SCENARIOS_LABEL;
+      if (!replaced && !scenarios) continue;
       for (let i = f.start; i < f.stop; i++) drop.add(i);
       if (f.stop < st.end && lines[f.stop].trim() === '') drop.add(f.stop);
     }
     // The block goes after the Scenarios block, else after Routing, else after the task checkbox line.
-    const anchor = st.fields.find((f) => f.label === 'Scenarios') || st.fields.find((f) => f.label === 'Routing');
+    const anchor = st.fields.find((f) => f.label === SCENARIOS_LABEL) || st.fields.find((f) => f.label === 'Routing');
     let after = anchor ? anchor.stop - 1 : st.head;
     if (!anchor) for (let i = st.head + 1; i < st.end; i++) if (/^- \[[ x]\]/.test(lines[i])) { after = i; break; }
-    const block = ['', '**Tests**:', ...entry.tests.map((t) => entryText(t, guards)), '', `**Test Command**: ${entry.test_command}`];
+    const block = entry && entry.tests.length > 0
+      ? ['', '**Tests**:', ...entry.tests.map((t) => entryText(t, guards)), '', `**Test Command**: ${entry.test_command}`]
+      : [];
     for (let i = cursor; i < st.end; i++) {
-      if (drop.has(i)) continue;
-      out.push(lines[i]);
+      if (!drop.has(i)) out.push(lines[i]);
       if (i === after) out.push(...block);
     }
     cursor = st.end;
   }
   for (let i = cursor; i < lines.length; i++) out.push(lines[i]);
-  return { errors: [], text: out.join(tasksText.includes('\r\n') ? '\r\n' : '\n'), steps: [...planned.keys()] };
+  const kept = final ? out.filter((line) => line.trim() !== PLAN_INCOMPLETE_MARKER) : out;
+  return {
+    errors: [],
+    text: kept.join(tasksText.includes('\r\n') ? '\r\n' : '\n'),
+    steps: [...planned.keys()],
+    plan: provisional ? (final ? 'complete' : 'incomplete') : 'complete',
+  };
 }
 
 // The production report parse and payload checks that precede the tasks write:
 // runWriteback and the help-example test share them.
-function parseWritebackReport(reportText, command = 'implement') {
+function parseWritebackReport(reportText, command = 'implement', { allowEmpty = false } = {}) {
   const validator = require('./worker-report-validator.js');
   const parsed = validator.parsePayloadText(reportText);
   if (parsed.error) throw new ToolError(`the report cannot be read: ${parsed.error}`);
   const problems = validator.validatePayload(parsed.payload, 'terminal', { command });
   if (problems.length > 0) throw new ToolError(`the report is not a valid ${command} report: ${problems.join('; ')}`);
   if (parsed.payload.status !== 'completed') throw new ToolError(`the report status is ${parsed.payload.status}, not completed`);
-  if (!Array.isArray(parsed.payload.plan_tests) || parsed.payload.plan_tests.length === 0) throw new ToolError('the report carries no plan_tests');
+  if (!Array.isArray(parsed.payload.plan_tests)) throw new ToolError('the report carries no plan_tests');
+  if (parsed.payload.plan_tests.length === 0 && !allowEmpty) throw new ToolError('the report carries no plan_tests');
   return parsed.payload;
 }
 
@@ -434,13 +477,13 @@ function runWriteback(changeName, cwd, inputFile, guardList, command) {
   const result = { mode: 'writeback', change: changeName, tasks: tasksFile };
   const fail = (message) => ({ ...result, ok: false, status: 'error', errors: [{ line: 0, step: null, message }] });
   let payload;
-  try { payload = parseWritebackReport(reportText, command); } catch (error) { return fail(error.message); }
+  try { payload = parseWritebackReport(reportText, command, { allowEmpty: isProvisional(tasks) }); } catch (error) { return fail(error.message); }
   const plan = planWriteback(tasks, payload, guardList);
   if (plan.errors.length > 0) return { ...result, ok: false, status: 'error', errors: plan.errors };
   const modified = payload.modified_tests || [];
-  if (plan.text === tasks) return { ...result, ok: true, status: 'unchanged', steps: plan.steps, modified_tests: modified };
+  if (plan.text === tasks) return { ...result, ok: true, status: 'unchanged', plan: plan.plan, steps: plan.steps, modified_tests: modified };
   fs.writeFileSync(tasksFile, plan.text);
-  return { ...result, ok: true, status: 'written', steps: plan.steps, modified_tests: modified };
+  return { ...result, ok: true, status: 'written', plan: plan.plan, steps: plan.steps, modified_tests: modified };
 }
 
 function runFormat(changeName, cwd) {
@@ -489,6 +532,7 @@ function checkStartable(name, cwd) {
     const text = require('./spec-scenarios').structuralLines(tasks).join('\n');
     const steps = parseSteps(text);
     const replan = `Run /sai-plan ${name} again to redo the design.`;
+    if (isProvisional(tasks)) return fail(`its plan is incomplete: the plan RED has not written every step's tests yet. Run /sai-plan ${name} to finish it.`);
     if (formatCheck(text, steps).format === 'earlier') return fail(`its plan is in the earlier format. ${replan}`);
     if (!steps.length || steps.some(step => !step.hasTests && !step.hasClosure)) return fail(`its plan has no plan tests. ${replan}`);
     return { ok: true };
@@ -838,4 +882,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { USAGE, extractEntries, fold, run, main, EMPTY_LINE, RED_LINE, parseDeclaration, declarationsOverlap, parseSteps, formatCheck, checkStartable, planWriteback, parseWritebackReport };
+module.exports = { USAGE, extractEntries, fold, run, main, EMPTY_LINE, RED_LINE, PLAN_INCOMPLETE_MARKER, isProvisional, parseDeclaration, declarationsOverlap, parseSteps, formatCheck, checkStartable, planWriteback, parseWritebackReport };

@@ -293,11 +293,16 @@ The classification rule SHALL preserve the design progress plan, specs-approval 
 - **AND** it SHALL not emit the existing design completion sentence
 
 ### Requirement: The design worker completes on design.md with a verified Test Command
-The design worker SHALL complete by delivering `design.md` with `## Decisions` and `## Risks / Trade-offs`, and a Test Command it ran and verified. It SHALL NOT write `tasks.md`.
+The design worker SHALL complete by delivering `design.md` with `## Decisions` and `## Risks / Trade-offs`, and a Test Command it ran and verified. It SHALL also deliver provisional `tasks.md` with `<!-- sai-plan: incomplete -->`, numbered titles, unchecked task lines, empty `**Tests**:` slots and temporary `**Scenarios**:` bullets consisting only of scenario titles. On resume it SHALL preserve finished assignments and numbers.
 
 #### Scenario: Design delivery with a verified command
 - **WHEN** the design worker finishes its decisions
 - **THEN** it delivers `design.md` and a Test Command that it ran and that found the project's tests, or the sentinel `None — no test runner in this project`
+
+#### Scenario: Provisional delivery
+
+- **WHEN** the design worker finishes grouping testable scenarios
+- **THEN** each title occurs in exactly one step before Plan RED starts
 
 ### Requirement: The design worker is disposed on delivery
 The design worker SHALL be disposed when it delivers its report and SHALL NOT wait warm after delivery.

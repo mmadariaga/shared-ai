@@ -179,7 +179,7 @@ The `format` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool
 
 ### Requirement: The startable sub-command answers whether a plan can be built
 
-`file-manifest.js startable <change-name> --json --cwd <dir>` SHALL apply the shared read-only Implement entry check, without changing `format` or `writeback`. It SHALL validate names with `isChangeName` before path use and output `{"ok":true}` (exit 0) or `{"ok":false,"message":<refusal>}` (exit 1).
+`file-manifest.js startable <change-name> --json --cwd <dir>` SHALL apply the shared read-only Implement entry check, refusing any plan marked `<!-- sai-plan: incomplete -->`. It SHALL validate names with `isChangeName` before path use and output `{"ok":true}` (exit 0) or `{"ok":false,"message":<refusal>}` (exit 1).
 
 #### Scenario: A missing artifact is refused
 
@@ -193,12 +193,12 @@ The `format` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool
 
 #### Scenario: A closure-only plan is startable
 
-- **WHEN** every step of a current-format `tasks.md` carries `**Closure criterion**` and none carries `**Tests**`
+- **WHEN** every step of a finished current-format `tasks.md` carries `**Closure criterion**` and none carries `**Tests**`
 - **THEN** `startable` answers `ok: true` and exits 0
 
 #### Scenario: An accepted plan can mix tests and closure steps
 
-- **WHEN** the change has `proposal.md`, a mix of test and closure steps in `tasks.md`, a file nested under `specs/` or `.openspec.yaml` with `skip_specs: true`, and no `design.md`
+- **WHEN** the change has `proposal.md`, a finished mix of test and closure steps in `tasks.md`, a file nested under `specs/` or `.openspec.yaml` with `skip_specs: true`, and no `design.md`
 - **THEN** the missing design does not prevent an `ok: true` verdict
 
 #### Scenario: An invalid or reserved name is refused
@@ -206,13 +206,18 @@ The `format` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool
 - **WHEN** the name is not kebab-case or is `archive`
 - **THEN** `startable` answers `ok: false`, exits 1, and touches no path
 
+#### Scenario: Interrupted closure
+
+- **WHEN** all steps have assignments but the marker remains
+- **THEN** startable refuses the plan and directs the caller to `/sai-plan`
+
 ### Requirement: The writeback sub-command records the plan RED's test facts in tasks.md
 
-The `writeback` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool-path> writeback <change-name> --input-file <accepted plan RED report> [--guard "<test path> :: <test name>"]... --json --cwd <project-root>`, SHALL read the report, require it to be a valid `implement` terminal report with status `completed` and a non-empty `plan_tests`, and write into each step with tests a `**Tests**` field (one `- <test path> :: <test name>` bullet per reported test, with ` [regression guard]` appended when the report flags `regression_guard: true` or a `--guard` value names that test) followed by `**Test Command**: <the step's test_command>`, placed after the step's `**Scenarios**` field. It SHALL replace any `**Tests**` and `**Test Command**` the step already carries, so a second run with the same report and the same `--guard` list reports `unchanged` and leaves `tasks.md` byte-identical. It SHALL write nothing and fail with exit 1 when `tasks.md` is in the earlier format, when the report lists a step twice, names a step that `tasks.md` lacks or that has no tests, or omits a step with tests, or when a `--guard` value names a test the report does not list. `--input-file` and `--guard` SHALL belong to `writeback` alone.
+The `writeback` sub-command of `sai/tools/file-manifest.js`, invoked as `node <tool-path> writeback <change-name> --input-file <accepted plan RED report> [--guard "<test path> :: <test name>"]... --json --cwd <project-root>`, SHALL read the report, require it to be a valid `implement` terminal report with status `completed` and a `plan_tests` list (empty only for provisional closure without pending steps), and write into each reported step a `**Tests**` field (one `- <test path> :: <test name>` bullet per reported test, with ` [regression guard]` appended when the report flags `regression_guard: true` or a `--guard` value names that test) followed by `**Test Command**: <the step's test_command>`, preserving unreported steps. On marked plans the tool SHALL return `plan: incomplete` until every scenario step has both citations and command. Final accepted write-back SHALL remove the marker and all temporary scenario fields and return `plan: complete`. It SHALL replace any `**Tests**` and `**Test Command**` the step already carries, so a second applicable run with the same report and the same `--guard` list reports `unchanged` and leaves `tasks.md` byte-identical. It SHALL write nothing and fail with exit 1 when `tasks.md` is in the earlier format, when the report lists a step twice, names a step that `tasks.md` lacks or that has no tests, or omits a step with tests outside provisional mode, or when a `--guard` value names a test the report does not list. `--input-file` and `--guard` SHALL belong to `writeback` alone.
 
 #### Scenario: the write-back adds tests and the test command
 
-- **WHEN** Step 1 lists `**Scenarios**` and the accepted report lists two tests and a `test_command` for step 1, and `writeback` runs
+- **WHEN** a non-final Step 1 lists `**Scenarios**` and the accepted report lists two tests and a `test_command` for step 1, and `writeback` runs
 - **THEN** Step 1 carries `**Tests**` with the two `- <path> :: <name>` bullets after its `**Scenarios**`, followed by `**Test Command**` with the reported command
 
 #### Scenario: a coordinator-decided guard is marked
@@ -222,12 +227,12 @@ The `writeback` sub-command of `sai/tools/file-manifest.js`, invoked as `node <t
 
 #### Scenario: the write-back is idempotent
 
-- **WHEN** `writeback` runs a second time with the same report and the same `--guard` list
+- **WHEN** `writeback` runs a second time in the same mode with the same report and the same `--guard` list
 - **THEN** it reports `unchanged` and leaves `tasks.md` byte-identical
 
 #### Scenario: the report omits a step with tests
 
-- **WHEN** Step 2 lists `**Scenarios**` and the report carries no `plan_tests` entry for step 2
+- **WHEN** an unmarked plan’s Step 2 lists `**Scenarios**` and the report carries no `plan_tests` entry for step 2
 - **THEN** `writeback` reports an error naming step 2, exits 1, and writes nothing
 
 #### Scenario: an earlier-format plan is refused
@@ -235,9 +240,14 @@ The `writeback` sub-command of `sai/tools/file-manifest.js`, invoked as `node <t
 - **WHEN** `tasks.md` carries `## Required Documentation` and `writeback` runs
 - **THEN** it reports that `tasks.md` is in the earlier format, exits 1, and writes nothing
 
+#### Scenario: Partial assignment
+
+- **WHEN** an accepted turn updates the first of two pending steps
+- **THEN** the tool writes citations and command together, keeps both checkboxes unchecked and leaves the next step pending
+
 ### Requirement: The design steps delegate the manifest fold to the tool
 
-After Tasks is fully written, `sai/commands/design/steps/tasks.md` SHALL direct the design worker to run `file-manifest.js fold` and treat a non-zero exit as blocking until Files Affected entries are corrected. The tasks step SHALL NOT carry the fold transition table in prose. The design step SHALL NOT plan, author, or pre-fill manifest lines or a placeholder.
+After Tasks is fully written, `sai/commands/design/steps/tasks.md` SHALL direct the plan RED worker to run `file-manifest.js fold` and treat a non-zero exit as blocking until Files Affected entries are corrected. The tasks step SHALL NOT carry the fold transition table in prose. The design step SHALL NOT plan, author, or pre-fill manifest lines or a placeholder.
 
 The tool's fold and verify semantics, design manifest generation, and design-step error handling are unchanged.
 

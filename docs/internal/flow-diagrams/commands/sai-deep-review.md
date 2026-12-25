@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 84.0k; with every on-demand file: 271.4k. |
+| Size | Always loaded: 84.0k; with every on-demand file: 273.0k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 84.0k; with every on-demand file: 271.4k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 84.0k; with every on-demand file: 273.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 27 conditional, 5 skills, 0 unresolved, 271.4k chars
+graph: 1 entries, 41 nodes, 28 conditional, 5 skills, 0 unresolved, 272.9k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.3k)
@@ -182,13 +182,14 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/commands/audit/coordinator.md  (4.6k)
-    ? sai/commands/implement/coordinator.md  (53.6k)
+    ? sai/commands/implement/coordinator.md  (51.3k)
       ? [skill] budget-executor
       ? [skill] budget-explorer
       ? sai/policies/test-execution.md  (16.8k)
         ? sai/policies/tool-results.md  (3.2k)
       ? sai/policies/incremental-review.md  (4.5k)
       ? sai/policies/artifact-review-contract.md  (4.8k)
+      ? sai/policies/context-rotation.md  (3.9k)
       ? sai/orchestration/workers/bindings/green-worker.md  (1.8k)
       ? sai/commands/implement/proof.md  (3.5k)
       ? sai/orchestration/workers/bindings/red-worker.md  (1.8k)
@@ -234,28 +235,29 @@ flowchart LR
         N20["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N21["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N22["🔗 commands/audit/coordinator.md (4.6k)<br/>audit cycle"]
-        N23["🔗 commands/implement/coordinator.md (53.6k)<br/>implement segment"]
+        N23["🔗 commands/implement/coordinator.md (51.3k)<br/>implement segment"]
         N24["🔗 budget-executor skill"]
         N25["🔗 budget-explorer skill"]
         N26["policies/test-execution.md (16.8k)<br/>choose, run, classify tests"]
         N27["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N28["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N29["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
-        N30["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]
-        N31["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
-        N32["🔗 orchestration/workers/bindings/red-worker.md (1.8k)<br/>binding: creates sai-3-red-worker"]
-        N33["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
-        N34["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
-        N35["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
-        N36["🔗 commands/build/expert-checkpoint.md (17.3k)<br/>expert and review stages"]
-        N37["🔗 commands/build/coordinator.md (16.5k)<br/>build card"]
-        N38["policies/unattended-run.md (2.1k)"]
-        N39["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
-        N40["policies/question-rounds.md (2.4k)"]
-        N41["policies/question-context.md (2.0k)<br/>question shape"]
-        N42["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
-        N43["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N44["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
+        N30["policies/context-rotation.md (3.9k)"]
+        N31["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]
+        N32["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
+        N33["🔗 orchestration/workers/bindings/red-worker.md (1.8k)<br/>binding: creates sai-3-red-worker"]
+        N34["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
+        N35["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
+        N36["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
+        N37["🔗 commands/build/expert-checkpoint.md (17.3k)<br/>expert and review stages"]
+        N38["🔗 commands/build/coordinator.md (16.5k)<br/>build card"]
+        N39["policies/unattended-run.md (2.1k)"]
+        N40["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
+        N41["policies/question-rounds.md (2.4k)"]
+        N42["policies/question-context.md (2.0k)<br/>question shape"]
+        N43["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
+        N44["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
+        N45["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -287,22 +289,23 @@ flowchart LR
     N23 --> N28
     N23 --> N29
     N23 --> N30
-    N23 -.->|"first worker run of a step's tests"| N31
-    N23 -.->|"a step first needs a test written or corrected"| N32
-    N23 -.->|"Close 1, audit finding fixed"| N33
-    N23 -.->|"Close 2, a deviation qualifies"| N34
-    N23 -.->|"Close 3, invoked directly"| N35
-    N2 -.->|"applied auto or ask after the fix segment"| N36
-    N2 -.->|"final verification, segment 5 ran"| N37
-    N37 -.->|"on demand"| N38
-    N37 -.->|"when publication choice or target needs it"| N39
-    N37 -.->|"on demand"| N40
-    N37 -.->|"on demand"| N41
-    N37 -.->|"after the final commit"| N42
-    N37 -.->|"answer yes or draft, build completed"| N43
-    N37 -.->|"on demand"| N44
+    N23 --> N31
+    N23 -.->|"first worker run of a step's tests"| N32
+    N23 -.->|"a step first needs a test written or corrected"| N33
+    N23 -.->|"Close 1, audit finding fixed"| N34
+    N23 -.->|"Close 2, a deviation qualifies"| N35
+    N23 -.->|"Close 3, invoked directly"| N36
+    N2 -.->|"applied auto or ask after the fix segment"| N37
+    N2 -.->|"final verification, segment 5 ran"| N38
+    N38 -.->|"on demand"| N39
+    N38 -.->|"when publication choice or target needs it"| N40
+    N38 -.->|"on demand"| N41
+    N38 -.->|"on demand"| N42
+    N38 -.->|"after the final commit"| N43
+    N38 -.->|"answer yes or draft, build completed"| N44
+    N38 -.->|"on demand"| N45
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41,N42,N43,N44 lazy
+    class N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41,N42,N43,N44,N45 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

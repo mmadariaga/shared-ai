@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 56.5k; with every on-demand file: 180.8k. |
+| Size | Always loaded: 56.5k; with every on-demand file: 188.3k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -113,7 +113,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 131.9k; with every on-demand file: 131.9k.
+**Prompts:** Always loaded: 138.2k; with every on-demand file: 138.2k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -126,8 +126,8 @@ sequenceDiagram
     participant C as /sai-plan<br/>plan/coordinator.md (8.4k)<br/>plan/cycle.md (10.6k)
     box rgba(37,99,235,0.12) Subagents
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (6.4k)
-        participant D as sai-2-design-worker<br/>design/worker.md (5.7k)
-        participant R as sai-2-red-worker<br/>design/red-worker.md (5.6k)
+        participant D as sai-2-design-worker<br/>design/worker.md (5.6k)
+        participant R as sai-2-red-worker<br/>design/red-worker.md (8.5k)
         participant X as sai-expert-worker<br/>expert/worker.md (10.6k)
     end
     U->>C: /sai-plan <document | name | URL>
@@ -139,7 +139,7 @@ sequenceDiagram
     Note over C: proof: plan/validation.md (6.0k)
     C->>S: Spec brief template with active step and run inputs
     S-->>C: Spec artifacts and proof, then dispose Spec
-    Note over C: Design: design/coordinator.md (12.4k), bindings/design-worker.md (1.8k)
+    Note over C: Design: design/coordinator.md (16.0k), bindings/design-worker.md (1.8k)
     C->>D: same feedback and verified research
     D-->>C: design + verified Test Command + proof, then dispose
     Note over C: bindings/design-red-worker.md (1.8k) for all plans
@@ -200,12 +200,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.5k; with every on-demand file: 180.8k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.5k; with every on-demand file: 188.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 28 conditional, 4 skills, 0 unresolved, 180.7k chars
+graph: 1 entries, 37 nodes, 29 conditional, 4 skills, 0 unresolved, 188.2k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (8.4k)
@@ -239,9 +239,10 @@ commands/sai-plan.md  (0.8k)
           ? sai/policies/block-hygiene-judgment.md  (3.4k)
             ? sai/policies/stage-machine-documents.md  (4.5k)
       ? sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
-    ? sai/commands/design/coordinator.md  (12.4k)
+    ? sai/commands/design/coordinator.md  (16.0k)
       ? sai/orchestration/workers/bindings/design-worker.md  (1.8k)
       ? sai/orchestration/workers/bindings/design-red-worker.md  (1.8k)
+      ? sai/policies/context-rotation.md  (3.9k)
     ? sai/commands/plan/stage.md  (4.6k)
     ? sai/policies/change-telemetry.md  (3.8k)
     ? sai/commands/plan/publication.md  (3.0k)
@@ -286,13 +287,14 @@ flowchart LR
         N30["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N31["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N32["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
-        N33["🔗 commands/design/coordinator.md (12.4k)<br/>design segment"]
+        N33["🔗 commands/design/coordinator.md (16.0k)<br/>design segment"]
         N34["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
         N35["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
-        N36["commands/plan/stage.md (4.6k)<br/>expert and final Plan commit"]
-        N37["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
-        N38["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
-        N39["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
+        N36["policies/context-rotation.md (3.9k)"]
+        N37["commands/plan/stage.md (4.6k)<br/>expert and final Plan commit"]
+        N38["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
+        N39["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
+        N40["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -329,12 +331,13 @@ flowchart LR
     N2 -.->|"design segment starts"| N33
     N33 --> N34
     N33 --> N35
-    N2 -.->|"both segments completed"| N36
-    N2 -.->|"close"| N37
-    N2 -.->|"answer yes, both segments done"| N38
-    N2 -.->|"on demand"| N39
+    N33 --> N36
+    N2 -.->|"both segments completed"| N37
+    N2 -.->|"close"| N38
+    N2 -.->|"answer yes, both segments done"| N39
+    N2 -.->|"on demand"| N40
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N9,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39 lazy
+    class N9,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
