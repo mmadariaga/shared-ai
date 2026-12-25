@@ -57,6 +57,6 @@ test('the threshold setting takes a positive integer and warns on any other valu
     const { value: used, warnings } = read(value);
     assert.equal(used, null, String(value));
     assert.equal(warnings.length, 1, String(value));
-    assert.match(warnings[0], /implement\.greenHandoffTokens .*positive integer; the threshold stays at 300000 tokens/);
+    assert.match(warnings[0], /implement\.greenHandoffTokens .*positive integer; the threshold stays at 200000 tokens/);
   }
 });

@@ -33,6 +33,19 @@ Write to `openspec/changes/{resolved_change_name}/design.md`, in the style of th
 
 `## Learnings Corrections` is a section the design phase never writes: only the implement segment's close appends it. A rerun keeps it as it is. A change whose `.openspec.yaml` sets `skip_specs: true` has no specs: reference the statements of `proposal.md`'s What Changes for requirements. No artifact carries `## Target State` or `### File Manifest`: the plan RED writes the manifest into `tasks.md`.
 
+## Provisional tasks.md
+
+After `design.md` is written and verified, write `openspec/changes/{resolved_change_name}/tasks.md` as the provisional plan that the plan RED completes step by step. The file is provisional until the plan RED's final accepted write-back: it carries the incomplete-plan marker, so `/sai-build` refuses the change until then. You group the scenarios of the specs into steps; the plan RED decides the tests and the interfaces.
+
+- Line 1 is the marker `<!-- sai-plan: incomplete -->`, exactly as written, before the title.
+- Each step is `## Step N: <title>`, then its task line `- [ ] Step N: <title>` (one unchecked checkbox, never `- [x]`), then an empty `**Tests**:` field and a `**Scenarios**:` field that lists the exact titles of the scenarios the step covers, one bullet each. The step's title is a short planning phrase: no description, no `**Files Affected**`, no `**What Changes**`.
+- Every scenario of `specs/**` (or, with `skip_specs: true`, every statement of `proposal.md`'s What Changes) sits in exactly one step. Order the steps by dependency, and size each one as one logical commit.
+- For work without tests (including the no-runner sentinel), group the requirements into closure steps instead, with no `**Scenarios**` field. RED completes them at closure.
+
+On resume the marker already stands: preserve finished numbers, scenario titles, citations, guards and commands. Reconcile only pending work; if no step is pending, leave closure to RED. On a new rerun of a finished plan, reconstruct the provisional groups from the approved scenarios and existing citations, retaining correct code and tests for reuse. Return the groups for step-by-step verification with empty test slots, not a whole-plan RED turn.
+
+Add no `**Test Command**` or `## Implementation Context`: the plan RED and its write-back write them.
+
 ## Verify the Test Command
 
 Take the draft from the shared resolver: `node <tool> command --cwd <project-root>` (`test-select.js`, resolved per `@sai/policies/tool-resolution.md`; pass no `--change`, because `tasks.md` does not exist yet). A `found` answer gives the command and its `scoping_idiom`; `none` gives the sentinel `None — no test runner in this project`; `ambiguous` lists the candidates, which your research settles. When `SAI_LEARNINGS.md` has a **Test Command** section, compare it: when the two disagree, take its command line only (never the `*Observed:*` line or a bullet marker), because an entry wins over contradicting findings (`sai-learnings-consumption.md`).

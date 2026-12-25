@@ -136,6 +136,16 @@ function hasNotApplicableHeading(filePath) {
   }
 }
 
+/** Whether tasks.md is a provisional plan that the plan RED has not finished (its incomplete-plan marker stands). */
+function isPlanIncomplete(filePath) {
+  if (!pathExists(filePath)) return false;
+  try {
+    return require('./file-manifest.js').isProvisional(fs.readFileSync(filePath, 'utf8'));
+  } catch (err) {
+    return false;
+  }
+}
+
 /**
  * Count task progress in tasks.md: checked / total tasks
  * Returns "X/Y" or empty string if file doesn't exist or holds no checkboxes
@@ -217,7 +227,7 @@ function specsCellFor(statuses, specsApproved) {
  *
  * Returns: {cells, specsCell, implProgress, next}
  */
-function derivePanelCells(statuses, openspecYaml, auditNotApplicableFlags, taskProgress) {
+function derivePanelCells(statuses, openspecYaml, auditNotApplicableFlags, taskProgress, planIncomplete = false) {
   const specsApproved = openspecYaml && openspecYaml.approval_specs_approved_at ? true : false;
 
   // Build cells for each artifact and track audit statuses
@@ -243,7 +253,7 @@ function derivePanelCells(statuses, openspecYaml, auditNotApplicableFlags, taskP
   const specsCell = specsCellFor(statuses, specsApproved);
 
   // Resolve Next
-  const next = resolveNext(statuses, specsApproved, taskProgress, auditStatus);
+  const next = resolveNext(statuses, specsApproved, taskProgress, auditStatus, planIncomplete);
 
   return { cells, specsCell, implProgress: taskProgress, next };
 }
@@ -253,7 +263,7 @@ function derivePanelCells(statuses, openspecYaml, auditNotApplicableFlags, taskP
  * taskProgress is the tasks.md progress string "X/Y" or empty string
  * auditStatus is an object mapping audit name to boolean (true = satisfied)
  */
-function resolveNext(statuses, specsApproved, taskProgress, auditStatus) {
+function resolveNext(statuses, specsApproved, taskProgress, auditStatus, planIncomplete = false) {
   // A skipped specs artifact is satisfied: it has no files and nothing to approve.
   if (!statuses.specs.skipped) {
     // specs absent
@@ -269,6 +279,11 @@ function resolveNext(statuses, specsApproved, taskProgress, auditStatus) {
 
   // approved, design or tasks absent
   if (!statuses.design.present || !statuses.tasks.present) {
+    return '/sai-plan';
+  }
+
+  // a provisional tasks.md: the plan RED has not written every step's tests yet
+  if (planIncomplete) {
     return '/sai-plan';
   }
 
@@ -324,6 +339,7 @@ function renderPanel(cwd, changeName) {
   const changesDir = path.join(cwd, 'openspec', 'changes', changeName);
   const openspecYaml = readOpenspecYaml(path.join(changesDir, '.openspec.yaml'));
   const implProgress = countTaskProgress(path.join(changesDir, 'tasks.md'));
+  const planIncomplete = isPlanIncomplete(path.join(changesDir, 'tasks.md'));
 
   // Check which audits have "## Not Applicable" heading
   const auditNotApplicableFlags = {};
@@ -332,7 +348,7 @@ function renderPanel(cwd, changeName) {
   }
 
   // Pure derivation: compute all cells and Next hint
-  const derived = derivePanelCells(statuses, openspecYaml, auditNotApplicableFlags, implProgress);
+  const derived = derivePanelCells(statuses, openspecYaml, auditNotApplicableFlags, implProgress, planIncomplete);
   const cells = derived.cells;
   const specsCell = derived.specsCell;
   const next = derived.next;
@@ -507,6 +523,7 @@ async function renderBulk(cwd, gatherFn, listFn) {
       const openspecYaml = readOpenspecYaml(path.join(changesDir, '.openspec.yaml'));
       const specsApproved = openspecYaml && openspecYaml.approval_specs_approved_at ? true : false;
       const implProgress = countTaskProgress(path.join(changesDir, 'tasks.md'));
+      const planIncomplete = isPlanIncomplete(path.join(changesDir, 'tasks.md'));
 
       // Build cells
       const cells = {};
@@ -531,7 +548,7 @@ async function renderBulk(cwd, gatherFn, listFn) {
       const specsCell = specsCellFor(statuses, specsApproved);
 
       // Resolve Next
-      const next = resolveNext(statuses, specsApproved, implProgress, auditStatus);
+      const next = resolveNext(statuses, specsApproved, implProgress, auditStatus, planIncomplete);
 
       rows.push({
         change: changeName,

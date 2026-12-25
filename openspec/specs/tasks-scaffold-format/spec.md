@@ -7,19 +7,20 @@ TBD - created by archiving change tasks-as-scaffold. Update Purpose after archiv
 
 ### Requirement: tasks-artifact-format
 
-The active task-generation step SHALL remain the sole authority for the narrative task scaffold, the progress checkbox, the per-kind step fields, and the mandatory trailing section. `tasks.md` SHALL be a planning document whose only checkbox markers are one `- [ ] Step N:` progress line per step, which `/sai-3-implement` checks off as each step is committed. `tasks.md` SHALL record only what the code of the plan RED does not express.
+The design step SHALL supply a provisional scaffold marked `<!-- sai-plan: incomplete -->`. The active task-generation step SHALL be the authority for the narrative task scaffold, the progress checkbox, the per-kind step fields, and the mandatory trailing section. `tasks.md` SHALL be a planning document whose only checkbox markers are one `- [ ] Step N:` progress line per step, which `/sai-3-implement` checks off as each step is committed. `tasks.md` SHALL record only what the code of the plan RED does not express.
 
-The file SHALL contain one numbered section per implementation step, of one of two kinds. A step with tests changes behavior that a test can pin and SHALL be structured as:
+The provisional file SHALL provide empty `**Tests**:` slots and temporary `**Scenarios**:` title bullets on scenario-bearing steps. Only final accepted write-back SHALL remove those temporary fields and the marker. The finished file SHALL contain one numbered section per implementation step, of one of two kinds. A step with tests changes behavior that a test can pin and SHALL be structured as:
 
     ## Step N: <title>
 
     - [ ] Step N: <title>
 
-    **Scenarios**:
-    - <title of a spec scenario the step covers>
-    - <short title of an edge behavior the step must prove>
+    **Tests**:
+    - <path> :: <test name>
 
-For a change whose `.openspec.yaml` sets `skip_specs: true`, the `**Scenarios**` bullets SHALL be short titles of the statements of the proposal's What Changes that the step covers. After the plan RED, the deterministic write-back of `file-manifest.js` SHALL add `**Tests**` and `**Test Command**` after `**Scenarios**`; the design agent SHALL NOT write those two fields by hand.
+    **Test Command**: <command>
+
+For a change whose `.openspec.yaml` sets `skip_specs: true`, the `**Scenarios**` bullets SHALL be short titles of the statements of the proposal's What Changes that the step covers. After each accepted turn `file-manifest.js` SHALL write tests and command together, preserving unaffected steps.
 
 A step without tests changes files that no test can usefully pin (documentation, prompts, declarative configuration, glue code) and SHALL be structured as:
 
@@ -37,7 +38,7 @@ A step without tests changes files that no test can usefully pin (documentation,
 
     **Closure criterion**: <one checkable sentence that states when the step is done>
 
-A step that changes tested code and also untested files SHALL be split, so the untested files go to a step without tests. The fields after the progress checkbox line SHALL be a closed set per kind: `**Scenarios**`, then the written-back `**Tests**` and `**Test Command**`, for a step with tests; `**Files Affected**`, `**What Changes**`, and `**Closure criterion**` for a step without tests. No step SHALL carry `**What Will Be Done**`, `**Testing Strategy**`, or `**Existing Tests Broken**`, and no other field SHALL be invented by the design agent. `**Verified**` SHALL be the one field `/sai-3-implement` writes: the coordinator adds it directly after a `**Closure criterion**` when it closes the step, holding the observed result of that criterion or `not checked — <reason>`, and the design agent SHALL NOT write it.
+A step that changes tested code and also untested files SHALL be split, so the untested files go to a step without tests. The fields after the progress checkbox line SHALL be a closed set per kind: the written-back `**Tests**` and `**Test Command**`, for a step with tests; `**Files Affected**`, `**What Changes**`, and `**Closure criterion**` for a step without tests. No step SHALL carry `**What Will Be Done**`, `**Testing Strategy**`, or `**Existing Tests Broken**`, and no other field SHALL be invented by the design agent. `**Verified**` SHALL be the one field `/sai-3-implement` writes: the coordinator adds it directly after a `**Closure criterion**` when it closes the step, holding the observed result of that criterion or `not checked — <reason>`, and the design agent SHALL NOT write it.
 
 The progress checkbox line SHALL sit directly beneath its `## Step N:` heading, SHALL be written unchecked as `- [ ] Step N: <title>`, and SHALL never be written as `- [x]` at generation. No other checkbox line SHALL appear in the file.
 
@@ -123,7 +124,7 @@ After all implementation steps, the file SHALL end with one mandatory section, `
 
 #### Scenario: a step with tests carries only its scenarios before the write-back
 - **WHEN** `sai-2-design-worker` writes a step whose behavior a test can pin
-- **THEN** the step carries its checkbox and `**Scenarios**`, and no `**Routing**` line, `**Files Affected**`, `**What Changes**`, `**Tests**`, or `**Test Command**`
+- **THEN** the step carries its provisional checkbox, empty `**Tests**:` and `**Scenarios**`, and no `**Routing**` line, `**Files Affected**`, `**What Changes**`, or `**Test Command**`
 
 #### Scenario: a step mixing tested code and documentation is split
 - **WHEN** a planned change touches tested code and also a documentation file

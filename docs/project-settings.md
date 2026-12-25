@@ -37,7 +37,8 @@ The file is JSON with comments and trailing commas allowed. Setting ids are dott
 | `explore.chatPublicLanguage` | A language name, preferably its endonym, or `English` | Chat language of the `sai-*` commands and the segments they run, from the first explanatory message |
 | `warming` | An object with `defaults` and `rules`, or one block per harness (`claude`, `opencode`) with that shape and a global fallback; see [Cache warming](#cache-warming) | Every SAI agent that keeps its prompt cache warm (`sai/policies/cache-warming.md`) |
 | `experimental.changeTelemetry` | `true` or `false`; see [Change telemetry](#change-telemetry) | `/sai-plan`, `/sai-build`, and the `/sai-explore` in-session routes, on Claude Code and opencode |
-| `implement.greenHandoffTokens` | A positive integer of context tokens; an absent key means 300000, and an invalid value or `ask` warns and means 300000; see [GREEN rotation](#green-rotation) | `/sai-build` and `/sai-deep-review`, which rotate their GREEN worker at a step close |
+| `implement.greenHandoffTokens` | A positive integer of context tokens; an absent key means 200000, and an invalid value or `ask` warns and means 200000; see [GREEN rotation](#green-rotation) | `/sai-build` and `/sai-deep-review`, which rotate their GREEN worker at a step close |
+| `plan.redHandoffTokens` | A positive integer of context tokens; an absent key means 200000, and an invalid value or `ask` warns and means 200000; see [Plan RED rotation](#plan-red-rotation) | `/sai-plan`, which rotates its Plan RED worker between two steps of `tasks.md` |
 
 Both `explore.*` language ids and `pr.language` accept any non-empty string as the language name; the endonym is recommended and never checked. `English`, `none`, and `ask` match case-insensitively, and the tool returns `English` in canonical form. In `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, and `pr.language`, `none` is invalid.
 
@@ -136,9 +137,13 @@ Set `warming` by editing its key in `.sai/settings.jsonc`, or in `.sai/settings.
 
 The `/sai-context-cache-ttl-benchmark` command turns warming off in `.sai/settings.local.jsonc` while it measures and restores the file afterwards; see its [command page](commands/sai-context-cache-ttl-benchmark.md#warming-override).
 
+## Plan RED rotation
+
+`plan.redHandoffTokens` is the context size, in tokens, above which the Plan RED worker of `/sai-plan` is replaced between two steps of the plan, so its context does not keep growing across a long plan. The plan RED works one step of the provisional `tasks.md` at a time; after a step closes, and while a step is still pending, the worker is replaced when its context is above the threshold. The replacement receives a hand-off that the old worker writes, and the next step continues with the new worker. A step in progress is never interrupted, and a rotation is not counted as a failed attempt. Both rotation thresholds follow the same rules; see [GREEN rotation](#green-rotation).
+
 ## GREEN rotation
 
-`implement.greenHandoffTokens` is the context size, in tokens, above which the GREEN worker of `/sai-build` and `/sai-deep-review` is replaced after a step it worked on closes, so its context does not keep growing over a long run. The replacement receives a hand-off that the old worker writes, and the next step continues with the new worker. The coordinator reads the value once at the start of each implement segment. The setting has no row in the post-setup menu: edit it by hand in `.sai/settings.jsonc`. A step in progress is never interrupted, and a rotation is not counted as a failed attempt.
+`implement.greenHandoffTokens` is the context size, in tokens, above which the GREEN worker of `/sai-build` and `/sai-deep-review` is replaced after a step it worked on closes, so its context does not keep growing over a long run. The replacement receives a hand-off that the old worker writes, and the next step continues with the new worker. The coordinator reads the value once at the start of each implement segment. Both rotation settings default to 200000 tokens, and a value set in the project settings is kept. The setting has no row in the post-setup menu: edit it by hand in `.sai/settings.jsonc`. A step in progress is never interrupted, and a rotation is not counted as a failed attempt.
 
 ## Change telemetry
 

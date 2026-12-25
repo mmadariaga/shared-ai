@@ -7,12 +7,12 @@ TBD - created by archiving change green-worker-context-rotation. Update Purpose 
 
 ### Requirement: Rotation threshold setting
 
-The implement segment SHALL read the setting `implement.greenHandoffTokens` once, at its start. The setting SHALL be a positive integer. When it is absent, the threshold SHALL be 300000. When it is invalid, including the string `ask`, the segment SHALL show a warning once and use 300000.
+The implement segment SHALL read the setting `implement.greenHandoffTokens` once, at its start. The setting SHALL be a positive integer. When it is absent, the threshold SHALL be 200000. When it is invalid, including the string `ask`, the segment SHALL show a warning once and use 200000.
 
 #### Scenario: Invalid threshold
 
 - **WHEN** the project sets `implement.greenHandoffTokens` to a value that is not a positive integer
-- **THEN** the segment SHALL show one warning and SHALL compare the context figures with 300000
+- **THEN** the segment SHALL show one warning and SHALL compare the context figures with 200000
 
 ### Requirement: Rotation at step close
 

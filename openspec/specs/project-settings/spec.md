@@ -7,7 +7,7 @@ TBD - created by archiving change project-settings-backlog. Update Purpose after
 
 ### Requirement: Read-only project settings reader
 
-`sai/tools/project-settings.js` SHALL be a CommonJS module and CLI that uses only Node built-ins and reads `.sai/settings.jsonc` from the project root that the settings root location resolves, together with the optional `.sai/settings.local.jsonc` that overrides it key by key; these two files SHALL be its only settings sources. It SHALL be the single source of the setting id catalogue, its validation, its canonical forms, and its presentation fields, and it SHALL NOT write any file. The catalogue SHALL contain exactly `warming`, `experimental.changeTelemetry`, `backlog.provider`, `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.provider`, `pr.repository`, `pr.organization`, `pr.project`, `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, `expert.explore`, `expert.plan`, `expert.build`, and `expert.deepReview`, where a setting id is the dotted key path inside the file's top-level object, except `warming`, whose whole object value is one setting. A catalogue entry MAY declare a normalization that maps a valid value to the value the reader returns. The reader SHALL NOT read `.to-backlog.json`. A `readPr` function SHALL return the `pr.*` values as a to-pr `config` object, separate from the `backlog.*` values that `readBacklog` returns.
+`sai/tools/project-settings.js` SHALL be a CommonJS module and CLI that uses only Node built-ins and reads `.sai/settings.jsonc` from the project root that the settings root location resolves, together with the optional `.sai/settings.local.jsonc` that overrides it key by key; these two files SHALL be its only settings sources. It SHALL be the single source of the setting id catalogue, its validation, its canonical forms, and its presentation fields, and it SHALL NOT write any file. The catalogue SHALL contain `warming`, `experimental.changeTelemetry`, `backlog.provider`, `backlog.repository`, `backlog.project`, `backlog.organization`, `pr.provider`, `pr.repository`, `pr.organization`, `pr.project`, `explore.readyToProposeLanguage`, `explore.chatPublicLanguage`, `expert.explore`, `plan.redHandoffTokens`, `implement.greenHandoffTokens`, `expert.plan`, `expert.build`, and `expert.deepReview`, where a setting id is the dotted key path inside the file's top-level object, except `warming`, whose whole object value is one setting. Both hand-off thresholds SHALL accept positive integers only. Each segment SHALL use 200000 tokens for an absent or invalid value, warning once for invalid input. A catalogue entry MAY declare a normalization that maps a valid value to the value the reader returns. The reader SHALL NOT read `.to-backlog.json`. A `readPr` function SHALL return the `pr.*` values as a to-pr `config` object, separate from the `backlog.*` values that `readBacklog` returns.
 
 #### Scenario: Missing settings file
 - **WHEN** neither `.sai/settings.jsonc` nor `.sai/settings.local.jsonc` exists in the project root
@@ -36,6 +36,11 @@ TBD - created by archiving change project-settings-backlog. Update Purpose after
 #### Scenario: Change telemetry key resolves to a dotted id
 - **WHEN** the file contains `{"experimental": {"changeTelemetry": true}}`
 - **THEN** the reader returns `experimental.changeTelemetry` with the value `true` and `source: setting`
+
+#### Scenario: Explicit thresholds
+
+- **WHEN** the project sets valid RED and GREEN thresholds
+- **THEN** each segment uses its own configured value instead of 200000
 
 ### Requirement: JSONC parsing
 

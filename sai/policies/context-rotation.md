@@ -1,0 +1,19 @@
+# Context rotation
+
+A long run keeps one worker for every step, so its context grows with each step. The coordinator rotates a worker that passes a size threshold: it asks the worker for a hand-off, and a successor of the same role continues from the brief and that hand-off. The rules are the same for every rotated role. The caller names the role-specific parts in its section: the role, its threshold setting, what the last step is, the hand-off request, the successor's creation, and what the run's close does with a pending hand-off.
+
+Terms. **Rotated worker**: the worker whose context passed the threshold. **Successor**: the worker of the same role that takes its place. **Hand-off**: the file the rotated worker writes at the path the coordinator chooses, for its successor.
+
+## Rules
+
+- A rotation happens between steps only. A step in progress is never rotated: the same worker finishes it, fix rounds included. A rotation spends no attempt, is no obstacle, and is recorded with its own reason. Each worker is measured on its own.
+1. **Measure.** After a step that the worker worked on closes, run `node sai/tools/context-size.js --id <worker handle> --cwd <project root>`, resolved per `tool-resolution.md`, with the handle the run state holds last for the role. Read its `tokens`. When the call fails or prints no `tokens`, show the user one line that names the failure and keep the same worker: the run goes on. A step the worker did not work on is not measured.
+2. **Threshold test.** Read the threshold of the role once at the start of the segment (the caller names the setting and its fallback). Rotate only when `tokens` is greater than the threshold. Otherwise the worker stays.
+3. **Last step.** When the role has no pending step left (the caller names what pending means for it), request no hand-off: the worker stays for the close.
+4. **Hand-off request.** Choose the path `<run directory>/handoff-{role}-{k}.md`, where `k` is the lowest number from 1 whose file does not exist, so a file left by an earlier request never passes for this one. Send the worker the hand-off request of its card: it is not a step, so it carries the envelope lines and the line `Hand-off request: write it to <path>` and no pointer line. Receive its report with the command the envelope names.
+5. **Validate.** The hand-off is valid when its report is accepted and the file exists and is not empty. On an invalid report, a dead worker, or a missing or empty file, write the file yourself at that path at once: the steps done, the files written, and the deviations recorded so far. The rotation goes on. This request is exempt from `subagent-coordinator.md` § Invalid reports and hung workers: it is never sent back for correction and spends no attempt.
+6. **Record.** Emit `handoff` with `path` set to that file, before the rotated worker is disposed.
+7. **Dispose.** Dispose the rotated worker as `subagent-coordinator.md` § Dispose says. Its report directory stays in `run.report_dirs` and closes at the run's close.
+8. **Successor.** The next step that needs the role creates the successor (the caller's worker creation rules). Its creation message carries its first brief and the line `Hand-off: read <path>`. Register it with reason `rotate`, then emit `handoff-received`. A later step may rotate it again.
+9. **No successor.** When no later step needs the role, the caller's close handles the pending hand-off as the caller names it. The rotation never creates a worker that no step needs.
+10. **Resumed run.** On a recovered opening or after a compaction, a run state that holds a pending `handoff` path continues at step 7: the role's last recorded handle is the rotated worker, or a successor whose `handoff-received` was never emitted, so dispose it, then follow step 8 with that path. The successor is registered with `rotate`, not `resume`.

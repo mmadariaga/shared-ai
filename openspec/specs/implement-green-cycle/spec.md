@@ -7,7 +7,7 @@ Defines how the implement segment of `/sai-build` and `/sai-deep-review` turns t
 
 ### Requirement: Implement receives one validated change from its caller
 
-The implement coordinator SHALL accept a caller-supplied accepted `change_name`, an optional `parent_branch`, and the successful `sai-state build-open` verdict with the held id and generation as same-session values. It SHALL own no entry validation, resolve no change, run no change picker, ask nothing at Start, parse no `/sai-build` option, and run no opening, dirty-baseline, report-directory, or answer-recording logic. It SHALL use the verdict's run directory, report directory, recorded Implement dirty baseline, and recovered state. The caller SHALL own the startability check through the shared read-only `sai/tools/file-manifest.js startable <change-name> --json --cwd <project-root>`: it SHALL require `proposal.md`, `tasks.md`, and at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true`; it SHALL reject a legacy format, an empty plan, and a step that carries neither `**Tests**` nor `**Closure criterion**`; and it SHALL accept closure-only and valid mixed test-and-closure plans. Its refusal SHALL carry the exact message, with `Run /sai-plan {name} again` guidance for an obsolete plan. `/sai-build` SHALL run this check inside its `invocation.js build` entry verdict, and `/sai-deep-review` SHALL run it before its Assessment pass on the change it resolved. A missing `design.md` SHALL be a deviation, not a stop.
+The implement coordinator SHALL accept a caller-supplied accepted `change_name`, an optional `parent_branch`, and the successful `sai-state build-open` verdict with the held id and generation as same-session values. It SHALL own no entry validation, resolve no change, run no change picker, ask nothing at Start, parse no `/sai-build` option, and run no opening, dirty-baseline, report-directory, or answer-recording logic. It SHALL use the verdict's run directory, report directory, recorded Implement dirty baseline, and recovered state. The caller SHALL own the startability check through the shared read-only `sai/tools/file-manifest.js startable <change-name> --json --cwd <project-root>`: it SHALL require `proposal.md`, `tasks.md`, and at least one file under `specs/` or a `.openspec.yaml` that sets `skip_specs: true`; it SHALL reject an incomplete-plan marker, a legacy format, an empty plan, and a step that carries neither `**Tests**` nor `**Closure criterion**`; and it SHALL accept finished closure-only and valid mixed test-and-closure plans. Its refusal SHALL carry the exact message, with `Run /sai-plan {name} again` guidance for an obsolete plan. `/sai-build` SHALL run this check inside its `invocation.js build` entry verdict, and `/sai-deep-review` SHALL run it before its Assessment pass on the change it resolved. A missing `design.md` SHALL be a deviation, not a stop.
 
 #### Scenario: Caller opening supplies the run resources
 
@@ -46,13 +46,18 @@ The implement coordinator SHALL accept a caller-supplied accepted `change_name`,
 
 #### Scenario: A closure-only plan is startable
 
-- **WHEN** every step of `tasks.md` carries `**Closure criterion**` and no step carries `**Tests**`
+- **WHEN** every step of a finished `tasks.md` carries `**Closure criterion**` and no step carries `**Tests**`
 - **THEN** the startability check answers `ok: true` and the implementation proceeds
 
 #### Scenario: A missing design is a deviation
 
 - **WHEN** a startable change has no `design.md`
 - **THEN** the implement coordinator records the missing design as a deviation and does not stop
+
+#### Scenario: A provisional plan cannot start
+
+- **WHEN** a provisional plan looks complete apart from the marker
+- **THEN** the caller refuses it before implementation
 
 ### Requirement: Implement checks each step's plan tests when the step starts
 

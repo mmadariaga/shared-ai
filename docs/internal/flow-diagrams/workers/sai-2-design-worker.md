@@ -13,28 +13,29 @@
 
 Design-lite: writes the approach decisions of an approved change in `design.md`
 (Decisions and Risks / Trade-offs, no signatures) and delivers a verified Test
-Command in its report. The plan RED then decides the interfaces and writes the
-stubs, the tests, and `tasks.md`. The worker is disposed on delivery and waits
+Command and provisional `tasks.md`. Plan RED then decides the interfaces, writes
+stubs and tests, and completes `tasks.md`. Design is disposed on delivery and waits
 for nothing; the expert contrast uses a fresh worker.
 
 ## Flow
 
-**Prompts:** Always loaded: 18.3k; with every on-demand file: 18.3k.
+**Prompts:** Always loaded: 20.0k; with every on-demand file: 20.0k.
 
 ```mermaid
 flowchart TD
     R["Creation message: --report-dir · Active step pointer · brief"] --> IN
-    subgraph DW["design/worker.md (5.7k)"]
+    subgraph DW["design/worker.md (5.6k)"]
         IN["§ Intake (design-intake)<br/>¶ Approve the specs → .openspec.yaml"]
     end
     IN --> RS
     subgraph STEPS["design/steps/*.md (one per pointer)"]
         RS["research.md (4.7k)<br/>§ Inherited research (pointers) · § Codebase research (delegated)"]
-        RS --> DS["steps/design.md (7.9k)<br/>§ Generate design.md"]
+        RS --> DS["steps/design.md (9.7k)<br/>§ Generate design.md"]
         DS -.-> SPP{"§ Spec-problem handling during design<br/>contradiction in proposal/specs?"}
         SPP -->|"coordinator answers in-place"| AM["Amend proposal / specs + audit entry"]
         DS --> TC["§ Verify the Test Command<br/>test-select.js, run until it finds tests"]
-        TC --> CPG["Run Design checks and include proof"]
+        TC --> PT["§ Provisional tasks.md<br/>group scenario titles or preserve finished steps on resume"]
+        PT --> CPG["Run Design checks and include proof"]
     end
     CPG --> DN["§ Done"]
     DN --> DL["§ Delivery<br/>Test Command in notes · disposed on delivery"]
@@ -48,7 +49,7 @@ flowchart TD
 
 > **Links:** [budget-explorer](budget-explorer.md) ·
 > [budget-subagent](budget-subagent.md) (loaded through the `budget` skill) ·
-> [sai-2-red-worker](sai-2-red-worker.md) (decides the interfaces and writes `tasks.md`) ·
+> [sai-2-red-worker](sai-2-red-worker.md) (decides the interfaces and completes `tasks.md`) ·
 > [sai-expert-worker](sai-expert-worker.md) (source of the change list)
 
 ## Load tree
@@ -58,10 +59,10 @@ Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 0 conditional, 2 skills, 0 unresolved, 23.1k chars
-sai/commands/design/worker.md  (5.7k)
+graph: 1 entries, 6 nodes, 0 conditional, 2 skills, 0 unresolved, 23.0k chars
+sai/commands/design/worker.md  (5.6k)
   sai/commands/plan/worker-common.md  (4.3k)
-  sai/commands/design/steps/common.md  (4.0k)
+  sai/commands/design/steps/common.md  (4.1k)
     sai/policies/glossary-format.md  (2.4k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
@@ -71,10 +72,10 @@ sai/commands/design/worker.md  (5.7k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/worker.md (5.7k)"]
+    N0["commands/design/worker.md (5.6k)"]
     subgraph ALWAYS["Always loaded"]
         N1["commands/plan/worker-common.md (4.3k)<br/>plan worker rules"]
-        N2["commands/design/steps/common.md (4.0k)<br/>design step rules"]
+        N2["commands/design/steps/common.md (4.1k)<br/>design step rules"]
         N3["policies/glossary-format.md (2.4k)<br/>glossary index format"]
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]

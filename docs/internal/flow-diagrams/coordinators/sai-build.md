@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 36.1k; with every on-demand file: 236.4k. |
+| Size | Always loaded: 36.1k; with every on-demand file: 238.0k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -55,12 +55,12 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 16.5k; with every on-demand file: 87.5k.
+**Prompts:** Always loaded: 16.5k; with every on-demand file: 85.2k.
 
 ```mermaid
 flowchart TD
     subgraph SEGS["coordinator.md (16.5k) › § Segments"]
-        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (53.6k)<br/>conditional load · build-open before implementation"]]
+        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (51.3k)<br/>conditional load · build-open before implementation"]]
         S1 -->|"failed / stopped / blocked"| ENDB["status: stopped, cause, overrides and warnings · Next step: recovery"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>every answer; its skip rules decide the stages"}
     end
@@ -210,12 +210,12 @@ step reports the branch pushed; otherwise `--push no`.
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 36.1k; with every on-demand file: 236.4k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 36.1k; with every on-demand file: 238.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 34 conditional, 4 skills, 0 unresolved, 236.4k chars
+graph: 1 entries, 37 nodes, 35 conditional, 4 skills, 0 unresolved, 238.0k chars
 sai/commands/build/coordinator.md  (16.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -237,7 +237,7 @@ sai/commands/build/coordinator.md  (16.5k)
   ? sai/policies/question-context.md  (2.0k)
   ? sai/policies/remember.md  (2.8k)
     ? [skill] token-efficient-languages
-  ? sai/commands/implement/coordinator.md  (53.6k)
+  ? sai/commands/implement/coordinator.md  (51.3k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -245,6 +245,7 @@ sai/commands/build/coordinator.md  (16.5k)
     ? sai/policies/finding-state.md  (3.4k)
     ? sai/policies/incremental-review.md  (4.5k)
     ? sai/policies/artifact-review-contract.md  (4.8k)
+    ? sai/policies/context-rotation.md  (3.9k)
     ? sai/orchestration/workers/bindings/green-worker.md  (1.8k)
     ? sai/commands/implement/proof.md  (3.5k)
     ? sai/orchestration/workers/bindings/red-worker.md  (1.8k)
@@ -284,7 +285,7 @@ flowchart LR
         N18["policies/question-context.md (2.0k)<br/>question shape"]
         N19["policies/remember.md (2.8k)<br/>standing session rules"]
         N20["🔗 token-efficient-languages skill"]
-        N21["🔗 commands/implement/coordinator.md (53.6k)<br/>implement segment"]
+        N21["🔗 commands/implement/coordinator.md (51.3k)<br/>implement segment"]
         N22["🔗 budget-executor skill"]
         N23["🔗 budget-explorer skill"]
         N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -292,17 +293,18 @@ flowchart LR
         N26["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
         N27["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N28["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
-        N29["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]
-        N30["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
-        N31["🔗 orchestration/workers/bindings/red-worker.md (1.8k)<br/>binding: creates sai-3-red-worker"]
-        N32["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
-        N33["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
-        N34["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
-        N35["commands/build/expert-checkpoint.md (17.3k)<br/>expert and review stages"]
-        N36["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
-        N37["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
-        N38["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N39["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
+        N29["policies/context-rotation.md (3.9k)"]
+        N30["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]
+        N31["commands/implement/proof.md (3.5k)<br/>worker test runs with execution proof"]
+        N32["🔗 orchestration/workers/bindings/red-worker.md (1.8k)<br/>binding: creates sai-3-red-worker"]
+        N33["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
+        N34["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
+        N35["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
+        N36["commands/build/expert-checkpoint.md (17.3k)<br/>expert and review stages"]
+        N37["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
+        N38["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
+        N39["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
+        N40["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -333,18 +335,19 @@ flowchart LR
     N21 --> N27
     N21 --> N28
     N21 --> N29
-    N21 -.->|"first worker run of a step's tests"| N30
-    N21 -.->|"a step first needs a test written or corrected"| N31
-    N21 -.->|"Close 1, audit finding fixed"| N32
-    N21 -.->|"Close 2, a deviation qualifies"| N33
-    N21 -.->|"Close 3, invoked directly"| N34
-    N0 -.->|"every answer, stages not handled"| N35
-    N35 -.->|"review stage"| N36
-    N0 -.->|"after the final commit"| N37
-    N0 -.->|"answer yes or draft, build completed"| N38
-    N0 -.->|"on demand"| N39
+    N21 --> N30
+    N21 -.->|"first worker run of a step's tests"| N31
+    N21 -.->|"a step first needs a test written or corrected"| N32
+    N21 -.->|"Close 1, audit finding fixed"| N33
+    N21 -.->|"Close 2, a deviation qualifies"| N34
+    N21 -.->|"Close 3, invoked directly"| N35
+    N0 -.->|"every answer, stages not handled"| N36
+    N36 -.->|"review stage"| N37
+    N0 -.->|"after the final commit"| N38
+    N0 -.->|"answer yes or draft, build completed"| N39
+    N0 -.->|"on demand"| N40
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39 lazy
+    class N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

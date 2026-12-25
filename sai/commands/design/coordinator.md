@@ -12,7 +12,7 @@ You are the driver of the segment. The plan coordinator hands you the change nam
 
 ## Goal
 
-Design the change from its approved `proposal.md` and `specs/` into a decisions-only `design.md` with a verified Test Command (design-lite), then into code and `tasks.md`: the plan RED decides the interfaces, writes the stubs and the failing tests of the whole change (the plan tests), and writes `tasks.md`, with no human in the loop. `design.md` records only the approach decisions and risks; no artifact carries a `## Target State`, so stubs and tests are the only source of truth for interfaces. The plan RED's report is the source of the test facts, and a deterministic write-back puts them into `tasks.md`. The segment is done when `design.md` and `tasks.md` exist and satisfy their verification, every tested step of `tasks.md` carries its tests and test command (or every step carries its closure criterion), every plan test exists, carries its scenario's title, and is red by assertion (or marked as a regression guard), and every mechanical check passes. The plan tests are committed failing, never skipped. The command stops before implementation.
+Design the change from its approved `proposal.md` and `specs/` into a decisions-only `design.md` with a verified Test Command (design-lite), then into code and `tasks.md`: the plan RED decides the interfaces, writes the stubs and the failing tests (the plan tests), and completes the provisional `tasks.md` that the design worker wrote, one step at a time, with no human in the loop. `design.md` records only the approach decisions and risks; no artifact carries a `## Target State`, so stubs and tests are the only source of truth for interfaces. The plan RED's report is the source of the test facts, and a deterministic write-back puts them into `tasks.md`. The segment is done when `design.md` and `tasks.md` exist and satisfy their verification, every tested step of `tasks.md` carries its tests and test command (or every step carries its closure criterion), every plan test exists, carries its scenario's title, and is red by assertion (or marked as a regression guard), and every mechanical check passes. The plan tests are committed failing, never skipped. The command stops before implementation.
 
 ## Start
 
@@ -21,7 +21,7 @@ Design the change from its approved `proposal.md` and `specs/` into a decisions-
 
 ## The segment
 
-Design-lite supplies `design.md` and the verified Test Command; plan RED then decides the interfaces, writes the tests and stubs, and writes `tasks.md`.
+Design-lite supplies `design.md` and the verified Test Command; plan RED then decides the interfaces, writes the tests and stubs, and completes the provisional `tasks.md` that the design worker wrote.
 
 ### Phase 1: the design (design-lite)
 
@@ -33,7 +33,7 @@ Fetch `@sai/orchestration/workers/bindings/design-worker.md` and use it. The wor
 Active step: {stage} — follow {next.follow}
 Change: {change-name}
 Mode: {first draft | rerun}
-Goal: Deliver design.md with the verified Test Command and passing Design checks.
+Goal: Deliver design.md, the verified Test Command and provisional tasks.md with passing Design checks. Preserve finished steps on resume.
 Run directory: {absolute plan run directory}
 feedback_file: {absolute feedback path}
 inherited research:
@@ -47,34 +47,58 @@ Protected paths: {the protected paths of plan/cycle.md § Commit, one per line}
 
 ### Phase 2: the plan tests and `tasks.md`
 
-Dispatch plan RED always: it writes `tasks.md`, with or without tests.
+Dispatch plan RED always: it completes `tasks.md`, with or without tests, in step turns or in one turn, as below.
 
-Fetch `@sai/orchestration/workers/bindings/design-red-worker.md` and use it. The worker is `sai-2-red-worker`; its card is `sai/commands/design/red-worker.md`, and it takes its step file through `red-steps@1` like the fix RED. `reset` `red-steps@1`, and open the task message with `Active step: <stage> — follow <next.follow>` from the response (when the store fails, send `sai/commands/implement/steps/red-step.md`, its § Plan brief). The brief names the change, the mode (create, or update in place when the change already has plan tests), the run directory, the verified Test Command (or the sentinel `None — no test runner in this project`), the paths it may write (new test files, fixtures, helpers, the stubs, the existing tests inside the bound of its card, `tasks.md`, and `design.md` for its Decision corrections), and the path `SAI_LEARNINGS.md` when that file exists at the project root. The plan RED worker has its own report directory, the cycle's Reports. Its `plan_tests` and `modified_tests` fields carry the facts below. It owns the Decisions of `design.md` from its start: a Decision it corrects is declared in its `notes`; a correction that would change the specs or the scope returns as `needs_input`.
+Fetch `@sai/orchestration/workers/bindings/design-red-worker.md` and use it. The worker is `sai-2-red-worker`; its card is `sai/commands/design/red-worker.md`, and it takes its step file through `red-steps@1` like the fix RED. `reset` `red-steps@1`, and open the task message with `Active step: <stage> — follow <next.follow>` from the response (when the store fails, send `sai/commands/implement/steps/red-step.md`, its § Plan brief). The plan RED worker has its own report directory, the cycle's Reports. Its `plan_tests` and `modified_tests` fields carry the facts below. It owns the Decisions of `design.md` from its start: a Decision it corrects is declared in its `notes`; a correction that would change the specs or the scope returns as `needs_input`.
+
+Fetch `@sai/policies/context-rotation.md` for Plan RED. Require the provisional marker `<!-- sai-plan: incomplete -->` on delivery, including reruns. Check the scenario partition and preserved assignments before dispatch. Read `plan.redHandoffTokens` once with `node sai/tools/project-settings.js get plan.redHandoffTokens --json --cwd <project root>`; show each warning once in the chat language. Use 200000 for null or failure.
+
+**Handles.** Register the plan RED right after its creation, as the plan run state's `record` (`ref=worker`, `role=red`, the handle, and the reason: `create` for the first worker of the segment, `resume` after a compaction, `rotate` for a successor of a rotation, `replace` for one that takes the place of a worker disposed under an obstacle). A `handoff` and its `handoff-received` are emitted on `plan-run@1` as `context-rotation.md` says.
+
+**Step turns.** `file-manifest.js` answers the plan state through `writeback`'s result field `plan` (`incomplete` or `complete`), and the marker is what `startable` refuses. Each step turn:
+
+1. **Pick.** Send the first pending step: the first `**Scenarios**` step without both test citations and a nonempty step command. If none remains, use **Closure** instead.
+2. **Brief.** Fill the plan RED brief template below with `Mode: step <n>` and the line `Step: <n> — <title>`, followed by the scenario titles, one per line.
+3. **Accept.** Require the first pending step's full facts plus only affected finished steps. Check reasons for reshaping or revisions, unchanged finished numbers and each scenario assigned exactly once. Apply acceptance, modified-tests and step coverage to all reported steps, including reruns of affected tests. For a `needs_input` about reshaping, check the new grouping and refresh the first pending brief. For spec defects use **Unwritable tests**. A failed check is a `plan-tests` attempt sent to the same worker. Before accepting the last step require closure as below.
+4. **Write back.** Run the write-back of § Write-back with the accepted report. Its result `plan` says `incomplete` (the turn goes on) or `complete` (the step turns end; go to step 7).
+5. **Rotate.** Apply context rotation for `red` only between accepted steps with another scenario-bearing step pending.
+6. **Next.** Return to step 1.
+7. **Close the plan.** After the final write-back, the plan has no marker and no `**Scenarios**` field; the segment's checks below run on the whole plan.
+
+**Closure.** The same worker completes all untested steps, Implementation Context and the manifest in the last step turn. With no pending step at entry (including interrupted closure or no tests), send `Mode: close` once, without rotation or replay. Accept `plan_tests: []` for closure alone. Check closure criteria, modified tests, manifest and applicable whole-change coverage before final write-back. Require `plan: complete`, then go to step 7.
+
+**Resume.** Recover assignments, commands and guards from `tasks.md` and prior reasons from accepted reports. Resume at Pick. After compaction or recovery dispose the recorded handle first and register the replacement with `resume`, except that a pending `handoff` takes precedence: follow rule 10 instead.
 
 **Plan RED brief template.** Send after the report envelope. Fill the pointer from `red-steps@1` or use the fallback above. Omit absent optional fields.
 
 ```
 Active step: {stage} — follow {next.follow}
 Change: {change-name}
-Mode: {create | update in place}
+Mode: {step <n> | close}
+Step: {n — title, in a step turn only}
+Scenarios: {the scenario titles of the step, one per line, in a step turn only}
 Run directory: {absolute plan run directory}
 feedback_file: {absolute feedback path}
 Test Command: {the verified Test Command from design-lite, or None — no test runner in this project}
 Scoping idiom: {the scoping idiom from design-lite, when delivered}
-Writable paths: {authorized paths from the list above, one per line}
+Writable paths: {paths authorized by red-worker.md § Allowed files, one per line}
 SAI learnings: {absolute path of SAI_LEARNINGS.md, when it exists at the project root}
 Protected paths: {the protected paths of plan/cycle.md § Commit, one per line}
 ```
 
-**No tests apply.** For non-testable changes or the sentinel, RED writes no tests. For every closure-only plan, including removal of the last test, check each `**Closure criterion**`, modified tests and the artifact gates. Skip test acceptance, scenario coverage and write-back.
+A successor (after a rotation) gets the same brief with its own `Hand-off: read <path>` line, and it finds the test assignments of the finished steps in `tasks.md`.
 
-**Acceptance (E3).** Verify RED's proof per Plan validation against the accepted report and project root. Route failures to plan RED as `plan-tests` attempts. If the specs and code justify an unflagged pass as a guard, record the assumption and supply `--guard` to write-back.
+**Mode of a step turn.** The worker writes the stubs and the tests of the brief's scenarios and reports that one step, its `plan_tests` holding that step's entry (and any finished step it had to correct). The feedback of the user and the gate failures of a later step go to the latest successor, which keeps the tests already assigned (E10).
+
+**No tests apply.** For non-testable changes or the sentinel, including removal of the last test, use Closure. Skip test acceptance, scenario coverage and write-back of test facts. Still run `writeback` with the accepted empty list to finalize the provisional file.
+
+**Acceptance (E3).** Verify RED's proof per Plan validation against the accepted report and project root, for the step's own tests in a step turn. Route failures to plan RED as `plan-tests` attempts. If the specs and code justify an unflagged pass as a guard, record the assumption and supply `--guard` to write-back.
 
 **Modified tests (E5).** Use `plan-git.js snapshot` before and `scope` after each RED intervention, passing the accepted RED report itself as `--changes-report <report> --report-command implement` (its `changed_files` and declared `out_of_scope_fixes` are read from the file, never retyped), with `--test-fixes`, and, as `--test` entries, the paths the brief let it write: the stubs, its new tests, fixtures and helpers, and the existing tests its `modified_tests` lists. `scope` accepts the declared fixes too (`out-of-scope-fixes.md`). An existing-test edit neither listed nor declared then comes back out of scope. Each edit listed in `modified_tests` needs a listed reason naming a real signature that the stubs change or remove, or a real scenario that the specs MODIFY or REMOVE. A removed test is never a runnable citation in `tasks.md`; a step left with no test uses a closure criterion. Return attributable unlisted or out-of-bound edits to RED as `plan-tests` attempts. Leave unrelated work alone.
 
-**Scenario coverage (E6).** Verify RED's coverage per Plan validation. Route missing or ambiguous scenarios to plan RED with their titles as `plan-tests` attempts; a tool error is obstacle `scenario-coverage`.
+**Scenario coverage (E6).** Verify RED's coverage per Plan validation: in a step turn, the step's scenario titles; at the close of the plan, the whole change. Route missing or ambiguous scenarios to plan RED with their titles as `plan-tests` attempts; a tool error is obstacle `scenario-coverage`.
 
-**Write-back.** When the tests, the modified tests, and the scenario coverage are accepted, run `node <tool-path> writeback {name} --input-file <accepted report file> --json --cwd <project-root>` for `file-manifest.js`, adding one `--guard "<test path> :: <test name>"` for each test you decided above to accept as a guard. It replaces the empty `**Tests**:` field of every tested step in `tasks.md` with `**Tests**`, `**Test Command**`, and the `[regression guard]` marks, and it is idempotent: run it again after every later plan RED report, always with the last accepted report and the same `--guard` list. A non-zero exit is an obstacle of `plan-tests`: a step the report omits or names wrongly, or a `tasks.md` the tool calls earlier-format, goes back to plan RED. You never write those fields or marks by hand.
+**Write-back.** For each accepted step or closure run `node <tool-path> writeback {name} --input-file <accepted report file> --json --cwd <project-root>` for `file-manifest.js`, adding `--guard "<test path> :: <test name>"` only for coordinator-decided guards in that report. A failure goes back as `plan-tests`; advance only on success. Merge accepted facts by step, retaining other assignments, guards and modification reasons. Only final write-back removes the marker and temporary fields. After closure send feedback and gate repairs to the latest successor with all assignments; for changed facts require a complete revised report and repeat whole-plan write-back with all applicable guards. Proof-only messages need no write-back.
 
 **Gate failures (E8).** After applicable write-back, run all applicable gates yourself (OpenSpec, cited paths, manifest, coverage, proof). Send design, tasks or test failures to live plan RED, or a fresh worker of that binding with a hand-over. Authorize the specific gate repair in the brief, including non-Decision fixes in `design.md`. No round returns to design-lite.
 

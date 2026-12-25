@@ -7,7 +7,7 @@ Defines how `/sai-2-design` turns the approved specs into a reduced `design.md` 
 
 ### Requirement: The design segment writes the plan documents and then the plan tests
 
-`/sai-2-design` SHALL run two phases in one run. First `sai-2-design-worker` SHALL write the reduced `design.md` and `tasks.md`, which record only what the code of the plan tests does not express; then, when at least one step of `tasks.md` lists `**Scenarios**`, the plan RED worker `sai-2-red-worker` SHALL write the interface stubs for the `path :: signature` entries of `design.md` and the failing tests for the scenarios `tasks.md` lists per step. The design worker SHALL supply the scenario and interface inputs of that brief, and its lifetime SHALL follow the plan cycle: it closes with the segment under an `expert=no` answer and stays through the expert feedback otherwise. The segment SHALL be done only when `design.md` and `tasks.md` exist and pass the design worker's verification, every step of `tasks.md` carries its scenarios with their tests or its closure criterion, every plan test exists, carries its scenario's title, and is red by assertion or marked as a regression guard, every mechanical check passes, and its paths are left on disk for the plan stage.
+`/sai-2-design` SHALL run two phases in one run. First `sai-2-design-worker` SHALL write the reduced `design.md` and provisional `tasks.md`. Plan RED SHALL then decide interfaces and write stubs and failing tests one scenario-bearing step per turn, completing untested work at closure. The segment SHALL be done only when `design.md` and `tasks.md` exist and pass the design worker's verification, every step of `tasks.md` cites its tests or its closure criterion, every plan test exists, carries its scenario's title, and is red by assertion or marked as a regression guard, every mechanical check passes, and its paths are left on disk for the plan stage.
 
 #### Scenario: A change with testable steps gets plan tests
 
@@ -16,8 +16,10 @@ Defines how `/sai-2-design` turns the approved specs into a reduced `design.md` 
 
 #### Scenario: A change of closure criteria only gets no plan RED
 
-- **WHEN** every step of the `tasks.md` the design worker wrote carries a `**Closure criterion**` (documentation or prompts only)
-- **THEN** the coordinator creates no plan RED worker, writes no plan tests, runs no write-back, says so in the closing report, and continues to its close, and the File Manifest folds every step
+The former exclusion now applies to test-writing turns only.
+
+- **WHEN** no tests apply
+- **THEN** Plan RED completes the closure criteria and folds the manifest in one turn without tests or rotation, and the coordinator accepts an empty test list for final write-back
 
 ### Requirement: The coordinator accepts a plan test only when it is red by assertion
 
@@ -81,12 +83,12 @@ When a `/sai-plan` invocation reaches design for a change that already has `desi
 
 ### Requirement: Each tasks.md step names its plan tests or its closure criterion
 
-Every `## Step N` of a `tasks.md` written by `/sai-2-design` SHALL be a step with tests or a step without tests. A step with tests SHALL carry, in order, the progress checkbox and `**Scenarios**` (one bullet per spec scenario title it covers, plus one short title per edge behavior it must prove), and, after the write-back, `**Tests**` (each entry `- <repository-relative test path> :: <test name>`, with ` [regression guard]` appended to a test whose behavior already works) and `**Test Command**` (the command that runs only the step's tests). A step without tests SHALL carry, in order, the progress checkbox, `**Files Affected**` (with change-type tokens), `**What Changes**`, and `**Closure criterion**` (one checkable sentence), and no test field. No step SHALL carry `**Routing**`, `**What Will Be Done**`, or `**Existing Tests Broken**`, and `tasks.md` SHALL carry no `## Required Documentation` section. A step without tests MAY later carry the build-written `**Verified**` field directly after its `**Closure criterion**`; `/sai-2-design` SHALL NOT write that field.
+Every `## Step N` of a finished `tasks.md` written by `/sai-2-design` SHALL be a step with tests or a step without tests. A step with tests SHALL carry, in order, the progress checkbox, `**Tests**` (each entry `- <repository-relative test path> :: <test name>`, with ` [regression guard]` appended to a test whose behavior already works) and `**Test Command**` (the command that runs only the step's tests). A step without tests SHALL carry, in order, the progress checkbox, `**Files Affected**` (with change-type tokens), `**What Changes**`, and `**Closure criterion**` (one checkable sentence), and no test field. No step SHALL carry `**Routing**`, `**What Will Be Done**`, or `**Existing Tests Broken**`, and `tasks.md` SHALL carry no `## Required Documentation` section. A step without tests MAY later carry the build-written `**Verified**` field directly after its `**Closure criterion**`; `/sai-2-design` SHALL NOT write that field.
 
 #### Scenario: A testable step
 
 - **WHEN** a step changes behavior that a test can pin
-- **THEN** the design worker lists its scenarios under `**Scenarios**`, and after the plan RED the write-back adds its tests under `**Tests**` and the command that runs only them under `**Test Command**`
+- **THEN** the design worker temporarily lists its scenario titles under `**Scenarios**`, and after the plan RED the write-back replaces the empty slot with its tests under `**Tests**` and the command that runs only them under `**Test Command**`
 
 #### Scenario: A documentation step
 
@@ -128,17 +130,17 @@ After the plan tests are accepted, the design coordinator SHALL verify the plan 
 
 ### Requirement: A deterministic write-back records the plan test facts in tasks.md
 
-When the plan tests, the modified tests, and the scenario coverage are accepted, the design coordinator SHALL run `file-manifest.js writeback {name} --input-file <accepted report file> --json --cwd <project-root>`, with one `--guard "<test path> :: <test name>"` for each test it decided to accept as a guard, so `**Tests**`, `**Test Command**`, and the `[regression guard]` marks of every step that lists `**Scenarios**` are written from the plan RED's report. It SHALL run the write-back again, with the last accepted report and the same `--guard` list, after every later plan RED report and after any design fix that changes a step. A non-zero exit SHALL be an obstacle of `plan-tests`: a step the report omits or names wrongly goes back to the plan RED, and a `tasks.md` the tool calls earlier-format goes to the design worker as a rewrite. The coordinator SHALL never write those fields or marks by hand. The design mechanical checks SHALL also run `file-manifest.js format {name} --json --cwd <project-root>`, which must answer `current`.
+When the plan tests, the modified tests, and the scenario coverage are accepted, the design coordinator SHALL run `file-manifest.js writeback {name} --input-file <accepted report file> --json --cwd <project-root>`, with one `--guard "<test path> :: <test name>"` for each test it decided to accept as a guard, so `**Tests**`, `**Test Command**`, and the `[regression guard]` marks of every reported step are written from the plan RED's report. It SHALL run the write-back again, after each accepted revision, with guards scoped to that report. It SHALL retain unaffected assignments and use all assignments for post-closure changes. A non-zero exit SHALL be an obstacle of `plan-tests`: a required step the report omits or names wrongly goes back to the plan RED, and a `tasks.md` the tool calls earlier-format goes to the design worker as a rewrite. The coordinator SHALL never write those fields or marks by hand. The design mechanical checks SHALL also run `file-manifest.js format {name} --json --cwd <project-root>`, which must answer `current`.
 
 #### Scenario: Write-back after acceptance
 
 - **WHEN** the coordinator accepts the plan tests, the modified tests, and the scenario coverage
-- **THEN** it runs the write-back with the accepted report, and each step with tests gains `**Tests**` and `**Test Command**` in `tasks.md`
+- **THEN** it runs the write-back with the accepted report, and each reported step gains `**Tests**` and `**Test Command**` in `tasks.md`
 
 #### Scenario: Write-back after a design fix
 
 - **WHEN** a design fix changes a plan test and the plan RED sends a new report
-- **THEN** the coordinator runs the write-back again with that last accepted report and the same `--guard` list
+- **THEN** the coordinator runs the write-back again with that last accepted report and applicable `--guard` values
 
 #### Scenario: The format check fails
 
