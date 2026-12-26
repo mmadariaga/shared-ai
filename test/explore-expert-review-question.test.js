@@ -126,7 +126,7 @@ test('the route question recommends one route, keeps the fixed order, and offers
 test('the Publish and stop close cites both next commands only after a complete publication with a URL', () => {
   const close = section(read(STEP), '## Publish and stop close');
   assert.match(close, /the issue link as `to-backlog` returned it, or the parent and every child for a sliced set/);
-  assert.match(close, /only when the publication is complete with its target URL returned by `to-backlog`, print both commands for a new chat, with no recommendation mark: `\/sai-plan <url>` and `\/sai-direct-build <url>`/);
+  assert.match(close, /only when the publication is complete with its target URL returned by `to-backlog`, print the two commands for a new chat, with no recommendation mark, through § Command blocks: `\/sai-plan` and `\/sai-direct-build`, each with its unattended variant beside it/);
   assert.match(close, /A single proposal, created or updated, uses its own issue URL/);
   assert.match(close, /uses the URL returned for the first pending slice in inventory order/);
   assert.match(close, /repeat the chosen command in a new chat with each next child's own URL after finishing the previous slice/);
@@ -154,8 +154,15 @@ test('both routes hand off through plan-handoff with their own target and start 
   const handoff = section(text, '## Hand-off');
   assert.match(handoff, /stale or you cannot establish a match, add `--placeholder`/);
   assert.match(handoff, /emit `\{intent: route-choice\}` to `explore-slice@1`; a `BLOCKS_STALE` rejection/);
-  assert.match(handoff, /plan-handoff --document-file <export> --target <sai-direct-build\|sai-plan>/);
-  assert.match(handoff, /`sai-direct-build` for `Direct build` and `sai-plan` for `Plan`/);
+  assert.match(handoff, /run § Command blocks for both targets: the chosen route first, then the other one/);
+  const blocks = section(text, '## Command blocks');
+  assert.match(blocks, /plan-handoff --document-file <export> --target <target>/);
+  assert.match(blocks, /On either route, apply .*freshness check only to `sai-direct-build`/);
+  assert.match(blocks, /Run `sai-plan` without `--placeholder`: even for that stale issue, print both Plan URL blocks if eligible, otherwise its single placeholder/);
+  assert.match(blocks, /Print the attended `block` and the `unattended_block` of the same run/);
+  assert.match(blocks, /Beside each unattended URL example and placeholder instruction/);
+  assert.match(blocks, /`\/sai-plan --unattended`: by default it can push and publish a draft request/);
+  assert.match(blocks, /`\/sai-direct-build --unattended`: by default it can push and publish a request ready for review/);
   assert.match(handoff, /`form: placeholder`[^\n]*the placeholder alone is not valid input/);
   assert.match(handoff, /Explore chains no slice and resumes none/);
   assert.equal(text.includes('\n## Leave selector'), false, 'the route selector no longer defines a leave selector');

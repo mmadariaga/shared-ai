@@ -101,9 +101,9 @@ project: `docs/glossary/0000-INDEX.md` (with its context files), `SAI_LEARNINGS.
   issue happens only after an explicit answer: `/sai-archive` asks before its
   push unless `archive.pushAfterRun` or `--push` answers it; `/sai-plan` and
   `/sai-build` publish through their publication gates; `--unattended` on
-  `/sai-plan`, `/sai-build`, and `/sai-archive` is that answer for their pushes
+  `/sai-plan`, `/sai-build`, `/sai-archive`, and `/sai-direct-build` is that answer for their pushes
   and PR publications, and never confirms a force push; `/sai-direct-build` asks
-  its publication question at Start; `/to-pr` and `/to-backlog` publish only
+  its publication question at Start unless `--publish`, `--unattended`, or a setting answers it; `/to-pr` and `/to-backlog` publish only
   after their own confirmation, which `publication.autoApprove` gives in advance. Destructive or
   shared-system actions follow `skills/universal/safe-operations/SKILL.md`.
 - **PR base.** Every PR of this repository targets the version beta branch its

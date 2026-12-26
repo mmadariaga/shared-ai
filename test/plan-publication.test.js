@@ -61,7 +61,8 @@ test('I6 I7 E1 E2 E12: only composed Plan owns the start-of-run publication answ
   assert.match(plan, /--set kind=publication --set value=<yes\|no>/);
   assert.doesNotMatch(plan, /ignored for this run/);
   assert.match(plan, /AskUserQuestion.*question|`question`/);
-  assert.match(plan, /On success .*review `openspec\/changes\/\{name\}\/` and run `\/sai-build \{name\}` in a new chat when ready\./);
+  assert.match(plan, /On success .*review `openspec\/changes\/\{name\}\/` and run `\/sai-build \{name\}` in a new chat when ready, or `\/sai-build \{name\} --unattended`/);
+  assert.match(plan, /--unattended`, which by default can push and publish a request ready for review, subject to Build's publication overrides and guards/);
   assert.doesNotMatch(plan, /build_publish|pr\.publishAfterRun/);
   assert.match(plan, /node <tool-path> plan -- <arguments>/);
   assert.match(fs.readFileSync('sai/tools/invocation.js', 'utf8'), /Cannot start \/sai-\$\{command\}: --publish takes yes, no or draft\./);

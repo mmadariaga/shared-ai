@@ -141,3 +141,17 @@ test('E14: unattended archive accepts exactly one change name', () => {
   }
   assert.equal(archive.parseInvocation('--unattended my-change').request, 'my-change');
 });
+
+test('I2 E2 E3 E6 E8: the unattended policy covers Direct Build defaults, its branch rule, and the closing list', () => {
+  const policy = fs.readFileSync(path.join(repo, 'sai/policies/unattended-run.md'), 'utf8');
+  assert.match(policy, /`\/sai-direct-build` has no store/);
+  assert.match(policy, /a request ready for review for `\/sai-build` and `\/sai-direct-build`/);
+  assert.match(policy, /`\/sai-direct-build` never assigns the issue/);
+  assert.match(policy, /lists each default and each automatic answer applied/);
+  const direct = fs.readFileSync(path.join(repo, 'sai/commands/direct-build/coordinator.md'), 'utf8');
+  assert.match(direct, /no picker or question-tool check.*Go to step 6/);
+  assert.match(direct, /pass `--unattended` to both `to-pr.js push` and `to-pr.js publish`/);
+  assert.match(direct, /Skip publication on detached HEAD/);
+  const issueImport = fs.readFileSync(path.join(repo, 'sai/commands/plan/issue-import.md'), 'utf8');
+  assert.match(issueImport, /\*\*Branch, `\/sai-direct-build`\.\*\* Keep a current change branch `<type>\/<name>` or `<type>\/<id>_<name>`/);
+});

@@ -1,5 +1,5 @@
 ---
-description: Build one change from a change document crystallized by /sai-explore (pasted or supplied with --document-file and --document-hash) or its published issue URL. A change name alone is insufficient. Use /sai-build for a planned change. Accepts --publish yes|no and --expert [no|auto|ask].
+description: Build one change from a change document crystallized by /sai-explore (pasted or supplied with --document-file and --document-hash) or its published issue URL. A change name alone is insufficient. Use /sai-build for a planned change. Accepts --publish yes|no, --expert [no|auto|ask], and --unattended, which asks no question.
 model: opencode-go/deepseek-v4.1-flash#max
 subtask: false
 ---

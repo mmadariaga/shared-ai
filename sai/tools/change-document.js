@@ -1228,7 +1228,8 @@ function planHandoff(text, { correspondence = null, slice = false, target = 'sai
   const block = url
     ? fenced(`/${target} ${origin}`)
     : fenced([`/${target}`, ...normalize(text).split('\n').filter((line) => line.trim() !== '').slice(0, 3), '...'].join('\n'));
-  return { form: url ? 'url' : 'placeholder', origin, block };
+  const unattended_block = url ? fenced(`/${target} --unattended ${origin}`) : null;
+  return { form: url ? 'url' : 'placeholder', origin, block, unattended_block };
 }
 
 /**
@@ -2090,13 +2091,15 @@ const COMPARE_SET_NOTES = [
 
 const PLAN_HANDOFF_NOTES = [
   'Pass --placeholder when the issue is stale or its contents are uncertain. This overrides URL recognition without changing the document.',
-  'Prints the hand-off of an exported document to /sai-plan (default) or to /sai-direct-build (--target sai-direct-build): {ok: true, form, origin, block}. origin: the document\'s Backlog origin, or null.',
+  'Prints the hand-off of an exported document to /sai-plan (default) or to /sai-direct-build (--target sai-direct-build): {ok: true, form, origin, block, unattended_block}. origin: the document\'s Backlog origin, or null.',
   'form: url when the Backlog origin is one https issue URL of a registered provider (the recognition of the issue import of both commands),',
   '  and without --slice the correspondence, when given, names no other issue for this change; with --slice the correspondence lists',
   '  this change name with exactly that issue (no correspondence: placeholder). Otherwise placeholder.',
   'block, a fenced code block to print as is: form url reads /<target> <url> inside the fence; form placeholder reads /<target>, the',
   '  first 3 non-blank lines of the document, and a "..." line, which stand for the whole document. The fence is longer than any',
   '  backtick run inside.',
+  'unattended_block: form url only, the same hand-off with --unattended right after the command: /<target> --unattended <url>, fenced as block.',
+  '  form placeholder has none (null): print block once and say that --unattended goes right after the command, on the first line.',
   'Correspondence file: the correspondence object to-backlog returns ({version, platform, role, parent, slices: [{change_name, issue,',
   '  depends_on}]}), checked as to-backlog checks it; an invalid one exits 1 with {ok: false, error}. Example:',
   ...indent(compactJson(CORRESPONDENCE_EXAMPLE)),

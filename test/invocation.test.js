@@ -94,7 +94,7 @@ test('the usage declaration lints clean and every help example runs through the 
     assert.match(result.json.message, /does not verify against --document-hash|^Cannot start \/sai-direct-build|^Cannot start \/sai-backfill/);
   }
   const forms = results.filter(result => result.json && result.json.ok && result.json.form).map(result => result.json.form);
-  assert.deepEqual(forms.sort(), ['name', 'name', 'pasted', 'pasted', 'url', 'url']);
+  assert.deepEqual(forms.sort(), ['name', 'name', 'pasted', 'pasted', 'url', 'url', 'url']);
   const referenceExample = invocation.USAGE.subcommands.plan.examples.find(example => example.includes('--document-file'));
   assert.match(outcomes[referenceExample].json.message, /^Cannot start \/sai-plan: the document file does not verify against --document-hash/);
   const buildExample = outcomes[invocation.USAGE.subcommands.build.examples[0]];
@@ -258,7 +258,10 @@ test('unattended: plan and build take the flag, refuse --expert ask with it, and
   assert.deepEqual(build('add-dark-mode', '--unattended', '--expert=ask'),
     { ok: false, message: 'Cannot start /sai-build: --unattended takes no --expert ask.' });
   assert.equal(build('add-dark-mode', '--unattended', '--unattended').ok, false);
-  assert.equal(directBuild(ISSUE, '--unattended').ok, false);
+  assert.equal(directBuild(ISSUE, '--unattended').unattended, true);
+  assert.deepEqual(directBuild(ISSUE, '--unattended', '--expert', 'ask'),
+    { ok: false, message: 'Cannot start /sai-direct-build: --unattended takes no --expert ask.' });
+  assert.equal(directBuild(ISSUE, '--unattended', '--unattended').ok, false);
 });
 
 test('build preserves flag values, positions, bare forms and refusals', t => {
@@ -381,7 +384,7 @@ test('direct-build classifies the document and issue forms of plan with --publis
   const stored = storedDocument(DOCUMENT);
   try {
     assert.deepEqual(directBuild('--document-hash', stored.hash, '--document-file', stored.file),
-      { ok: true, form: 'reference', change_name: 'plan-demo', document_file: stored.file, hash: stored.hash, publish: null, expert: null, unclassified: [] });
+      { ok: true, form: 'reference', change_name: 'plan-demo', document_file: stored.file, hash: stored.hash, publish: null, expert: null, unattended: false, unclassified: [] });
     assert.equal(directBuild('--document-file', stored.file, '--document-hash', stored.hash, '--expert').expert, 'auto');
     const answered = directBuild('--publish', 'no', '--document-file', stored.file, '--document-hash', stored.hash, '--expert=ask');
     assert.equal(answered.publish, 'no');
@@ -392,9 +395,9 @@ test('direct-build classifies the document and issue forms of plan with --publis
   } finally {
     fs.rmSync(stored.dir, { recursive: true, force: true });
   }
-  assert.deepEqual(directBuild(ISSUE, '--publish', 'no'), { ok: true, form: 'url', url: ISSUE, publish: 'no', expert: null, unclassified: [] });
+  assert.deepEqual(directBuild(ISSUE, '--publish', 'no'), { ok: true, form: 'url', url: ISSUE, publish: 'no', expert: null, unattended: false, unclassified: [] });
   assert.deepEqual(invocation.parse(['direct-build', '--pasted-document', '--change-name', 'plan-demo', '--', '--publish', 'yes', '--expert=no']),
-    { ok: true, form: 'pasted', change_name: 'plan-demo', publish: 'yes', expert: 'no', unclassified: [] });
+    { ok: true, form: 'pasted', change_name: 'plan-demo', publish: 'yes', expert: 'no', unattended: false, unclassified: [] });
   assert.deepEqual(directBuild('--expert', 'maybe', '--document-file', '/f', '--document-hash', 'h'), { ok: false, message: 'Cannot start /sai-direct-build: --expert takes no, auto or ask.' });
   for (const value of ['draft', 'maybe']) {
     assert.deepEqual(directBuild(ISSUE, '--publish', value), { ok: false, message: 'Cannot start /sai-direct-build: --publish takes yes or no.' }, value);

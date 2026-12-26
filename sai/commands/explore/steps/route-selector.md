@@ -2,7 +2,7 @@
 
 Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool result.
 
-Take the crystallized set to exactly one ending: the Plan hand-off, the Direct Build hand-off, the Publish and stop close, or the Do not publish and stop close. Explore starts no route and runs no worker: a hand-off prints one command for a new chat, and that command asks its own branch, assignment, and publication questions. Nothing is published without an explicit answer, because publication reaches a shared system. The order is the expert checkpoint, then the backlog question, then the route question; the publication approval gate is a separate interaction. Done when a hand-off printed or a terminal close printed its output.
+Take the crystallized set to exactly one ending: the Plan hand-off, the Direct Build hand-off, the Publish and stop close, or the Do not publish and stop close. Explore starts no route and runs no worker: a hand-off offers both commands for a new chat, chosen route first. Nothing is published without an explicit answer, because publication reaches a shared system. The order is the expert checkpoint, then the backlog question, then the route question; the publication approval gate is a separate interaction. Done when a hand-off printed or a terminal close printed its output.
 
 Fetch `@sai/policies/stage-machine-documents.md` for the block export, § Document amend procedure, and the document-emit delivery.
 Resolve every `<…-path>` tool placeholder below (`sai-state.js`, `change-document.js`, `to-backlog.js`) per `@sai/policies/tool-resolution.md`.
@@ -58,7 +58,7 @@ Runs only for `publish-continue` and `publish-stop`. Prepare through the install
 
 Runs after `to-backlog` finishes, whichever way: published; approval cancelled; ended without complete success after its recovery (`skills/universal/to-backlog/publication-recovery.md`); or skipped through § Skill access. A completed single publication of one stored document first runs its single-document origin transport; a transport left pending is reported and the origin waits for a retry. Then run § Terminal close and print, in the user's language, the actual outcome:
 
-- **Published:** the issue link as `to-backlog` returned it, or the parent and every child for a sliced set. Then, only when the publication is complete with its target URL returned by `to-backlog`, print both commands for a new chat, with no recommendation mark: `/sai-plan <url>` and `/sai-direct-build <url>`. A single proposal, created or updated, uses its own issue URL. A sliced set that is fully published uses the URL returned for the first pending slice in inventory order, and tells the user to repeat the chosen command in a new chat with each next child's own URL after finishing the previous slice. When that URL is unavailable, show the available links and cite no command.
+- **Published:** the issue link as `to-backlog` returned it, or the parent and every child for a sliced set. Then, only when the publication is complete with its target URL returned by `to-backlog`, print the two commands for a new chat, with no recommendation mark, through § Command blocks: `/sai-plan` and `/sai-direct-build`, each with its unattended variant beside it. A single proposal, created or updated, uses its own issue URL. A sliced set that is fully published uses the URL returned for the first pending slice in inventory order, and tells the user to repeat the chosen command in a new chat with each next child's own URL after finishing the previous slice. When that URL is unavailable, show the available links and cite no command.
 - **Only the origin write-back failed after a complete publication:** print both commands as above, and report the pending write-back.
 - **Approval cancelled, or skipped after missing skill access:** no backlog item was published; cite no command.
 - **Published without a returned URL:** report the outcome that `to-backlog` returned; cite no command.
@@ -68,9 +68,11 @@ A later message in this chat presents no route picker.
 
 ## Hand-off
 
-**Direct Build freshness.** Use the first pending slice's own issue only if its imported text or completed publication reflects the latest stored document, including all kept expert amendments. Compare the slice with that source, ignoring origin transport only. If the issue is stale or you cannot establish a match, add `--placeholder` to the command below. Skipping or cancelling publication of amendments leaves the old issue stale even with a matching URL and correspondence.
+**Direct Build freshness.** Use the first pending slice's own issue only if its imported text or completed publication reflects the latest stored document, including all kept expert amendments. Compare the slice with that source, ignoring origin transport only. If the issue is stale or you cannot establish a match, add `--placeholder` to the `sai-direct-build` call of § Command blocks. Skipping or cancelling publication of amendments leaves the old issue stale even with a matching URL and correspondence.
 
-When the route answer is `Direct build` or `Plan`, emit `{intent: route-choice}` to `explore-slice@1`; a `BLOCKS_STALE` rejection means a stored document may be out of date: amend every stored document or register the set again, and print no hand-off. Then export the first pending slice's stored document after any origin transport and run `node <change-document-path> plan-handoff --document-file <export> --target <sai-direct-build|sai-plan>`, with `sai-direct-build` for `Direct build` and `sai-plan` for `Plan`, `--slice` when `run.set` holds more than one document, and `--correspondence-file <path>` when a publication correspondence exists (per its `--help`). If `plan-handoff` exits non-zero, show its error and print no example. Otherwise print the returned `block` as is, then tell the user in one sentence what to do with it:
+When the route answer is `Direct build` or `Plan`, emit `{intent: route-choice}` to `explore-slice@1`; a `BLOCKS_STALE` rejection means a stored document may be out of date: amend every stored document or register the set again, and print no hand-off. Then run § Command blocks for both targets: the chosen route first, then the other one.
+
+Then tell the user in one sentence what to do with each block:
 
 - `form: url`: run it in a new chat.
 - `form: placeholder`: in a new chat, replace the whole placeholder with the latest complete version of that slice's document shown here, expert amendments included, then run it; the placeholder alone is not valid input.
@@ -78,6 +80,19 @@ When the route answer is `Direct build` or `Plan`, emit `{intent: route-choice}`
 With more than one slice, add that this is the example for the first slice and that the user repeats it with the next slice after finishing the current one, in a new chat. Explore chains no slice and resumes none.
 
 Then run § Terminal close and end the turn. Never ask the user to return to this chat.
+
+## Command blocks
+
+For § Publish and stop close and § Hand-off, before § Terminal close export the first pending slice's stored document after any origin transport. For each target, `sai-plan` and `sai-direct-build`, run `node <change-document-path> plan-handoff --document-file <export> --target <target>` with that same export, `--slice` when `run.set` holds more than one document and `--correspondence-file <path>` when a publication correspondence exists. If either call fails, show its error and print no example.
+
+On either route, apply § Hand-off's freshness check only to `sai-direct-build`. A stale issue forces `--placeholder` for Direct Build alone. Run `sai-plan` without `--placeholder`: even for that stale issue, print both Plan URL blocks if eligible, otherwise its single placeholder.
+
+For `url`: Print the attended `block` and the `unattended_block` of the same run verbatim as separate copyable blocks. For `placeholder`, print `block` verbatim once per target with the replacement instruction of § Hand-off. Say once that `--unattended` goes right after the command on the first line. Beside each unattended URL example and placeholder instruction state the applicable effect:
+
+- `/sai-plan --unattended`: by default it can push and publish a draft request, subject to Plan's publication overrides and guards.
+- `/sai-direct-build --unattended`: by default it can push and publish a request ready for review, subject to Direct Build's publication overrides and guards.
+
+For several slices say the chosen variant applies to each following slice in the same way.
 
 ## Selection and route state
 
@@ -89,6 +104,6 @@ Dispose every live explorer as `@sai/policies/subagent-coordinator.md` § Dispos
 
 ## Output
 
-- **Hand-off:** the `plan-handoff` block and its sentences, as the last output.
-- **Publish and stop:** the outcome lines and, when § Publish and stop close allows them, the two commands, as the last output.
+- **Hand-off:** the `plan-handoff` blocks of § Command blocks and their sentences, as the last output.
+- **Publish and stop:** the outcome lines and, when § Publish and stop close allows them, the two commands with their unattended variants, as the last output.
 - **Do not publish and stop:** the no-publication line of § After the answer, as the last output, with no command.

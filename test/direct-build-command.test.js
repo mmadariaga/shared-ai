@@ -27,7 +27,7 @@ test('the wrappers fetch the harness skill and the direct-build coordinator, mir
     ], harness);
     assert.match(source, /command_name: direct-build\n {2}arguments_value: \$ARGUMENTS/);
   }
-  assert.match(read('commands/claude/sai-direct-build.md'), /^argument-hint: "\[--publish yes\|no\] \[--expert \[no\|auto\|ask\]\] \[change document \| --document-file <path> --document-hash <sha256> \| issue-url\]"$/m);
+  assert.match(read('commands/claude/sai-direct-build.md'), /^argument-hint: "\[--publish yes\|no\] \[--expert \[no\|auto\|ask\]\] \[--unattended\] \[change document \| --document-file <path> --document-hash <sha256> \| issue-url\]"$/m);
   assert.doesNotMatch(read('commands/opencode/sai-direct-build.md'), /^argument-hint:/m);
 });
 
@@ -36,7 +36,7 @@ test('the card verifies the stored document through invocation.js and ends befor
   const start = card.slice(card.indexOf('## Start'), card.indexOf('## The run'));
   assert.match(start, /node <tool-path> direct-build -- <arguments>/);
   assert.match(start, /`ok: false` ends the run with its `message`: nothing is written and nothing is dispatched/);
-  assert.match(start, /Keep `form`, `change_name`, `publish`, and `expert`/);
+  assert.match(start, /Keep `form`, `change_name`, `publish`, `expert`, and `unattended`/);
   const tool = read('sai/tools/invocation.js');
   assert.match(tool, /Cannot start \/sai-direct-build: pass a pasted change document, --document-file with --document-hash, or one https issue URL/);
   assert.match(tool, /the document file does not verify against --document-hash/);

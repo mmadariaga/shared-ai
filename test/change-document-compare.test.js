@@ -254,7 +254,13 @@ test('plan-handoff: a single document with its own issue URL gets form url', () 
   try {
     const result = run('plan-handoff', '--document-file', write(dir, 'document.md', withOrigin(OWN)));
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(JSON.parse(result.stdout), { ok: true, form: 'url', origin: OWN, block: `\`\`\`\n/sai-plan ${OWN}\n\`\`\`` });
+    assert.deepEqual(JSON.parse(result.stdout), {
+      ok: true,
+      form: 'url',
+      origin: OWN,
+      block: `\`\`\`\n/sai-plan ${OWN}\n\`\`\``,
+      unattended_block: `\`\`\`\n/sai-plan --unattended ${OWN}\n\`\`\``,
+    });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -285,6 +291,7 @@ test('plan-handoff: a document without an origin prints the placeholder block wi
     form: 'placeholder',
     origin: null,
     block: '```\n/sai-plan\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss.\n...\n```',
+    unattended_block: null,
   });
   assert.equal(doc.planHandoff(withOrigin('https://example.com/not-an-issue')).form, 'placeholder');
 });
@@ -297,6 +304,7 @@ test('plan-handoff --target: the block names the chosen command in both forms an
   const url = doc.planHandoff(withOrigin(doc.HANDOFF_ORIGIN_EXAMPLE), { target: 'sai-direct-build' });
   assert.equal(url.form, 'url');
   assert.equal(url.block, `\`\`\`\n/sai-direct-build ${doc.HANDOFF_ORIGIN_EXAMPLE}\n\`\`\``);
+  assert.equal(url.unattended_block, `\`\`\`\n/sai-direct-build --unattended ${doc.HANDOFF_ORIGIN_EXAMPLE}\n\`\`\``);
   assert.throws(() => doc.planHandoff(BASE, { target: 'sai-build' }), /--target must be sai-plan or sai-direct-build/);
   const dir = scratch();
   try {
