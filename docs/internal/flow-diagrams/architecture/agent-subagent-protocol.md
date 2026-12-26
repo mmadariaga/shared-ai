@@ -41,14 +41,14 @@ records, hand-overs, dispose points, exceptions).
 
 ## 1. Lifecycle
 
-**Prompts:** Always loaded: 14.3k; with every on-demand file: 14.3k.
+**Prompts:** Always loaded: 14.4k; with every on-demand file: 14.4k.
 
 The coordinator loads `subagent-coordinator.md` (through the binding); the
 worker loads `subagent-worker.md`.
 
 ```mermaid
 sequenceDiagram
-    participant C as Coordinator<br/>policies/subagent-coordinator.md (10.1k)
+    participant C as Coordinator<br/>policies/subagent-coordinator.md (10.2k)
     participant T as subagent-reports.js
     box rgba(37,99,235,0.12) Subagents
         participant W as Routed worker<br/>policies/subagent-worker.md (4.2k)
@@ -81,7 +81,7 @@ until the answer arrives as a continuation.
 
 ## 2. Report transport
 
-**Prompts:** Always loaded: 14.3k; with every on-demand file: 14.3k.
+**Prompts:** Always loaded: 14.4k; with every on-demand file: 14.4k.
 
 ```mermaid
 flowchart TD
@@ -95,7 +95,7 @@ flowchart TD
         LC>"§ Long commands: run-logged.js --dir --log -- &lt;command&gt;<br/>output log + heartbeat in the dir"]
     end
     A5 --> R1
-    subgraph RECV["subagent-coordinator.md (10.1k) › § Receive"]
+    subgraph RECV["subagent-coordinator.md (10.2k) › § Receive"]
         R1>"subagent-reports.js receive --path &lt;expected file&gt; --command &lt;cmd&gt;<br/>kind from content · validate"]
         R1 -->|"accepted, kind terminal"| ACT["Act on validation.payload<br/>field for needed omissions · follow next"]
         R1 -->|"accepted, kind progress"| PRG>"sai-state emit --progress --report-dir --report-file<br/>advances the step machine, then the next pointer"]
@@ -125,11 +125,11 @@ directly, with no `receive` and no watch.
 
 ## 3. Invalid reports and hung workers
 
-**Prompts:** Always loaded: 10.1k; with every on-demand file: 20.1k.
+**Prompts:** Always loaded: 10.2k; with every on-demand file: 20.2k.
 
 ```mermaid
 flowchart TD
-    subgraph INV["subagent-coordinator.md (10.1k) › § Invalid reports and hung workers"]
+    subgraph INV["subagent-coordinator.md (10.2k) › § Invalid reports and hung workers"]
         I1["First invalid report<br/>→ same worker, validator errors, no work redone"]
         I1 -->|"second consecutive, or a dead worker"| I2["Replace the worker: new dir, new worker,<br/>hand-over written by the coordinator"]
         I2 --> I3(["Budget of 3 attempts exhausted → the caller's obstacle rule<br/>(escalate; Deep Review audits record failed)"])
@@ -138,7 +138,7 @@ flowchart TD
         E1["Expert: first invalid report back once to the same expert;<br/>then the caller's outcome (Plan/default: one closing-report line ·<br/>Build: failed pass + revert · Deep Review: stop, no final commit ·<br/>Explore: Retry / Decline)"]
     end
     I1 -.->|"expert worker"| E1
-    subgraph WCH["subagent-coordinator.md (10.1k) › § Watch"]
+    subgraph WCH["subagent-coordinator.md (10.2k) › § Watch"]
         U0>"watch --dir --path &lt;expected file&gt; (background), one per message<br/>any file activity in the dir restarts the 20-minute window"]
         U0 -->|"ended: delivered"| DLV["Receive the expected file as § Receive says"]
         U0 -->|"ended: timeout"| RT{"Route"}
@@ -170,11 +170,11 @@ with `ended: closed` once `dispose.js` renames the directory (section 5).
 
 ## 4. Continuations
 
-**Prompts:** Always loaded: 28.6k; with every on-demand file: 28.6k.
+**Prompts:** Always loaded: 29.2k; with every on-demand file: 29.2k.
 
 ```mermaid
 flowchart TD
-    subgraph CT["subagent-coordinator.md (10.1k) › § Continue"]
+    subgraph CT["subagent-coordinator.md (10.2k) › § Continue"]
         TE{"Worker's turn has ended?<br/>(Claude Code: completed notification;<br/>opencode and cross routes: as the binding says;<br/>or a report received through ended: delivered)"}
         TE -->|yes| H{"Binding § Continue: handle check<br/>result names the captured handle?"}
         TE -->|"no (the ping only)"| PING["Ping: the one message sent into a running turn<br/>(native routes)"]
@@ -182,7 +182,7 @@ flowchart TD
         ST -->|"second time"| OB(["Obstacle of the step"])
         H -->|match| SEND["Send the next message:<br/>--report-dir · --report-file &lt;role&gt;-&lt;n+1&gt;.json · pointer or answer<br/>+ new watch"]
     end
-    subgraph CW["cache-warming.md (18.6k) › § The switch"]
+    subgraph CW["cache-warming.md (19.0k) › § The switch"]
         SW["Warming switch at the end of every task message<br/>(none to a cross-routed agent)"]
     end
     SEND --> SW
@@ -191,7 +191,7 @@ flowchart TD
     STOP -->|no| PENDING{"Re-arm only on continue.<br/>Required put unsent and wait not known closed?"}
     PENDING -->|yes| RESUME["Resume this turn · keep any explorer wait<br/>then Save and close"]
     PENDING -->|no| ACK["Wake literal only"]
-    WK["subagent-coordinator.md (10.1k) › § Receive<br/>wake or stop literal, or the legacy ok: never a result"]
+    WK["subagent-coordinator.md (10.2k) › § Receive<br/>wake or stop literal, or the legacy ok: never a result"]
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class ST,SEND,PING,STOP,HALT,PENDING,RESUME,ACK subagent
 ```
@@ -208,15 +208,15 @@ alive, and its answer reaches it as a continuation.
 
 ## 5. Dispose
 
-**Prompts:** Always loaded: 10.1k; with every on-demand file: 10.1k.
+**Prompts:** Always loaded: 10.2k; with every on-demand file: 10.2k.
 
 ```mermaid
 flowchart TD
-    subgraph DP["subagent-coordinator.md (10.1k) › § Dispose"]
+    subgraph DP["subagent-coordinator.md (10.2k) › § Dispose"]
         P1["¶ Last use"] & P2["¶ Replacement"] & P3["¶ Abandon or stop"] & P4["¶ Close<br/>before the closing report, every outcome"] --> B
         B["One response per point:<br/>one dispose.js call for every worker of the point<br/>and the native stops; no watch stop"]
     end
-    B --> DS>"dispose.js --worker route,handle,dir …<br/>renames each dir to &lt;dir&gt;.retired · runs the route's stop ·<br/>closes the warming chains of the session"]
+    B --> DS>"dispose.js --worker route,handle,dir …<br/>renames each dir to &lt;dir&gt;.retired · runs the route's stop ·<br/>closes the warming chains of the session and of the dir<br/>prints due first: TaskStop per claude worker still owed"]
     B --> SC{"Native stop"}
     SC -->|"Claude Code"| TS["TaskStop(agent ID)<br/>No task found = disposed"]
     SC -->|"opencode-routed from Claude Code"| TB["TaskStop on the Bash task of its turn (while held)"]

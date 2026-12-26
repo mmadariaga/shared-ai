@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 56.6k; with every on-demand file: 189.0k. |
+| Size | Always loaded: 56.6k; with every on-demand file: 189.1k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -200,12 +200,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.6k; with every on-demand file: 189.0k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.6k; with every on-demand file: 189.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 29 conditional, 4 skills, 0 unresolved, 189.0k chars
+graph: 1 entries, 37 nodes, 29 conditional, 4 skills, 0 unresolved, 189.1k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (8.5k)
@@ -224,7 +224,7 @@ commands/sai-plan.md  (0.8k)
       ? [skill] safe-operations
     ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-        ? sai/policies/subagent-coordinator.md  (10.1k)
+        ? sai/policies/subagent-coordinator.md  (10.2k)
           ? sai/policies/stage-machine-steps.md  (3.6k)
             ? sai/policies/stage-machine.md  (5.9k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -272,7 +272,7 @@ flowchart LR
         N15["🔗 safe-operations skill"]
         N16["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N17["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N18["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N18["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
         N19["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N20["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N21["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

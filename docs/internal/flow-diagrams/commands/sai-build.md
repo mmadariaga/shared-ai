@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 37.2k; with every on-demand file: 239.4k. |
+| Size | Always loaded: 37.2k; with every on-demand file: 239.5k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 32.9k; with every on-demand file: 54.6k.
+**Prompts:** Always loaded: 32.9k; with every on-demand file: 55.0k.
 
 ```mermaid
 flowchart TD
@@ -40,7 +40,7 @@ flowchart TD
         BAD -->|"ok: false"| END1["message (end, before state, questions, writes, or workers)"]
         BAD -->|"ok: true"| NAME["change_name · publish · expert · unattended · parent_branch"]
     end
-    NAME --> WARM["<b>Read and begin warming</b> before ownership and questions<br/>policies/cache-warming.md (18.6k), selective read"] --> NEXT[["🔗 Ownership and answers (section 2)"]]
+    NAME --> WARM["<b>Read and begin warming</b> before ownership and questions<br/>policies/cache-warming.md (19.0k), selective read"] --> NEXT[["🔗 Ownership and answers (section 2)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class TR,WARM lazy
 ```
@@ -214,12 +214,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 37.2k; with every on-demand file: 239.4k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 37.2k; with every on-demand file: 239.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 35 conditional, 5 skills, 0 unresolved, 239.3k chars
+graph: 1 entries, 38 nodes, 35 conditional, 5 skills, 0 unresolved, 239.4k chars
 commands/sai-build.md  (0.7k)
   [skill] fetch
   sai/commands/build/coordinator.md  (16.9k)
@@ -235,7 +235,7 @@ commands/sai-build.md  (0.7k)
     ? sai/policies/publication-answer.md  (3.4k)
     ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-        ? sai/policies/subagent-coordinator.md  (10.1k)
+        ? sai/policies/subagent-coordinator.md  (10.2k)
           ? sai/policies/stage-machine-steps.md  (3.6k)
             ? sai/policies/stage-machine.md  (5.9k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -285,7 +285,7 @@ flowchart LR
         N12["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
         N13["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N14["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N15["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N15["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
         N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N17["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N18["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

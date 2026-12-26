@@ -962,6 +962,6 @@ async function run(argv) {
   }
 }
 
-module.exports = { MARKER, HEARTBEAT, MESSAGE_FILE, RETIRED_SUFFIX, IMPLEMENT_OWNER, DEFAULT_WINDOW_MS, GRACE_WINDOW_MS, PAYLOAD_THRESHOLD, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, openFor, routeFor, put, verify, readReport, hash, resolveReferencePath, receive, field, status, live, watch, parseDuration, checkDestination, materialize, close, parseArgs, main, run, USAGE };
+module.exports = { MARKER, HEARTBEAT, MESSAGE_FILE, RETIRED_SUFFIX, IMPLEMENT_OWNER, DEFAULT_WINDOW_MS, GRACE_WINDOW_MS, PAYLOAD_THRESHOLD, CheckError, UsageError, LivenessError, ReportInvalidError, assertPlanOwner, checkTransferDir, open, openFor, routeFor, put, verify, readReport, hash, resolveReferencePath, receive, field, status, live, watch, parseDuration, checkDestination, materialize, close, isGone, parseArgs, main, run, USAGE };
 
 if (require.main === module) run(process.argv.slice(2)).then(code => { process.exitCode = code; });

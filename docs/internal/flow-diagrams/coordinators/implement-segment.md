@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card (segment), followed in the main session of the composing command |
-| Size | Always loaded: 131.8k; with every on-demand file: 162.6k. |
+| Size | Always loaded: 131.9k; with every on-demand file: 162.7k. |
 | Card | `sai/commands/implement/coordinator.md` |
 | Invoked by | [`/sai-build` coordinator](sai-build.md) § Segments 1; [`/sai-deep-review` coordinator](sai-deep-review.md) as its fix segment (with **Composition reports**) |
 | Workers | [`sai-3-green-worker`](../workers/sai-3-green-worker.md) (when the first step needs production code), [`sai-3-red-worker`](../workers/sai-3-red-worker.md) (only when a test must be written or corrected) |
@@ -195,12 +195,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 131.8k; with every on-demand file: 162.6k.
+Root: `sai/commands/implement/coordinator.md`, installed as `sai/commands/implement/coordinator.md`. Always loaded: 131.9k; with every on-demand file: 162.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 23 nodes, 7 conditional, 4 skills, 0 unresolved, 162.5k chars
+graph: 1 entries, 23 nodes, 7 conditional, 4 skills, 0 unresolved, 162.7k chars
 sai/commands/implement/coordinator.md  (51.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -217,7 +217,7 @@ sai/commands/implement/coordinator.md  (51.3k)
   sai/policies/incremental-review.md  (4.5k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/policies/subagent-coordinator.md  (10.1k)
+  sai/policies/subagent-coordinator.md  (10.2k)
   sai/policies/artifact-review-contract.md  (4.8k)
   sai/policies/context-rotation.md  (3.9k)
   sai/orchestration/workers/bindings/green-worker.md  (1.8k)
@@ -249,7 +249,7 @@ flowchart LR
         N13["policies/incremental-review.md (4.5k)<br/>review passes and deltas"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N16["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N16["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
         N17["policies/artifact-review-contract.md (4.8k)<br/>finding shape"]
         N18["policies/context-rotation.md (3.9k)"]
         N19["🔗 orchestration/workers/bindings/green-worker.md (1.8k)<br/>binding: creates sai-3-green-worker"]

@@ -707,6 +707,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0305 — The report directory call answers the route of each creation](./0305-the-report-directory-call-answers-the-route.md) — **Amends** 0221, **Amends** 0240, **Amends** 0304, Refs 0268
 - [0306 — Cross-route messages live in the worker's directory, and both `start` tools publish their handle](./0306-cross-route-messages-live-in-the-worker-directory.md) — **Amends** 0294, **Amends** 0221, **Amends** 0240
 - [0307 — The dispose batch stops no watch; the directory rename ends it](./0307-dispose-ends-running-watches-through-the-rename.md) — **Amends** 0302, Refs 0299, Refs 0301
+- [0377 — Bind the warming chain to the report directory and close it two ways](./0377-bind-the-warm-chain-to-the-report-directory.md) — **Amends** 0302
 - [0343 — Workers read only their own report shapes, from `validate --help --command <name>`](./0343-workers-read-only-their-own-report-shapes.md) — Refs 0304, Refs 0288
 - [0349 — A budget agent loads each rule once](./0349-a-budget-agent-loads-each-rule-once.md) — Refs 0231, Refs 0256
 - [0350 — A budget binding keeps only what its dispatcher acts on](./0350-a-budget-binding-keeps-only-what-its-dispatcher-acts-on.md) — Refs 0202, Refs 0256
@@ -916,6 +917,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0375](./0375-plan-red-works-step-by-step-and-rotates-by-size.md) | amends | [0361](./0361-plan-red-runs-after-design-lite-and-writes-tasks.md) |
 | [0376](./0376-unattended-direct-build-and-next-command-hints.md) | amends | [0266](./0266-explore-plan-handoff.md) |
 | [0376](./0376-unattended-direct-build-and-next-command-hints.md) | amends | [0373](./0373-unattended-runs-publish-by-default.md) |
+| [0377](./0377-bind-the-warm-chain-to-the-report-directory.md) | amends | [0302](./0302-one-dispose-tool-per-dispose-point.md) |
 | [0362](./0362-plan-red-owns-the-design-decisions.md) | refs | [0227a](./0227a-design-leaves-the-test-oracle-in-code.md) |
 | [0363](./0363-design-worker-is-disposed-on-delivery.md) | amends | [0202](./0202-explorer-is-live-per-coordinator-and-agents-self-warm.md) |
 | [0364](./0364-design-delivers-a-verified-test-command.md) | amends | [0070](./0070-test-command-carries-parameterised-scoping-idiom.md) |

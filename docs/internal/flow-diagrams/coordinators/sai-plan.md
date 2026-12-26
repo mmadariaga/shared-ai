@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 55.8k; with every on-demand file: 188.2k. |
+| Size | Always loaded: 55.8k; with every on-demand file: 188.3k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -166,12 +166,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 55.8k; with every on-demand file: 188.2k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 55.8k; with every on-demand file: 188.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 36 nodes, 29 conditional, 3 skills, 0 unresolved, 188.2k chars
+graph: 1 entries, 36 nodes, 29 conditional, 3 skills, 0 unresolved, 188.3k chars
 sai/commands/plan/coordinator.md  (8.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -188,7 +188,7 @@ sai/commands/plan/coordinator.md  (8.5k)
     ? [skill] safe-operations
   ? sai/policies/expert.md  (10.0k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-      ? sai/policies/subagent-coordinator.md  (10.1k)
+      ? sai/policies/subagent-coordinator.md  (10.2k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -234,7 +234,7 @@ flowchart LR
         N13["🔗 safe-operations skill"]
         N14["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N15["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N16["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N16["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
         N17["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N18["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N19["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

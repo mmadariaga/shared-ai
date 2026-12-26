@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 48.6k; with every on-demand file: 56.9k. |
+| Size | Always loaded: 48.7k; with every on-demand file: 57.0k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -75,12 +75,12 @@ close, after final proof; the expert contrast uses a fresh design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 48.6k; with every on-demand file: 56.9k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 48.7k; with every on-demand file: 57.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 11 nodes, 2 conditional, 3 skills, 0 unresolved, 56.8k chars
+graph: 1 entries, 11 nodes, 2 conditional, 3 skills, 0 unresolved, 56.9k chars
 sai/commands/design/coordinator.md  (16.0k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -90,7 +90,7 @@ sai/commands/design/coordinator.md  (16.0k)
     sai/policies/stage-machine.md  (5.9k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/orchestration/workers/bindings/design-worker.md  (1.8k)
-    sai/policies/subagent-coordinator.md  (10.1k)
+    sai/policies/subagent-coordinator.md  (10.2k)
     ? sai/policies/opencode-dispatch.md  (5.1k)
   sai/orchestration/workers/bindings/design-red-worker.md  (1.8k)
   sai/policies/context-rotation.md  (3.9k)
@@ -109,7 +109,7 @@ flowchart LR
         N6["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
-        N9["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N9["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
         N11["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
         N12["policies/context-rotation.md (3.9k)"]
     end
