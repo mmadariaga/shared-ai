@@ -35,11 +35,11 @@ For `expert.build`, `ask` SHALL apply as `auto`, and the default SHALL be `auto`
 
 ### Requirement: Direct Build keeps or creates the branch without assigning the issue
 
-An unattended document input SHALL keep the current branch. For an issue URL the command SHALL leave assignment unchanged and keep any current change branch regardless of issue id, otherwise creating a change branch from the current branch. Detached HEAD SHALL create no branch.
+An unattended start SHALL stop before any branch action on an undelivered blocker. Otherwise an unattended document input SHALL keep the current branch. For an issue URL the command SHALL leave assignment unchanged and keep any current change branch regardless of issue id, otherwise creating a change branch from the current branch. Detached HEAD SHALL create no branch.
 
 #### Scenario: Existing change branch without issue id
 
-- **WHEN** an issue is imported on `feat/update-help`
+- **WHEN** an issue with no undelivered blocker is imported on `feat/update-help`
 - **THEN** the run stays on that branch without assigning the issue
 
 #### Scenario: Creation fails

@@ -8,10 +8,10 @@ TBD - created by archiving change batch-start-questions. Update Purpose after ar
 
 ### Requirement: One Start round asks every pending start-up question
 
-`/sai-plan` and `/sai-direct-build` SHALL ask their pending start-up questions in a single Start round: branch, branch base and type, issue assignment, expert agent answer, and publication answer.
+After any applicable `blocker-start-gate` permits the start, `/sai-plan` and `/sai-direct-build` SHALL ask their pending start-up questions in a single Start round: branch, branch base and type, issue assignment, expert agent answer, and publication answer. The blocker decision SHALL precede and remain separate from this round.
 
 #### Scenario: Pending questions are asked together
-- **WHEN** a new change starts with validated input and more than one start-up question is unanswered
+- **WHEN** a new change starts with validated input, any applicable blocker gate permits the start and more than one start-up question is unanswered
 - **THEN** the run shows one round that carries every unanswered question and applies no answer until every answer is in
 
 ### Requirement: The round runs after input validation and writes nothing before it

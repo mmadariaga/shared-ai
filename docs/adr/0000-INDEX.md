@@ -752,6 +752,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 
 ### Explore crystallization & the review loop
 
+- [0378 — An external prerequisite travels as `Blocked by:`, apart from `Depends on:`](./0378-external-prerequisites-travel-as-blocked-by.md) — Refs 0266
 - [0039 — Align baseline `explore-*` spec emission-timing language via MODIFIED deltas](./0039-align-explore-spec-emission-timing-language.md) — Pair with 0038
 - [0043 — Append crystallization language gate as item 8; do not renumber items 1–7 in `explore.md`](./0043-append-crystallization-gate-as-item-8.md) — Refs 0038
 - [0054 — Reuse item 3's path-keyed Persistence rule for post-crystallization review-loop re-asks](./0054-reuse-item-3-persistence-rule-for-review-loop.md)
@@ -918,6 +919,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0376](./0376-unattended-direct-build-and-next-command-hints.md) | amends | [0266](./0266-explore-plan-handoff.md) |
 | [0376](./0376-unattended-direct-build-and-next-command-hints.md) | amends | [0373](./0373-unattended-runs-publish-by-default.md) |
 | [0377](./0377-bind-the-warm-chain-to-the-report-directory.md) | amends | [0302](./0302-one-dispose-tool-per-dispose-point.md) |
+| [0378](./0378-external-prerequisites-travel-as-blocked-by.md) | refs | [0266](./0266-explore-plan-handoff.md) |
 | [0362](./0362-plan-red-owns-the-design-decisions.md) | refs | [0227a](./0227a-design-leaves-the-test-oracle-in-code.md) |
 | [0363](./0363-design-worker-is-disposed-on-delivery.md) | amends | [0202](./0202-explorer-is-live-per-coordinator-and-agents-self-warm.md) |
 | [0364](./0364-design-delivers-a-verified-test-command.md) | amends | [0070](./0070-test-command-carries-parameterised-scoping-idiom.md) |

@@ -21,6 +21,14 @@ stays directly after Maturity, ahead of this section.
   contradiction that needs an agreement change goes to the user, and an agreed edge
   is never invented or deleted to pass validation. `change-document.js check-set`
   validates a set and removes a dependency whose issue is closed (`--help`).
+- `Blocked by:` — optional; `None`, or comma-separated full issue URLs in the canonical
+  `Backlog origin:` form, each an issue outside this change set that must be delivered
+  first. A short reference such as `#17`, a repeated issue, or the document's own
+  `Backlog origin:` makes the document not dispatchable. Offline checks read no state;
+  `check-set` reads it, removes a delivered blocker (state `closed`) from the line as
+  it removes a closed dependency, and leaves every other blocker. `blocked-by.md` gates
+  the start on it. An open external prerequisite goes here, never on `Depends on:`,
+  which `check-set` rejects when it names an issue outside the set.
 - `Specs:` — optional; `none — <reason>` declares that the change has no
   spec-level behavior. The crystallization agrees it with the user and no worker
   decides it. Every phase then honors it: the spec segment writes only `proposal.md`

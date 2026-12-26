@@ -6,7 +6,7 @@ In the question texts, the braces choose the caller's wording: `planning` and `E
 
 ## When the round runs
 
-After the input is validated. A run that fails validation asks nothing and writes nothing in the repository. Plan's round runs after its spec segment's document check and before the first worker. Direct Build's round runs after its document check.
+After the input is validated, and after the blocker gate of `blocked-by.md` when the run holds a document. A run that fails validation asks nothing and writes nothing in the repository. Plan's round runs after its spec segment's document check and before the first worker. Direct Build's round runs after its document check.
 
 ## Gathering
 
