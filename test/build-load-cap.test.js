@@ -202,7 +202,7 @@ for (const harness of ['claude', 'opencode']) {
     });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 47172, `wrapper loads ${total} characters`);
+      assert.equal(total, 47362, `wrapper loads ${total} characters`);
       const card = fs.readFileSync(path.join(installed.sai, 'commands/direct-build/run.md'), 'utf8');
       assert.match(card, /backfill-prepare .* <source> --run-dir <run_dir> --paths-file/);
       const binding = fs.readFileSync(path.join(installed.sai, 'orchestration/workers/bindings/direct-build-worker.md'), 'utf8');

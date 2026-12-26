@@ -267,4 +267,25 @@ function issueRoute(value) {
   try { resolveLink(value); return true; } catch { return false; }
 }
 
-module.exports = { classify, issueRoute, resolve, resolveLink, read, readSet, nativeRelations, address, segment, workItemIdentity };
+// The state of a blocker work item by its state category, read from its work-item type: Completed is delivered,
+// Removed is closed without delivery, every other category is open. A state the type does not list is unknown.
+async function issueState(url, io) {
+  try {
+    const reference = await resolve(url, io);
+    if (reference.status !== 'resolved') throw fault('invalid-reference', 'A complete Azure DevOps work-item link is required');
+    const result = await read(reference, io);
+    if (!result.item) throw fault(result.reason || 'retrieval-failed', result.message || 'Azure DevOps work item could not be read');
+    const { item } = result;
+    const { api } = require('./azure-publication');
+    const type = await api({ organization: item.organization }, 'wit', 'workitemtypes', { project: item.project, type: item.type }, io);
+    const entry = (Array.isArray(type.states) ? type.states : []).find((state) => state?.name === item.state);
+    if (typeof entry?.category !== 'string') throw fault('retrieval-failed', `the state ${item.state} has no category in ${item.type}`);
+    if (entry.category === 'Completed') return { state: 'closed', reason: null };
+    if (entry.category === 'Removed') return { state: 'closed-undelivered', reason: 'the work item was removed' };
+    return { state: 'open', reason: null };
+  } catch (error) {
+    return { state: 'unknown', reason: error.message };
+  }
+}
+
+module.exports = { classify, issueRoute, resolve, resolveLink, read, issueState, readSet, nativeRelations, address, segment, workItemIdentity };

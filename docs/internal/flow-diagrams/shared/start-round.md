@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared policy flow |
-| Size | Always loaded: 10.7k; with every on-demand file: 10.7k. |
+| Size | Always loaded: 10.8k; with every on-demand file: 10.8k. |
 | Source | `sai/policies/start-round.md` |
 | Callers | [`/sai-plan` coordinator](../coordinators/sai-plan.md) § Start round and [`/sai-direct-build` coordinator](../commands/sai-direct-build.md) § Start |
 | Harness notes | Claude Code uses `AskUserQuestion`; opencode uses `question`, with the same text and options |
@@ -15,15 +15,16 @@ interruption: the branch, its base and type, the issue assignment (URL form only
 the expert agent answer, and the publication answer. It gathers what the questions
 need without writing anything, then applies the answers in a fixed order. A
 question that a flag, a project setting, or a recorded answer already settles is
-not asked.
+not asked. For document starts the caller resolves `blocked-by.md` first,
+including on unattended runs. A blocker stop never enters this round.
 
 ## Flow
 
-**Prompts:** Always loaded: 8.3k; with every on-demand file: 8.3k.
+**Prompts:** Always loaded: 8.4k; with every on-demand file: 8.4k.
 
 ```mermaid
 flowchart TD
-    subgraph SR["start-round.md (8.3k)"]
+    subgraph SR["start-round.md (8.4k)"]
         G["Gather, no write: current branch, proposed name and bases, assignees, expert and publish settings"]
         G --> Q(["One round: branch with conditional base and type,<br/>assignment (URL only), expert, publication"])
         Q -->|"Direct Build expert question undeliverable"| END["Stop before applying any answers"]
@@ -50,19 +51,19 @@ but unapplied answer without asking again.
 
 ## Load tree
 
-Root: `sai/policies/start-round.md`, installed as `sai/policies/start-round.md`. Always loaded: 10.7k; with every on-demand file: 10.7k.
+Root: `sai/policies/start-round.md`, installed as `sai/policies/start-round.md`. Always loaded: 10.8k; with every on-demand file: 10.8k.
 
 Raw `fetch.js` output:
 
 ```text
 graph: 1 entries, 2 nodes, 0 conditional, 0 skills, 0 unresolved, 10.7k chars
-sai/policies/start-round.md  (8.3k)
+sai/policies/start-round.md  (8.4k)
   sai/policies/question-rounds.md  (2.4k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["policies/start-round.md (8.3k)<br/>one start-up question round"]
+    N0["policies/start-round.md (8.4k)<br/>one start-up question round"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/question-rounds.md (2.4k)"]
     end

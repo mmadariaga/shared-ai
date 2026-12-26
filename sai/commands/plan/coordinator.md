@@ -23,11 +23,11 @@ Produce and verify a change's full plan in one session, stopping before implemen
 3. **Issue import.** For `form: url`, Fetch? `@sai/commands/plan/issue-import.md` and follow it; its § Result gives this run's document reference.
 4. **The run's input.** The change is `change_name`, a valid name whether or not `openspec/changes/{name}/` exists. The input is the document (the pasted text, or `document_file` and `hash`) when one came, the feedback when there is any, and what the change already holds. A name alone is valid input: the spec worker judges whether the inputs suffice and asks through the cycle's Questions when they do not.
 5. **Open the run** per the cycle's Opening the run. On an opening failure, release the owned import as § Close directs. Write this invocation's feedback verbatim to `feedback.md`, replacing or removing the earlier file. Resolve any pending escalation per the cycle before entering Spec. For a new invocation, start a new stage cursor and review-round record set.
-6. **Start round.** Under § Start round, after the spec segment's Start step 3 has passed and before its step 4 and the first worker. A resumed run follows the round's resumed-run rules. Under `unattended`, follow § Start round's unattended rule instead of running the round.
+6. **Start round.** After the spec segment's Start step 3 passes and before step 4 or any worker, if the input document lists `Blocked by:` URLs, Fetch? `@sai/policies/blocked-by.md` and apply it even unattended. Then follow § Start round, including its resumed or unattended rules.
 
 ## Start round
 
-Fetch `@sai/policies/start-round.md` and run its round for `/sai-plan`, with the wording `planning` and `Every plan commit`. For the URL form it carries the branch, base, type, assignment (`issue-import.md`), expert, and publication questions; for the pasted and file forms, the branch, base, type, expert, and publication questions. A flag, a project setting, or a recorded answer settles its question, and then it is not asked.
+Fetch `@sai/policies/start-round.md` and run its round for `/sai-plan`, with the wording `planning` and `Every plan commit`. Ask about branch, base, type, assignment (URL only, `issue-import.md`), expert and publication unless settled by flag, setting or recorded answer.
 
 - **Store.** Keep the branch and assignment answers in `start-round.json` in the run directory before the round's branch step acts on them.
 - **Unattended.** Ask no round. After a successful URL-origin import and a `fresh` opening, follow `issue-import.md` § Unattended. On a resumed run, finish the steps `start-round.json` records as approved and pending, per `start-round.md` § Resumed runs. Every other answer comes from `unattended-run.md`.

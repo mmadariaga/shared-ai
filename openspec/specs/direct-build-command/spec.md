@@ -99,16 +99,16 @@ After the archive worker's clean `completed` result and before its closing repor
 
 ### Requirement: Expert agent answer resolved at Start
 
-After document hash and change name checks and before repository writes or worker dispatch, Direct Build SHALL resolve the expert once from `--expert`, then `expert.build`, then the Start question or unattended default. Unattended `ask` in the setting SHALL apply as `auto`. Step 6c SHALL use only the answer held in conversation.
+After document hash and change name checks and clearance of any blocker gate, and before repository writes or worker dispatch, Direct Build SHALL resolve the expert once from `--expert`, then `expert.build`, then the Start question or unattended default. Unattended `ask` in the setting SHALL apply as `auto`. Step 6c SHALL use only the answer held in conversation.
 
 #### Scenario: Answer resolved before the first write
 
-- **WHEN** an attended run has no expert flag or valid setting
+- **WHEN** an attended run passes the blocker gate and has no expert flag or valid setting
 - **THEN** it asks at Start after validation and before any repository write or worker dispatch
 
 #### Scenario: Argument answers without a question
 
-- **WHEN** `--expert no` is supplied
+- **WHEN** `--expert no` is supplied and the run proceeds
 - **THEN** no expert question is asked and Step 6c records `expert_checkpoint: skipped`
 
 #### Scenario: A setting edited mid-run never changes the answer

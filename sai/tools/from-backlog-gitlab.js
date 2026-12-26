@@ -147,4 +147,14 @@ function issueRoute(value) {
   try { return ['issues', 'work_items'].includes(issueURL(value).route) && new URL(value).protocol === 'https:'; } catch { return false; }
 }
 
-module.exports = { project, api, issueURL, issueRoute, resolve, issue, readIssue, read, readSet, readChildren, dependencies };
+// The state of a blocker issue: GitLab records no close reason, so a closed issue counts as delivered.
+async function issueState(url, io) {
+  try {
+    const item = await readIssue({ url }, io);
+    return item.state === 'OPEN' ? { state: 'open', reason: null } : { state: 'closed', reason: null };
+  } catch (error) {
+    return { state: 'unknown', reason: error.message };
+  }
+}
+
+module.exports = { project, api, issueURL, issueRoute, resolve, issue, readIssue, issueState, read, readSet, readChildren, dependencies };

@@ -131,9 +131,14 @@ The branch and assignment start-up questions of the URL path SHALL come from one
 
 ### Requirement: The issue URL start-up resolves its questions under unattended
 
-Under `--unattended` on `/sai-plan`, the issue URL start-up SHALL ask no branch or assignment question. A change branch whose name carries the issue id SHALL be kept; otherwise the change branch SHALL be created from the current branch with the `new-change-branch` skill. The issue SHALL never be assigned. `/sai-direct-build` SHALL be unchanged.
+Under `--unattended` on `/sai-plan`, the issue URL start-up SHALL ask no branch or assignment question. An undelivered blocker SHALL stop the run before branch creation. Otherwise a change branch whose name carries the issue id SHALL be kept; if not, the change branch SHALL be created from the current branch with the `new-change-branch` skill. The issue SHALL never be assigned. Direct Build follows `direct-build-unattended`.
 
 #### Scenario: A non-matching branch creates the change branch
 
-- **WHEN** `/sai-plan --unattended` is started from an issue URL on a branch that does not carry the issue id
+- **WHEN** `/sai-plan --unattended` is started from an issue URL with no undelivered blocker on a branch that does not carry the issue id
 - **THEN** the change branch is created from the current branch and the issue is not assigned
+
+#### Scenario: An unreadable blocker prevents branch creation
+
+- **WHEN** `/sai-plan --unattended` imports an issue with an unreadable blocker on a non-matching branch
+- **THEN** the run reports the unreadable blocker and stops without creating a branch

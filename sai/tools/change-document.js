@@ -40,6 +40,7 @@
  *   node sai/tools/change-document.js check-set --document-file <path> [--verdicts-file <path>] [--document-file <path> [--verdicts-file <path>] ...] [--cwd <project-root>] [--slice] [--dependency-states-file <path>]
  *   node sai/tools/change-document.js hash --document-file <path>
  *   node sai/tools/change-document.js verify-file --document-file <path> --document-hash <sha256>
+ *   node sai/tools/change-document.js blockers --document-file <path>
  *   node sai/tools/change-document.js compare --stored-file <path> --document-file <path>
  *   node sai/tools/change-document.js sections [--origin <issue-url>] [--input-file <path>]  (issue description on stdin without a file)
  *   node sai/tools/change-document.js compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, ...]" ...] [--specs <value>]
@@ -133,7 +134,7 @@ const MATURITY_VALUES = ['Idea', 'Scope agreed', 'Edge cases agreed', 'Ready to 
 const READY_MATURITY = 'Ready to propose';
 
 /** The keys of the `## Change` section, in their documented order. */
-const CHANGE_KEYS = ['Change name', 'Depends on', 'Backlog origin', 'Explore origin', 'Specs', 'Creates'];
+const CHANGE_KEYS = ['Change name', 'Depends on', 'Blocked by', 'Backlog origin', 'Explore origin', 'Specs', 'Creates'];
 
 /** The `Change` keys an amendment may change without changing the agreement. */
 const AMEND_METADATA_KEYS = ['Backlog origin', 'Explore origin'];
@@ -426,9 +427,30 @@ function resolveJudgment(flagged, verdicts) {
   };
 }
 
+/**
+ * The issue URLs of a `Blocked by:` value: `None` or comma-separated canonical issue URLs.
+ * Returns null when one entry is not a canonical URL (a short reference such as `#17` is not).
+ */
+function parseBlockedBy(value) {
+  if (/^none$/i.test(value)) return [];
+  const parts = value.split(',').map((part) => part.trim());
+  return parts.every((part) => canonicalBacklogOrigin(part)) ? parts : null;
+}
+
+// Compare issue identities without changing the URL that travels with the agreement.
+function blockerIdentity(url) {
+  const platform = require('./backlog-slice-identity').platformFor(url);
+  if (platform === 'azuredevops') {
+    const { organization, number } = require('./from-backlog-azuredevops').resolveLink(url);
+    return `${organization.toLowerCase()}/${number}`;
+  }
+  if (platform === 'github') return url.toLowerCase();
+  return url.replace(/\/-\/work_items\/(\d+)$/, '/-/issues/$1');
+}
+
 /** The `## Change` section: its `Key: value` lines, the violations of their forms, and the parsed change. */
 function readChangeSection(section, violations) {
-  const change = { name: null, depends_on: [], backlog_origin: null, explore_origin: [], specs_none: false, specs_reason: null, skip_specs: false, creates: [] };
+  const change = { name: null, depends_on: [], blocked_by: [], backlog_origin: null, explore_origin: [], specs_none: false, specs_reason: null, skip_specs: false, creates: [] };
   if (!section) {
     violations.push(violation(1, 'MISSING_CHANGE_SECTION', 'the document has no "## Change" section'));
     violations.push(violation(1, 'MISSING_CHANGE_NAME', 'the "## Change" section must carry a "Change name:" line'));
@@ -501,6 +523,20 @@ function readChangeSection(section, violations) {
     const url = backlog.value === '' ? null : canonicalBacklogOrigin(backlog.value);
     if (url) change.backlog_origin = url;
     else violations.push(violation(backlog.line, 'INVALID_BACKLOG_ORIGIN', 'Backlog origin must be a canonical GitHub, GitLab or Azure DevOps issue URL'));
+  }
+
+  const blocked = seen.get('Blocked by');
+  if (blocked) {
+    const blockers = parseBlockedBy(blocked.value);
+    if (!blockers) {
+      violations.push(violation(blocked.line, 'INVALID_BLOCKED_BY', 'Blocked by reads None or comma-separated full issue URLs in the canonical Backlog origin form, such as https://github.com/owner/repo/issues/17'));
+    } else if (new Set(blockers.map(blockerIdentity)).size !== blockers.length) {
+      violations.push(violation(blocked.line, 'DUPLICATE_BLOCKER', 'an issue may appear only once on Blocked by'));
+    } else if (change.backlog_origin && blockers.some((url) => blockerIdentity(url) === blockerIdentity(change.backlog_origin))) {
+      violations.push(violation(blocked.line, 'BLOCKER_IS_ORIGIN', 'Blocked by cannot name the document\'s own Backlog origin'));
+    } else {
+      change.blocked_by = blockers;
+    }
   }
 
   const explore = seen.get('Explore origin');
@@ -659,6 +695,12 @@ function removeClosedDependencies(text, closed) {
   return setChangeLine(text, 'Depends on', remaining.length ? remaining.join(', ') : 'None');
 }
 
+/** The text of a document with the delivered blockers removed from its `Blocked by:` line; `None` when none remains. */
+function removeDeliveredBlockers(text, delivered) {
+  const remaining = checkDocument(text).change.blocked_by.filter((url) => !delivered.includes(url));
+  return setChangeLine(text, 'Blocked by', remaining.length ? remaining.join(', ') : 'None');
+}
+
 /**
  * The `I#` items of a document in the order they are written: `{ id, text, section }`, `section` being
  * `in` (Implementation notes) or `out` (Out-of-scope implementation notes). Items without an identifier are skipped.
@@ -760,7 +802,11 @@ function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = []
   const rewritten = texts.map((text, index) => {
     const closed = memberAlone ? [] : checkDocument(text, { sliced }).change.depends_on.filter((name) => !declared.has(name) && states.get(name)?.state === 'closed');
     for (const name of closed) removed.push({ document: index + 1, name });
-    return closed.length ? removeClosedDependencies(text, closed) : text;
+    const afterDependencies = closed.length ? removeClosedDependencies(text, closed) : text;
+    // A delivered blocker is no longer a prerequisite: it leaves the line as a closed dependency does. Others stay.
+    const delivered = checkDocument(afterDependencies).change.blocked_by.filter((url) => states.get(url)?.state === 'closed');
+    for (const url of delivered) removed.push({ document: index + 1, blocker: url });
+    return delivered.length ? removeDeliveredBlockers(afterDependencies, delivered) : afterDependencies;
   });
   const checks = rewritten.map((text, index) => {
     const check = checkDocument(text, { sliced, verdicts: verdicts[index] || [] });
@@ -793,13 +839,19 @@ function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = []
 
   const byName = new Map(checks.filter((check) => check.name).map((check) => [check.name, check]));
   const dependencies = [];
+  const blockers = [];
   for (const check of checks) {
+    for (const url of check.change.blocked_by) {
+      const known = states.get(url) || { state: 'unknown', reason: 'no state was read' };
+      blockers.push({ document: check.name, url, state: known.state, reason: known.reason });
+    }
     for (const dependency of check.change.depends_on) {
       if (byName.has(dependency) || memberAlone) continue;
       const known = states.get(dependency) || { state: 'unknown', reason: 'no state was read' };
       dependencies.push({ document: check.name, name: dependency, state: known.state, reason: known.reason });
       const detail = known.reason ? ` (${known.state}: ${known.reason})` : ` (${known.state})`;
-      violations.push(violation(1, 'MISSING_DEPENDENCY', `${check.name} depends on absent change ${dependency}${detail}`));
+      const hint = '; an issue outside this set belongs on "Blocked by:", not "Depends on:"';
+      violations.push(violation(1, 'MISSING_DEPENDENCY', `${check.name} depends on absent change ${dependency}${detail}${hint}`));
     }
   }
   const order = [];
@@ -826,6 +878,7 @@ function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = []
     order,
     documents,
     dependencies,
+    blockers,
     removed,
     texts: rewritten,
     violations,
@@ -839,16 +892,16 @@ function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = []
  * adapter. No origin, no correspondence, no name in it, or an unreadable issue
  * leaves the state `unknown`. A name inside the set is never read.
  */
-async function readDependencyStates(texts, io) {
+async function readDependencyStates(texts, io, slice = false) {
   const github = require('./from-backlog-github');
   const identity = require('./backlog-slice-identity');
-  const sliced = texts.length > 1;
+  const sliced = texts.length > 1 || slice;
   const checks = texts.map((text) => checkDocument(text, { sliced }));
   const declared = new Set(checks.map((check) => check.name).filter((name) => name !== null));
   const states = new Map();
   for (const check of checks) {
     for (const dependency of check.change.depends_on) {
-      if (declared.has(dependency) || states.has(dependency)) continue;
+      if ((slice && texts.length === 1) || declared.has(dependency) || states.has(dependency)) continue;
       const origin = check.change.backlog_origin;
       if (!origin) {
         states.set(dependency, { state: 'unknown', reason: 'the document has no Backlog origin' });
@@ -872,6 +925,11 @@ async function readDependencyStates(texts, io) {
       }
       states.set(dependency, await github.issueState(issue, io));
     }
+  }
+  // A blocker is keyed by its issue URL, which no change name can equal; its state is read from its own provider.
+  const { blockerState } = require('./backlog-blocker-state');
+  for (const check of checks) {
+    for (const url of check.change.blocked_by) if (!states.has(url)) states.set(url, await blockerState(url, io));
   }
   return states;
 }
@@ -1537,12 +1595,18 @@ function changeLineValues(lines) {
   return found;
 }
 
+function visibleChangeLines(parsed) {
+  const section = parsed.first('change');
+  return section ? visibleLines(section).filter((entry) => !entry.fenced).map((entry) => entry.text) : [];
+}
+
 function readChangeLines(lines) {
   const found = changeLineValues(lines);
   const list = (value) => (value === undefined || /^none\.?$/i.test(value) || value === '' ? [] : value.split(',').map((part) => part.trim()).filter(Boolean));
   return {
     name: found['Change name'] && KEBAB_CASE.test(found['Change name']) ? found['Change name'] : null,
     depends_on: list(found['Depends on']),
+    blocked_by: list(found['Blocked by']),
     backlog_origin: found['Backlog origin'] ? canonicalBacklogOrigin(found['Backlog origin']) : null,
     explore_origin: found['Explore origin'] || null,
     specs: found.Specs || null,
@@ -1561,7 +1625,7 @@ function readIssue(text, { origin = null } = {}) {
   const maturityLines = map.get('maturity');
   const maturity = maturityLines ? sectionText(maturityLines).replace(/[*_`]/g, '').replace(/\.$/, '').trim() : null;
   const goalText = sectionText(map.get('goal') || []);
-  const change = readChangeLines(map.get('change'));
+  const change = readChangeLines(visibleChangeLines(parsed));
   return Object.assign({
     ready_to_propose_form: maturity !== null && maturity.toLowerCase() === READY_MATURITY.toLowerCase(),
     maturity,
@@ -1641,7 +1705,7 @@ function mergeExploreOrigin(inherited, additions) {
  * Compose the change document of a mature issue: the literal issue text with
  * the `## Change` lines the intake settled on. It reads no repository and no
  * clock; the caller supplies every value. Every `## Change` line the issue
- * already carries is preserved as written (Change name, Depends on, Backlog
+ * already carries is preserved as written (Change name, Depends on, Blocked by, Backlog
  * origin, Explore origin, Specs, Creates), and the flags add or override:
  * `--change-name`, `--backlog-origin`, and `--specs` replace the inherited
  * line; each `--explore-origin` value (one entry or a full list) is merged into
@@ -1655,7 +1719,12 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
   }
   const source = isHtmlDescription(text) ? issueToMarkdown(text) : normalize(text);
   const existing = readIssue(source).change;
-  const inherited = changeLineValues(sectionMap(parseIssueSections(issueToMarkdown(source), { lenient: true })).get('change'));
+  const parsed = parseIssueSections(issueToMarkdown(source), { lenient: true });
+  const violations = [];
+  if (parsed.first('change')) readChangeSection(parsed.first('change'), violations);
+  const invalid = violations.find(({ problem }) => ['UNKNOWN_CHANGE_KEY', 'DUPLICATE_CHANGE_KEY', 'INVALID_CHANGE_LINE'].includes(problem));
+  if (invalid) throw usage(invalid.detail);
+  const inherited = changeLineValues(visibleChangeLines(parsed));
   const name = changeName || existing.name;
   if (!name || !KEBAB_CASE.test(name)) throw usage('--change-name must be kebab-case (or the issue must carry a valid Change name)');
   const exploreOrigin = mergeExploreOrigin(inherited['Explore origin'] || null, exploreOrigins);
@@ -1667,6 +1736,7 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
   const backlog = backlogOrigin || inherited['Backlog origin'] || null;
   const specsValue = specs !== null ? specs : (inherited.Specs || null);
   const changeLines = ['## Change', '', `- Change name: ${name}`, `- Depends on: ${depends}`];
+  if (inherited['Blocked by'] !== undefined) changeLines.push(`- Blocked by: ${inherited['Blocked by']}`);
   if (backlog) changeLines.push(`- Backlog origin: ${backlog}`);
   if (exploreOrigin) changeLines.push(`- Explore origin: ${exploreOrigin}`);
   if (specsValue) changeLines.push(`- Specs: ${specsValue}`);
@@ -1964,6 +2034,7 @@ const CHECK_SET_OUTPUT_EXAMPLE = {
     },
   ],
   dependencies: [],
+  blockers: [],
   removed: [],
   texts: ['<document 1 text>', '<document 2 text>'],
   violations: [],
@@ -1991,6 +2062,8 @@ const CHECK_SET_NOTES = [
   'The issue state of each dependency outside the set is read from GitHub, or from --dependency-states-file ({"<change-name>": {"state":',
   '  "closed|closed-undelivered|open|unknown", "reason": ...}}). A closed one (completed) is removed from its document, whose file is rewritten,',
   '  and reported in removed ({document: <1-based>, name}); every other one is listed in dependencies ({document, name, state, reason}).',
+  'Blocked by issues are read from their own providers or by URL in the same states file. Delivered issues appear in removed ({document, blocker});',
+  '  the rest stay in the document and appear in blockers ({document, url, state, reason}) without failing validation.',
   '--cwd <project-root> adds references to each document: the reference precheck of issue-precheck.js (backticked paths, path:line, and',
   '  symbols against the working tree): {checked, missing: [{kind, ref, section}], unchecked}, or {missing: [], unchecked: null, error} when',
   '  the precheck failed (nothing was checked). An abbreviated path that matches the tree adds resolved (one match) or candidates (several) to its',
@@ -2150,6 +2223,13 @@ const USAGE = {
       flags: { '--document-file': true, '--verdicts-file': true, '--slice': false, '--json': false },
       required: ['--document-file'],
     },
+    blockers: {
+      usage: [`${CD} blockers --document-file <path>`],
+      notes: ['Reads the state of each issue on the "Blocked by:" line from its provider: closed (delivered), closed-undelivered, open, or unknown, with the reason. Offline checks never read it; a start asks or stops on it.'],
+      examples: [`${CD} blockers --document-file document.md`],
+      flags: { '--document-file': true, '--json': false },
+      required: ['--document-file'],
+    },
     'check-set': {
       usage: [`${CD} check-set --document-file <path> [--verdicts-file <path>] [--document-file <path> [--verdicts-file <path>] ...] [--cwd <project-root>] [--slice] [--dependency-states-file <path>]`],
       notes: CHECK_SET_NOTES,
@@ -2210,7 +2290,7 @@ const USAGE = {
       usage: [`${CD} compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, <harness> <session>...]" ...] [--specs <value>]`],
       notes: [
         'Writes the literal issue text with its "## Change" section rebuilt as one change document, and prints {document_file, hash}. It reads no repository and runs no check.',
-        'Every "## Change" line the issue carries is kept as written (Change name, Depends on, Backlog origin, Explore origin, Specs, Creates); the flags add or override:',
+        'Every "## Change" line the issue carries is kept as written (Change name, Depends on, Blocked by, Backlog origin, Explore origin, Specs, Creates); the flags add or override:',
         '  --change-name, --backlog-origin, and --specs ("none — <reason>") replace the inherited line;',
         '  --explore-origin is repeatable and takes one entry or a full list (the value change-telemetry.js explore-origin returns); its entries are appended',
         '  to the inherited Explore origin list in order, each with its harness prefix, skipping a session id the list already holds; the inherited list stays as written.',
@@ -2340,6 +2420,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
   const emit = (value) => process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 
   try {
+    if (opts.command === 'blockers') return blockersCommand(readDocument(single()));
     if (opts.command === 'verify-file') {
       verifyDocumentFile(single(), opts['document-hash']);
       process.stdout.write(`${JSON.stringify({ ok: true, hash: opts['document-hash'], document_file: opts.documents[0] })}\n`);
@@ -2488,7 +2569,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
     process.stderr.write(`${error.message}\n`);
     return 2;
   }
-  process.stderr.write(`sub-command "check", "check-set", "hash", "verify-file", "compare", "compare-set", "plan-handoff", "sections", "compose", "split", "set-origin", "attach-origin" or "plan-metadata" required.\n${usage()}\n`);
+  process.stderr.write(`sub-command "check", "check-set", "blockers", "hash", "verify-file", "compare", "compare-set", "plan-handoff", "sections", "compose", "split", "set-origin", "attach-origin" or "plan-metadata" required.\n${usage()}\n`);
   return 2;
 }
 
@@ -2507,15 +2588,27 @@ function githubIo() {
   };
 }
 
-/**
- * The command line: `check-set` without `--dependency-states-file` reads the state of
- * each out-of-set dependency through the provider adapter before the synchronous check.
- */
+/** `blockers`: the provider state of each `Blocked by:` issue of one document, as JSON. */
+async function blockersCommand(text) {
+  const check = checkDocument(text);
+  const shape = documentShape(text) || check.violations[0];
+  if (shape) {
+    process.stdout.write(`${JSON.stringify({ ok: false, error: shape }, null, 2)}\n`);
+    return 1;
+  }
+  const { blockerState } = require('./backlog-blocker-state');
+  const io = githubIo();
+  const blockers = [];
+  for (const url of check.change.blocked_by) blockers.push({ url, ...(await blockerState(url, io)) });
+  process.stdout.write(`${JSON.stringify({ ok: true, blockers }, null, 2)}\n`);
+  return 0;
+}
+
 async function cli(argv) {
   const { opts } = parseArgs(argv);
-  if (opts && opts.command === 'check-set' && !opts.help && !opts['dependency-states-file'] && opts.documents.length > 0 && !(opts.slice && opts.documents.length === 1)) {
+  if (opts && opts.command === 'check-set' && !opts.help && !opts['dependency-states-file'] && opts.documents.length > 0) {
     let states = new Map();
-    try { states = await readDependencyStates(opts.documents.map(readDocument), githubIo()); } catch { /* main reports the unreadable file */ }
+    try { states = await readDependencyStates(opts.documents.map(readDocument), githubIo(), opts.slice); } catch { /* main reports the unreadable file */ }
     return main(argv, undefined, states);
   }
   return main(argv);

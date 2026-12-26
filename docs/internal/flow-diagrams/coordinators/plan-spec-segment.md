@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 52.1k; with every on-demand file: 68.3k. |
+| Size | Always loaded: 52.8k; with every on-demand file: 69.0k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -16,7 +16,7 @@ loop. No review round and no commit: the plan stage does both.
 
 ## Flow
 
-**Prompts:** Always loaded: 15.9k; with every on-demand file: 15.9k.
+**Prompts:** Always loaded: 15.7k; with every on-demand file: 15.7k.
 
 ```mermaid
 flowchart TD
@@ -28,10 +28,10 @@ flowchart TD
         DOC -->|yes| S5>"3. Validate the document<br/>change-document.js (Dispatchable contract)"]
         S5 -->|flagged lines| HJ["block-hygiene-judgment"]
         S5 -->|refused| STOP["Report validation failure and stop before dispatch"]
-        S5 --> ROUND["Plan Start round and branch step"] --> S6["4. Record the dirty baseline (once per run, plan-git.js)"]
+        S5 -->|"no blockers or blocker gate passed"| ROUND["Plan Start round and branch step"] --> S6["4. Record the dirty baseline (once per run, plan-git.js)"]
         HJ --> S6
     end
-    S6 --> ANS[["🔗 plan/coordinator.md (8.5k) resolves Start answers<br/>before the first worker"]]
+    S6 --> ANS[["🔗 plan/coordinator.md (8.4k) resolves Start answers<br/>before the first worker"]]
     ANS --> SEG
     subgraph SG["spec/coordinator.md (5.5k) › § The segment"]
         SEG["🔗 Binding spec-worker.md (1.8k)<br/>sai-1-spec-proposal-worker"] --> CYC[["🔗 plan segment cycle:<br/>pointers, reports, questions"]]
@@ -56,12 +56,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 52.1k; with every on-demand file: 68.3k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 52.8k; with every on-demand file: 69.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 68.3k chars
+graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 69.0k chars
 sai/commands/spec/coordinator.md  (5.5k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -71,7 +71,7 @@ sai/commands/spec/coordinator.md  (5.5k)
     sai/policies/stage-machine.md  (5.9k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/issue-format.md  (11.7k)
-  sai/policies/change-document-format.md  (7.9k)
+  sai/policies/change-document-format.md  (8.6k)
   sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
     sai/policies/subagent-coordinator.md  (10.2k)
     ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -92,7 +92,7 @@ flowchart LR
         N6["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/issue-format.md (11.7k)<br/>backlog issue format"]
-        N9["policies/change-document-format.md (7.9k)<br/>change document format"]
+        N9["policies/change-document-format.md (8.6k)<br/>change document format"]
         N10["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N11["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
     end

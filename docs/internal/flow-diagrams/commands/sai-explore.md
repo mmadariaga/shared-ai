@@ -229,7 +229,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 33.5k; with every on-demand file: 39.4k.
+**Prompts:** Always loaded: 33.7k; with every on-demand file: 39.5k.
 
 ```mermaid
 flowchart TD
@@ -243,7 +243,7 @@ flowchart TD
         FNS --> CMP>"change-document.js compose"]
     end
     FSA -->|yes| OD
-    subgraph CP["steps/crystallization-protocol.md (9.4k)"]
+    subgraph CP["steps/crystallization-protocol.md (9.6k)"]
         OD{"<b>¶ Open decisions first</b><br/>undefined behaviors left?"}
         NS(["<b>¶ No-specs question</b><br/>only when no specs is recommended"])
         EO>"<b>¶ Explore origin</b><br/>change-telemetry.js explore-origin"]
@@ -251,7 +251,7 @@ flowchart TD
         ONE["<b>¶ Single change</b>"]
         SL["<b>¶ Sliced set</b>"]
         S0["<b>¶ Slice 0</b>"]
-        CHK>"<b>¶ Crystallization-turn close › 1. Check</b><br/>change-document.js check-set --cwd"]
+        CHK>"<b>¶ Crystallization-turn close › 1. Check</b><br/>change-document.js check-set --cwd<br/>drop delivered blockers; report retained URLs and states"]
         HY{"check-set result"}
         PRE["<b>¶ Reference precheck</b><br/>Creates: first; paths → resolved / context / ask with candidates; recheck"]
         EM[("<b>2. Emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
