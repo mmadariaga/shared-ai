@@ -23,6 +23,9 @@ test('a clean build ends with a Next step archive hint and the Build ok line', (
   assert.match(policy, /When HEAD is detached or no new commit was made/);
   assert.match(close, /`\/sai-archive \{name\} --push yes`/);
   assert.match(close, /otherwise `\/sai-archive \{name\} --push no`/);
+  assert.match(close, /`\/sai-archive \{name\} --push yes --unattended`/);
+  assert.match(close, /`\/sai-archive \{name\} --push no --unattended`/);
+  assert.match(close, /archive never creates or updates a request/);
 });
 
 test('answers sit in the status block after the state, and stage reports feed warnings rather than printing as blocks', () => {

@@ -89,13 +89,15 @@ const USAGE = {
           + 'the name it read from the document as --change-name, and only the options that precede the document). A change name, free text, and words after '
           + 'the input are refused: the command builds only a crystallized change. --publish requires yes|no. '
           + '--expert takes no|auto|ask; a bare --expert, at the end or before another option, is auto. '
+          + '--unattended asks no question: each answer resolves to its flag, setting, or default, or the run stops; pass it at most once and never with --expert ask. '
           + 'A --block-file or --block-hash token (bare or --flag=value) is the retired "Ready to Propose" block: it is refused before any other classification.',
-        'Prints {ok:true, form, url | change_name [, document_file, hash], publish, expert, unclassified} (exit 0) or {ok:false, message} (exit 1). '
-          + 'publish and expert are null when the flag is absent; unclassified is always empty.',
+        'Prints {ok:true, form, url | change_name [, document_file, hash], publish, expert, unattended, unclassified} (exit 0) or {ok:false, message} (exit 1). '
+          + 'publish and expert are null when their flags are absent; unattended is false without --unattended; unclassified is always empty.',
       ],
       examples: [
         `${IM} direct-build -- --document-file /home/me/.sai/transfer/document.md --document-hash ${HASH_EXAMPLE} --publish no --expert ask`,
         `${IM} direct-build -- https://github.com/owner/repo/issues/7 --expert`,
+        `${IM} direct-build -- https://github.com/owner/repo/issues/7 --unattended`,
         `${IM} direct-build --pasted-document --change-name add-dark-mode -- --publish yes`,
       ],
       flags: { '--pasted-document': false, '--change-name': true },
@@ -265,9 +267,10 @@ function documentName(text, command) {
 function classifyInput(tokens, { command, pasted, changeNames, invalid, feedback }) {
   refuseRetiredBlock(tokens, command);
   const pendingInput = found => !pasted && found.words.length === 0 && !(found.documentFile.length && found.documentHash.length);
-  const found = walk(tokens, { command, publish: PUBLISH[command], expert: true, unattended: command === 'plan', documentFlags: true, pending: pendingInput });
+  const unattendedCommand = command === 'plan' || command === 'direct-build';
+  const found = walk(tokens, { command, publish: PUBLISH[command], expert: true, unattended: unattendedCommand, documentFlags: true, pending: pendingInput });
   if (found.unattended && found.expert === 'ask') refuse(`Cannot start /sai-${command}: --unattended takes no --expert ask.`);
-  const answers = { publish: found.publish === 'draft' ? 'yes' : found.publish, expert: found.expert, ...(command === 'plan' ? { unattended: found.unattended } : {}) };
+  const answers = { publish: found.publish === 'draft' ? 'yes' : found.publish, expert: found.expert, ...(unattendedCommand ? { unattended: found.unattended } : {}) };
   const referenced = found.documentFile.length + found.documentHash.length > 0;
   const accepted = (form, fields, rest) => {
     if (!feedback && rest.length) refuse(invalid);

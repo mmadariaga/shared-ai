@@ -8,12 +8,12 @@ TBD - created by archiving change add-unattended-mode. Update Purpose after arch
 
 ### Requirement: An unattended run asks no question
 
-A run of `/sai-plan`, `/sai-build`, or `/sai-archive` with `--unattended` SHALL ask no question. Each choice it would ask SHALL resolve to its default, and the run SHALL stop only where the unattended rules or the command card say so.
+With `--unattended`, `/sai-plan`, `/sai-build`, `/sai-archive` and `/sai-direct-build` SHALL ask no question. Each unresolved choice SHALL take its unattended default or stop as the unattended rules or command card prescribe.
 
 #### Scenario: A choice resolves to its default
 
-- **WHEN** a `/sai-build --unattended` run reaches an unanswered publication question
-- **THEN** the run resolves the publication to a PR ready for review and asks nothing
+- **WHEN** an unattended Build or Direct Build reaches an unanswered publication question
+- **THEN** the answer is a request ready for review without asking
 
 ### Requirement: A flag, a recorded answer, or a setting answers before the unattended default
 
@@ -26,12 +26,17 @@ Each choice SHALL take its first source: an explicit flag, the answer recorded b
 
 ### Requirement: Unattended publication stays off the default branch and a detached HEAD
 
-`/sai-plan` and `/sai-build` SHALL neither push nor open a request from the default branch or a detached HEAD; the commits SHALL stay local. An ambiguous destination SHALL skip publication. The closing report SHALL name each skipped publication and its cause.
+Unattended Plan, Build and Direct Build SHALL neither push nor open or update a request from the default branch or detached HEAD. Commits SHALL stay local. An ambiguous destination SHALL skip publication. The report SHALL name each skipped publication and its cause.
 
 #### Scenario: A plan on the default branch stays local
 
-- **WHEN** `/sai-plan --unattended` completes on the default branch
-- **THEN** its commit stays local, nothing is pushed, and the report names the cause
+- **WHEN** an unattended Plan completes on the default branch
+- **THEN** its commit stays local and the report names the cause
+
+#### Scenario: Direct Build cannot publish
+
+- **WHEN** an unattended Direct Build completes on the default branch or detached HEAD even with `--publish yes`
+- **THEN** the report explains why neither push nor request was made
 
 ### Requirement: The unattended expert answer resolves to auto
 

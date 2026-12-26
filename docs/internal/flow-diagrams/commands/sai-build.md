@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 36.8k; with every on-demand file: 238.7k. |
+| Size | Always loaded: 37.2k; with every on-demand file: 239.4k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 32.5k; with every on-demand file: 54.3k.
+**Prompts:** Always loaded: 32.9k; with every on-demand file: 54.6k.
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ flowchart TD
     end
     W --> F[["🔗 fetch skill"]] --> PRE
     PRE["<b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.8k) ·<br/>policies/chat-language.md (3.1k)"] --> S
-    subgraph ST["build/coordinator.md (16.5k) › § Start"]
+    subgraph ST["build/coordinator.md (16.9k) › § Start"]
         S>"invocation.js build --cwd <project-root><br/>parse flags · refuse unknown options · resolve one change · startable check"]
         S --> TR["policies/tool-results.md (3.2k)<br/>before reading the result"]
         TR --> BAD{"ok?"}
@@ -63,7 +63,7 @@ inputs to its answers, `change_name` as the one identity downstream, and
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 16.5k; with every on-demand file: 89.5k.
+**Prompts:** Always loaded: 16.9k; with every on-demand file: 89.8k.
 
 After acceptance and warming Begin, one read-only inspection verifies ownership
 and classifies continuity. It resolves both answer sources unless a conflict
@@ -72,7 +72,7 @@ opening, after the answers and before any implementation work.
 
 ```mermaid
 flowchart TD
-    subgraph BS["build/coordinator.md (16.5k) › § Ownership and continuity"]
+    subgraph BS["build/coordinator.md (16.9k) › § Ownership and continuity"]
         R>"sai-state implement-inspect"]
         R --> OWN{"Verified ownership?"}
         OWN -->|unsafe| END["Stop"]
@@ -83,7 +83,7 @@ flowchart TD
     end
     OWN -->|clear| A
     RET --> A
-    subgraph ANS["build/coordinator.md (16.5k) › § Answers"]
+    subgraph ANS["build/coordinator.md (16.9k) › § Answers"]
         A{"Fresh positive, publication pending,<br/>or matching saved evidence?"}
         A -.->|yes| PA[["🔗 ¶ Publication answer<br/>publication-answer.md (3.4k)<br/>to-pr.js authorization-target for fresh positives and pending questions"]]
         A -->|no| Q
@@ -117,14 +117,14 @@ unanswered escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 59.0k; with every on-demand file: 59.0k.
+**Prompts:** Always loaded: 59.4k; with every on-demand file: 59.4k.
 
 Starts at the successful `build-open` of section 2; the start-up questions are drawn there.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-build<br/>build/coordinator.md (16.5k)<br/>build/expert-checkpoint.md (17.3k)<br/>implement/proof.md (3.5k)
+    participant C as /sai-build<br/>build/coordinator.md (16.9k)<br/>build/expert-checkpoint.md (17.3k)<br/>implement/proof.md (3.5k)
     participant T as plan-git.js · plan-proof.js
     box rgba(37,99,235,0.12) Subagents
         participant G as sai-3-green-worker<br/>implement/green-worker.md (3.8k)
@@ -199,7 +199,7 @@ sequenceDiagram
 
 | Outcome | Last lines |
 |---|---|
-| Final verification passed, final commit made or empty | Archive hint `/sai-archive {name} --push yes` (push confirmed) or `--push no`, then `Build ok: <action>.` or `Build ok with warnings: <action>.` |
+| Final verification passed, final commit made or empty | Archive hint `/sai-archive {name} --push yes` (push confirmed) or `--push no`, with and without `--unattended` and the same push value, then `Build ok: <action>.` or `Build ok with warnings: <action>.` |
 | Final verification still fails after the code owner's last round | `stopped`, failing check, temporary commits, retry `/sai-build {name}` (under `no`: fix it, or `--expert auto`) |
 | Segment 1 failed, stopped, or blocked | `stopped`, cause, any overrides and warnings; `Build stopped: <recovery action>.` |
 
@@ -214,22 +214,22 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 36.8k; with every on-demand file: 238.7k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 37.2k; with every on-demand file: 239.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 35 conditional, 5 skills, 0 unresolved, 238.7k chars
+graph: 1 entries, 38 nodes, 35 conditional, 5 skills, 0 unresolved, 239.3k chars
 commands/sai-build.md  (0.7k)
   [skill] fetch
-  sai/commands/build/coordinator.md  (16.5k)
+  sai/commands/build/coordinator.md  (16.9k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/tool-results.md  (3.2k)
-    ? sai/policies/unattended-run.md  (2.1k)
+    ? sai/policies/unattended-run.md  (2.4k)
     ? sai/policies/implement-ownership.md  (1.1k)
       ? [skill] safe-operations
     ? sai/policies/publication-answer.md  (3.4k)
@@ -270,7 +270,7 @@ flowchart LR
     N0["commands/sai-build.md (0.7k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/build/coordinator.md (16.5k)<br/>build card"]
+        N2["🔗 commands/build/coordinator.md (16.9k)<br/>build card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -279,7 +279,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N9["policies/unattended-run.md (2.1k)"]
+        N9["policies/unattended-run.md (2.4k)"]
         N10["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N11["🔗 safe-operations skill"]
         N12["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]

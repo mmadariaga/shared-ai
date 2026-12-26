@@ -229,7 +229,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 32.3k; with every on-demand file: 38.1k.
+**Prompts:** Always loaded: 33.5k; with every on-demand file: 39.4k.
 
 ```mermaid
 flowchart TD
@@ -255,7 +255,7 @@ flowchart TD
         HY{"check-set result"}
         PRE["<b>¶ Reference precheck</b><br/>Creates: first; paths → resolved / context / ask with candidates; recheck"]
         EM[("<b>2. Emit</b><br/>sai-state emit explore-slice@1 --document-file …")]
-        ROUTE["<b>3. Route</b><br/>next.follow → route-selector.md (13.3k)"]
+        ROUTE["<b>3. Route</b><br/>next.follow → route-selector.md (14.5k)"]
     end
     FP -->|no| OD
     OD -->|yes| ODQ
@@ -297,11 +297,11 @@ flowchart TD
 
 ## 5. Route selection
 
-**Prompts:** Always loaded: 13.3k; with every on-demand file: 21.5k.
+**Prompts:** Always loaded: 14.5k; with every on-demand file: 22.7k.
 
 ```mermaid
 flowchart TD
-    subgraph RSF["steps/route-selector.md (13.3k) (0k)"]
+    subgraph RSF["steps/route-selector.md (14.5k) (0k)"]
         XC["<b>§ Expert checkpoint</b><br/>pending?"]
         XC -.->|pending| XCF
         XC -->|complete| BQ(["<b>§ Backlog question</b><br/>Publish and continue · Publish and stop · Do not publish and continue · Do not publish and stop"])
@@ -366,24 +366,27 @@ How the questions drive the skills and tools:
 
 ## 6. Hand-off
 
-**Prompts:** Always loaded: 13.3k; with every on-demand file: 13.3k.
+**Prompts:** Always loaded: 14.5k; with every on-demand file: 14.5k.
 
 `steps/route-selector.md` § Hand-off. After `route-choice` is accepted (it rejects `BLOCKS_STALE`
-while a stored document may be stale), Explore prints one `/sai-direct-build` or `/sai-plan`
-example for the first slice, as `change-document.js plan-handoff --target` prints it from that
-slice's own published, importable backlog URL or its intro placeholder, and ends the invocation.
+while a stored document may be stale), Explore prints the `/sai-plan` and `/sai-direct-build` examples for the first slice, each with its
+`--unattended` variant beside it, as `change-document.js plan-handoff --target` prints them from that
+slice's own published, importable backlog URL (or one intro placeholder), and ends the invocation.
 No worker, no branch, no wait. With several slices the user repeats it per slice in a new chat.
 
 ```mermaid
 sequenceDiagram
-    participant E as explore session<br/>steps/route-selector.md (13.3k) (0k) § Hand-off
+    participant E as explore session<br/>steps/route-selector.md (14.5k) (0k) § Hand-off
     participant U as user
     Note over E: emit route-choice, export the first pending slice,<br/>run change-document.js plan-handoff --target<br/>Direct Build: add --placeholder if stale or unverified
-    alt form: url
-        E->>U: /sai-direct-build <url> or /sai-plan <url>
-    else form: placeholder
-        E->>U: /sai-direct-build or /sai-plan + intro placeholder (...)
-        Note over U: replace the entire placeholder with the latest<br/>complete version of the slice, expert amendments included
+    loop Each target, chosen route first
+        alt form: url
+            E->>U: command and --unattended variant with the same URL
+        else form: placeholder
+            E->>U: one intro placeholder, insert --unattended after command on line one
+            Note over U: replace the entire placeholder with the latest<br/>complete version of the slice, expert amendments included
+        end
+        E->>U: unattended can push and publish a draft (Plan) or ready request (Direct Build) by default
     end
     E->>E: § Terminal close, end
     U->>U: run the command in another chat

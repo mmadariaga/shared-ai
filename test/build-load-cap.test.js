@@ -14,7 +14,7 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 42701, opencode: 42701 }],
+  ['build/coordinator.md', null, { claude: 43025, opencode: 43025 }],
   ['implement/coordinator.md', null, { claude: 148504, opencode: 149125 }],
   ['deep-review/coordinator.md', null, { claude: 92503, opencode: 93035 }],
   ['direct-build/run.md', null, { claude: 85568, opencode: 86646 }],
@@ -202,7 +202,7 @@ for (const harness of ['claude', 'opencode']) {
     });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 45953, `wrapper loads ${total} characters`);
+      assert.equal(total, 47172, `wrapper loads ${total} characters`);
       const card = fs.readFileSync(path.join(installed.sai, 'commands/direct-build/run.md'), 'utf8');
       assert.match(card, /backfill-prepare .* <source> --run-dir <run_dir> --paths-file/);
       const binding = fs.readFileSync(path.join(installed.sai, 'orchestration/workers/bindings/direct-build-worker.md'), 'utf8');

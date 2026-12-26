@@ -99,36 +99,41 @@ After the archive worker's clean `completed` result and before its closing repor
 
 ### Requirement: Expert agent answer resolved at Start
 
-`/sai-direct-build` SHALL resolve its expert agent answer once at Start, after the document hash and `Change name:` checks and before any write or worker dispatch, from the `--expert` value it kept, then the `expert.build` setting, then the Start question. It SHALL keep the answer in the conversation because the command has no store, and Step 6c SHALL read only that held answer and SHALL never read the setting again.
+After document hash and change name checks and before repository writes or worker dispatch, Direct Build SHALL resolve the expert once from `--expert`, then `expert.build`, then the Start question or unattended default. Unattended `ask` in the setting SHALL apply as `auto`. Step 6c SHALL use only the answer held in conversation.
 
 #### Scenario: Answer resolved before the first write
 
-- **WHEN** the invocation carries no `--expert` and `expert.build` is absent, invalid, or unreadable
-- **THEN** the command asks the Start question after the document hash and `Change name:` checks and before any write or worker dispatch, and keeps the answer in the conversation.
+- **WHEN** an attended run has no expert flag or valid setting
+- **THEN** it asks at Start after validation and before any repository write or worker dispatch
 
 #### Scenario: Argument answers without a question
 
-- **WHEN** the invocation carries `--expert no`
-- **THEN** no Start question is asked, the held answer is `no`, and Step 6c records `expert_checkpoint: skipped`.
+- **WHEN** `--expert no` is supplied
+- **THEN** no expert question is asked and Step 6c records `expert_checkpoint: skipped`
 
 #### Scenario: A setting edited mid-run never changes the answer
 
-- **WHEN** the setting is edited after Start resolved the answer
-- **THEN** Step 6c uses the answer held from Start and the run is unchanged.
+- **WHEN** the setting changes after Start
+- **THEN** Step 6c uses the held answer
 
 ### Requirement: Undeliverable expert agent question stops the command
 
-An absent, invalid, or unreadable `expert.build` SHALL reach the Start question and SHALL never resolve to `no`, and a dismissed question SHALL be `no`. Without the harness question tool (`AskUserQuestion` on Claude Code, `question` on opencode) in the live tool catalog, the command SHALL print `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.` and end the run, writing nothing and dispatching nothing.
+Only an attended run without an expert flag and with an absent, invalid or unreadable setting SHALL require the Start expert question. A dismissal SHALL mean `no`. If Claude Code's `AskUserQuestion` or opencode's `question` cannot present that required question, the command SHALL stop without writing or dispatching. An unattended run SHALL use `auto` instead of requiring a picker.
 
 #### Scenario: Unpresentable question stops before any write
 
-- **WHEN** the live tool catalog holds no harness question tool and neither the argument nor the setting answers
-- **THEN** the command prints `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.`, writes nothing, and dispatches nothing.
+- **WHEN** an attended run requires the question but the question tool is absent
+- **THEN** it prints `Cannot start /sai-direct-build: no expert agent answer; pass --expert no, auto or ask, or set expert.build.` and stops before writes or dispatch
 
 #### Scenario: Dismissed question is no
 
-- **WHEN** the user dismisses the Start question
-- **THEN** the held answer is `no` and the run continues without the checkpoint.
+- **WHEN** the user dismisses the expert question
+- **THEN** the run continues without the checkpoint
+
+#### Scenario: No question tool in unattended mode
+
+- **WHEN** no flag or setting answers the expert question and the picker is absent under `--unattended`
+- **THEN** the checkpoint runs automatically
 
 ### Requirement: Direct Build input forms
 
