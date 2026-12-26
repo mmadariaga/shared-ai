@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 83.0k; with every on-demand file: 272.7k. |
+| Size | Always loaded: 83.1k; with every on-demand file: 272.8k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -199,12 +199,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.0k; with every on-demand file: 272.7k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.1k; with every on-demand file: 272.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 28 conditional, 4 skills, 0 unresolved, 272.6k chars
+graph: 1 entries, 40 nodes, 28 conditional, 4 skills, 0 unresolved, 272.7k chars
 sai/commands/deep-review/coordinator.md  (25.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -216,7 +216,7 @@ sai/commands/deep-review/coordinator.md  (25.3k)
   sai/policies/finding-state.md  (3.4k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
-  sai/policies/subagent-coordinator.md  (10.1k)
+  sai/policies/subagent-coordinator.md  (10.2k)
   sai/policies/chat-language.md  (3.1k)
   sai/commands/review/coordinator.md  (4.1k)
     sai/policies/obstacle-escalation.md  (6.4k)
@@ -265,7 +265,7 @@ flowchart LR
         N8["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
         N9["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N10["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N11["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N11["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
         N12["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N13["🔗 commands/review/coordinator.md (4.1k)<br/>review segment"]
         N14["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]

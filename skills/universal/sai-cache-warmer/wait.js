@@ -328,8 +328,21 @@ function reusable(record, saiRoot, timings, now) {
   return cutoff === null || owner.armed_ms >= cutoff;
 }
 
-/** Whether the record carries the closed marker that `close` writes: a closed chain never warms again. */
-const chainClosed = record => record?.closed_ms !== undefined;
+/** Whether the record carries the closed marker that `close` or a dispose writes: a closed chain never warms again. */
+const markedClosed = record => record?.closed_ms !== undefined;
+
+/** The shared tools of the install root; `subagent-reports.js` owns the report-directory predicate `isGone`. */
+const subagentReports = () => require(path.resolve(INSTALL_ROOT, 'sai', 'tools', 'subagent-reports.js'));
+
+/**
+ * Whether a subagent chain is bound to a report directory that is gone (I2): the dispose renamed it, or the run's close
+ * removed it. Such a chain counts as closed even when no dispose marked it, so a Claude worker without an agent id still
+ * stops warming (E1, E2, E5).
+ */
+const reportGone = record => typeof record?.report_dir === 'string' && subagentReports().isGone(record.report_dir, fs);
+
+/** Whether a chain is closed for good: marked by a dispose or `close`, or bound to a report directory that is gone. */
+const chainClosed = record => markedClosed(record) || reportGone(record);
 
 /**
  * Whether the record carries the retired marker that `retire` writes: a retired chain launches and re-arms nothing, and
@@ -439,6 +452,7 @@ function beginOnce(input, io = {}) {
   const cwd = io.cwd ?? process.cwd();
   const { harness } = input;
   if (!HARNESSES.includes(harness)) throw new UsageError(`begin needs --harness ${HARNESSES.join('|')}`);
+  if (input.reportDir !== undefined && !path.isAbsolute(input.reportDir)) throw new UsageError('--report-dir must be the absolute path of the report directory');
   let identity;
   if (input.agent !== undefined) {
     if ([input.role, input.provider, input.model, input.interval, input.max].some(value => value !== undefined)) throw new UsageError('begin takes --agent alone for a subagent; --role, --provider, --model, --interval and --max belong to the main session');
@@ -455,9 +469,12 @@ function beginOnce(input, io = {}) {
     if (input.fixedDeadline && !identity.fixed) throw new UsageError('--fixed-deadline needs the --interval and --max the user chose');
   }
   if (input.fixedDeadline && input.agent !== undefined) throw new UsageError('--fixed-deadline belongs to the main session');
+  if (input.reportDir !== undefined && input.agent === undefined) throw new UsageError('--report-dir belongs to a subagent: pass it with --agent');
   identity = { ...identity, harness, cwd };
   const warming = (io.resolve ?? defaultResolve)(identity);
   if (warming === 'off') return { chain: null, warming: 'off' };
+  // A worker whose report directory is gone or lost its marker was disposed (E4): its chain is not opened, so it arms nothing.
+  if (input.reportDir !== undefined && subagentReports().isGone(input.reportDir, fs)) return { chain: null, warming: 'off' };
   const saiRoot = io.saiRoot ?? defaultSaiRoot();
   // A subagent records its own harness session on its chain. A session whose chain a dispose closed is a worker that was
   // ended and then revived by its harness: it gets no chain, so it arms nothing. Without a readable session nothing is
@@ -482,7 +499,8 @@ function beginOnce(input, io = {}) {
     const kept = input.fixedDeadline || !held ? {} : {
       owner: held.owner ?? null, interval_ms: held.interval_ms, max_ms: held.max_ms, closing_ms: held.closing_ms,
     };
-    writeAtomic(file, `${JSON.stringify({ generation: Number.isSafeInteger(held?.generation) ? held.generation : 0, updated_ms: now(), identity, ...deadline, ...kept, ...(agentKey ? { agent_session: agentKey } : {}) })}\n`);
+    const binding = { ...(agentKey ? { agent_session: agentKey } : {}), ...(input.reportDir !== undefined ? { report_dir: path.resolve(input.reportDir) } : {}) };
+    writeAtomic(file, `${JSON.stringify({ generation: Number.isSafeInteger(held?.generation) ? held.generation : 0, updated_ms: now(), identity, ...deadline, ...kept, ...binding })}\n`);
     return null;
   });
   pruneChains(saiRoot, now());
@@ -503,7 +521,8 @@ function closeChain(chain, io = {}) {
     const record = readJson(file);
     if (!record?.identity) return 'absent';
     if (record.identity.role === 'agent') return 'refused';
-    if (chainClosed(record)) return 'already-closed';
+    // A chain whose report directory is already gone is still marked here, so the dispose's `chains.closed` records it.
+    if (markedClosed(record)) return 'already-closed';
     const at = now();
     writeAtomic(file, `${JSON.stringify({ ...record, closed_ms: at, updated_ms: at })}\n`);
     return 'closed';
@@ -512,22 +531,27 @@ function closeChain(chain, io = {}) {
 }
 
 /**
- * Close every subagent chain whose recorded `agent_session` is `harness:session`, the dispose of one worker
- * (`sai/tools/dispose.js`), whether or not a `warm` shell of it runs at that moment. Returns `{ status, closed }`:
- * `closed` lists the chain ids this call closed or found closed; `status` is `closed` when it lists any, `absent`
- * otherwise. A main session's chain is never touched.
+ * Close every subagent chain of one worker (`sai/tools/dispose.js`), whether or not a `warm` shell of it runs at that
+ * moment. A chain belongs to the worker when its recorded `agent_session` is `harness:session`, or, independently of
+ * that (a Claude worker has no agent id to record), when its `report_dir` is the worker's report directory `io.reportDir`
+ * as the dispose named it before the rename. Returns `{ status, closed }`: `closed` lists the chain ids this call closed
+ * or found closed; `status` is `closed` when it lists any, `absent` otherwise. A main session's chain is never touched.
  */
 function closeSessionChains(harness, session, io = {}) {
   const saiRoot = io.saiRoot ?? defaultSaiRoot();
   const key = subagentSessionKey(harness, session, {});
-  if (key === null) return { status: 'absent', closed: [] };
+  const reportDir = typeof io.reportDir === 'string' && path.isAbsolute(io.reportDir) ? path.resolve(io.reportDir) : null;
+  if (key === null && reportDir === null) return { status: 'absent', closed: [] };
   let names;
   try { names = fs.readdirSync(saiRoot); } catch { return { status: 'absent', closed: [] }; }
   const closed = [];
   for (const name of names) {
     if (!name.startsWith(CHAIN_PREFIX)) continue;
     const record = readJson(path.join(saiRoot, name));
-    if (record?.agent_session !== key || record.identity?.role === 'agent') continue;
+    if (record?.identity?.role === 'agent' || !record?.identity) continue;
+    const ownSession = key !== null && record.agent_session === key;
+    const ownDirectory = reportDir !== null && record.report_dir === reportDir;
+    if (!ownSession && !ownDirectory) continue;
     const chain = name.slice(CHAIN_PREFIX.length).replace(/\.json$/, '');
     const { status } = closeChain(chain, io);
     if (status === 'closed' || status === 'already-closed') closed.push(chain);
@@ -704,7 +728,7 @@ async function waitOwned(state, io) {
 }
 
 const FLAGS = {
-  begin: ['--agent', '--role', '--provider', '--model', '--harness', '--session', '--interval', '--max'],
+  begin: ['--agent', '--role', '--provider', '--model', '--harness', '--session', '--interval', '--max', '--report-dir'],
   arm: ['--chain'],
   warm: ['--chain', '--state'],
   close: ['--chain'],
@@ -748,9 +772,10 @@ function inputFromArgv(args) {
   return { chain: values.chain };
 }
 
-/** The argv form of `begin`. */
+/** The argv form of `begin`; `--report-dir` becomes the `reportDir` input (a subagent's report directory, I1). */
 function beginInputFromArgv(args) {
-  return parseFlags('begin', args);
+  const { 'report-dir': reportDir, ...rest } = parseFlags('begin', args);
+  return reportDir === undefined ? rest : { ...rest, reportDir };
 }
 
 /** The argv form of `arm`: the chain id that `begin` returned. */

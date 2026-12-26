@@ -16,10 +16,13 @@
  *        opencode-routed  a worker of a Claude Code coordinator that runs through opencode: the running turn of the
  *                         session is stopped through `opencode-dispatch.js`'s turn lock (works from the recorded session
  *                         after a compaction; `TaskStop` on the turn's `Bash` task stays valid while its id is held);
- *   3. every cache-warm chain whose `agent_session` is the worker's session is closed (`wait.js`), whether or not a wait of
+ *   3. every cache-warm chain of the worker is closed (`wait.js`): the chains whose `agent_session` is the worker's session,
+ *      and those bound to its report directory (`report_dir`, which a Claude worker without an agent id relies on), whether or not a wait of
  *      it runs, and so is the chain of every `wait.js warm` shell the stop removed, descendants' included.
  *
- * Output: `{ status, results }`, one entry per distinct worker in the order given, each
+ * Output: `{ due?, status, results }`. `due` (present only with a claude-route worker) lists `TaskStop <handle>` for each
+ * such worker, first, as a reminder that the coordinator's own stop is still owed; it never changes `status`. Then one
+ * entry per distinct worker in the order given, each
  * `{ route, session, dir, stop, chains }`: `dir` `{ status: renamed|gone|none|failed, path?, error? }` (`none` when no
  * directory was named), `stop` `{ status: native|removed|stopped|none|failed|unavailable, ... }` (the opencode entry also
  * carries `removed`, `failed`, and `cascade` as below), `chains` `{ closed, close_failed }`. The top `status` is `ok`, or
@@ -54,10 +57,11 @@ const USAGE = {
   general: {
     usage: ['node sai/tools/dispose.js --worker <route>,<session>[,<report-dir>] [--worker ...] [--cwd <project-root>]'],
     notes: [
-      `Disposes every worker of one dispose point: renames its report directory to <dir>.retired, runs its route's stop, and closes its cache-warm chains by session. <route> is one of ${ROUTES.join(', ')}.`,
+      `Disposes every worker of one dispose point: renames its report directory to <dir>.retired, runs its route's stop, and closes its cache-warm chains by session or original report directory. <route> is one of ${ROUTES.join(', ')}.`,
       'claude workers are stopped by the coordinator\'s own TaskStop in the same batch; opencode workers need --cwd (the project root) for their shells.',
-      'Prints { status: ok|failed, results: [{ route, session, dir, stop, chains }] }, one entry per distinct worker in the order given; exit 1 when a step failed, 2 on a usage error (nothing changed).',
-      'dir.status: renamed (to <dir>.retired), gone (already absent), none (no directory named), or failed. chains: { closed, close_failed }, the warming chains of the session closed whether or not a wait runs.',
+      'Prints { due?, status: ok|failed, results: [{ route, session, dir, stop, chains }] }, one entry per distinct worker in the order given; exit 1 when a step failed, 2 on a usage error (nothing changed).',
+      'due: present only when a claude-route worker is disposed, first in the output: one `TaskStop <handle>` per such worker, the native stops the coordinator still owes. A reminder only: it never changes status.',
+      'dir.status: renamed (to <dir>.retired), gone (already absent), none (no directory named), or failed. chains: { closed, close_failed }, the worker’s warming chains closed whether or not a wait runs.',
       'stop.status: native (claude: the coordinator\'s TaskStop), removed, none, failed, or unavailable (opencode shells: removed only when a second listing no longer shows them), stopped or none (claude-routed and opencode-routed turns), failed.',
       'opencode cascade: the running shells of every descendant session are removed too, never the calling session or its ancestors; the entry carries cascade { status: ok|unavailable, reason?, removed, failed, closed, close_failed }, which never changes the worker\'s status.',
     ],
@@ -174,7 +178,7 @@ function defaultWarmer(harness = 'opencode') {
   return {
     decode: token => { try { return load().decodeStateToken?.(token) ?? null; } catch { return null; } },
     close: chain => load().closeChain(chain).status,
-    closeSession: session => load().closeSessionChains(harness, session).closed,
+    closeSession: (session, dir) => load().closeSessionChains(harness, session, { reportDir: dir }).closed,
   };
 }
 const CLOSED = ['closed', 'already-closed'];
@@ -305,6 +309,7 @@ function parseArguments(args) {
 /** Rename a worker's report directory so the original path no longer exists (`gone` for `put` and `live`). */
 function retireDirectory(dir, io = fs) {
   if (dir === null) return { status: 'none' };
+  dir = path.resolve(dir);
   const target = `${dir}.retired`;
   try {
     const stat = io.lstatSync(dir);
@@ -362,12 +367,14 @@ function dispose({ workers, cwd }, deps = {}) {
     }
     let bySession = [];
     const closeFailed = [...failedByShell];
-    try { bySession = warmers[HARNESS_OF[worker.route]].closeSession(worker.session) ?? []; } catch (error) { closeFailed.push(`session:${error.message}`); }
+    try { bySession = warmers[HARNESS_OF[worker.route]].closeSession(worker.session, worker.dir) ?? []; } catch (error) { closeFailed.push(`session:${error.message}`); }
     const chains = { closed: [...new Set([...closedByShell, ...bySession])], close_failed: closeFailed };
     return { route: worker.route, session: worker.session, dir: dirs.get(worker), stop, chains };
   });
   const failed = results.some(entry => entry.dir.status === 'failed' || ['failed', 'unavailable'].includes(entry.stop.status));
-  return { status: failed ? 'failed' : 'ok', results };
+  // A claude-route worker is stopped by the coordinator's own TaskStop: name each one first, so it cannot be skipped.
+  const due = workers.filter(worker => worker.route === 'claude').map(worker => `TaskStop ${worker.session}`);
+  return { ...(due.length ? { due } : {}), status: failed ? 'failed' : 'ok', results };
 }
 
 function main(argv) {

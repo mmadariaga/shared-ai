@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 54.5k; with every on-demand file: 99.0k. |
+| Size | Always loaded: 54.6k; with every on-demand file: 99.1k. |
 | Wrappers | `commands/claude/sai-archive.md`, `commands/opencode/sai-archive.md` |
 | Card | `sai/commands/archive/coordinator.md` (only this command loads it) |
 | Satellites | `sai/commands/archive/archive-commit-gate.instructions.md` |
@@ -204,12 +204,12 @@ closing text (`subagent-coordinator.md` § Dispose).
 
 ## Load tree
 
-Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 54.5k; with every on-demand file: 99.0k.
+Root: `commands/claude/sai-archive.md`, installed as `commands/sai-archive.md`. Always loaded: 54.6k; with every on-demand file: 99.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 22 nodes, 10 conditional, 3 skills, 0 unresolved, 99.0k chars
+graph: 1 entries, 22 nodes, 10 conditional, 3 skills, 0 unresolved, 99.1k chars
 commands/sai-archive.md  (0.6k)
   [skill] fetch
   sai/commands/archive/coordinator.md  (10.9k)
@@ -224,7 +224,7 @@ commands/sai-archive.md  (0.6k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/change-picker.md  (4.6k)
     sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
-      sai/policies/subagent-coordinator.md  (10.1k)
+      sai/policies/subagent-coordinator.md  (10.2k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
@@ -254,7 +254,7 @@ flowchart LR
         N11["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N12["policies/change-picker.md (4.6k)<br/>resolve the change name"]
         N13["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
-        N14["policies/subagent-coordinator.md (10.1k)<br/>run, receive, and dispose workers"]
+        N14["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

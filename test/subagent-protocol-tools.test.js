@@ -631,6 +631,110 @@ test('closeSessionChains closes a subagent chain by its recorded session even wi
   assert.equal(wait.closeSessionChains('claude', 'agent-8', { saiRoot }).status, 'absent');
 });
 
+// A Claude worker has no agent id, so its chain records no agent_session: the chain binds to the report directory instead.
+function subagentBegin(saiRoot, dir) {
+  const folder = scratch();
+  fs.writeFileSync(path.join(folder, 'worker-x.md'), '---\nmodel: claude-test\n---\n');
+  const timings = { resolve: () => ({ interval: '4', max: '30' }), saiRoot, agentFolders: [folder], env: { CLAUDE_CODE_SESSION_ID: 'parent' }, cwd: folder };
+  return wait.beginOnce({ harness: 'claude', agent: 'worker-x', reportDir: dir }, timings);
+}
+
+test('dispose ends a real Claude wait without TaskStop and leaves its sibling warming (I8)', { timeout: 12000 }, async t => {
+  const saiRoot = require('../sai/tools/temp-root').resolveTempRoot('claude');
+  const home = scratch();
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(home, 'skills'));
+  fs.symlinkSync(path.join(ROOT, 'skills/universal/sai-cache-warmer'), path.join(home, 'skills/sai-cache-warmer'), 'junction');
+  const dir = transferDir(home);
+  const siblingDir = transferDir(home);
+  const { chain } = subagentBegin(saiRoot, dir + path.sep);
+  const sibling = subagentBegin(saiRoot, siblingDir).chain;
+  const file = id => path.join(saiRoot, `warm-chain-${id}.json`);
+  const record = id => JSON.parse(fs.readFileSync(file(id), 'utf8'));
+  for (const id of [chain, sibling]) t.after(() => fs.rmSync(file(id), { force: true }));
+  assert.equal(record(chain).agent_session, undefined);
+  const io = { saiRoot, resolve: () => ({ interval: '4', max: '30' }) };
+  const pending = wait.warmOnce({ chain }, io);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(record(chain).owner);
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: home, CLAUDE_CODE_SESSION_ID: 'parent' };
+  delete env.CLAUDE_CODE_AGENT_ID;
+  const result = spawnSync(process.execPath, [path.join(ROOT, 'sai/tools/dispose.js'), '--worker', `claude,agent-11,${dir}${path.sep}`], { env, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.deepEqual(JSON.parse(result.stdout).results[0].chains.closed, [chain]);
+  assert.ok(record(chain).closed_ms);
+  assert.equal(fs.existsSync(dir), false);
+  const wake = await pending;
+  assert.equal(wake.status, 'finished');
+  assert.equal(wake.waited_ms, wait.TICK_MS);
+  assert.equal(wait.armCheck(chain, io).launch, false);
+  assert.equal(wait.armCheck(sibling, io).launch, true);
+  const fast = { ...io, wait: async () => {} };
+  const first = await wait.warmOnce({ chain: sibling }, fast);
+  assert.equal(first.status, 'continue');
+  assert.equal((await wait.warmOnce({ state: first.state }, fast)).status, 'continue');
+});
+
+test('a Claude worker chain bound to its report directory is closed by dispose and never re-armed (E1, E2)', () => {
+  const saiRoot = scratch();
+  const dir = transferDir();
+  const begun = subagentBegin(saiRoot, dir);
+  assert.ok(begun.chain, 'begin opens a chain for a live report directory');
+  const record = JSON.parse(fs.readFileSync(path.join(saiRoot, `warm-chain-${begun.chain}.json`), 'utf8'));
+  assert.equal(record.report_dir, dir);
+  assert.equal(record.agent_session, undefined);
+  const armed = wait.armCheck(begun.chain, { saiRoot, resolve: () => ({ interval: '4', max: '30' }) });
+  assert.equal(armed.launch, true);
+  // The dispose renames the directory and closes the chain by its report directory, with no agent id on the worker.
+  const result = disposeTool.dispose({ workers: [{ route: 'claude', session: 'agent-11', dir }] }, {
+    warmers: { claude: { closeSession: (session, reportDir) => wait.closeSessionChains('claude', session, { saiRoot, reportDir }).closed, decode: () => null, close: () => 'closed' }, opencode: { closeSession: () => [], decode: () => null } },
+    stops: {},
+  });
+  assert.deepEqual(result.results[0].chains.closed, [begun.chain]);
+  assert.equal(fs.existsSync(dir), false);
+  const after = wait.armCheck(begun.chain, { saiRoot, resolve: () => ({ interval: '4', max: '30' }) });
+  assert.equal(after.launch, false);
+  assert.deepEqual(subagentBegin(saiRoot, dir), { chain: null, warming: 'off' }, 'a revived worker with a gone directory gets no chain');
+});
+
+test('a chain whose report directory is removed by the run close is closed without a dispose (E4, E5)', async () => {
+  const saiRoot = scratch();
+  const dir = transferDir();
+  const begun = subagentBegin(saiRoot, dir);
+  const io = { saiRoot, resolve: () => ({ interval: '4', max: '30' }) };
+  const wake = await wait.warmOnce({ chain: begun.chain }, { ...io, wait: async () => reports.close(dir) });
+  assert.equal(wake.status, 'finished');
+  assert.equal(wake.waited_ms, wait.TICK_MS);
+  fs.mkdirSync(dir); // A revived worker recreated the directory without its marker.
+  assert.deepEqual(subagentBegin(saiRoot, dir), { chain: null, warming: 'off' });
+  assert.equal(wait.armCheck(begun.chain, io).launch, false);
+  assert.equal((await wait.warmOnce({ state: wake.state }, io)).status, 'finished');
+});
+
+test('begin refuses a relative report directory and a report directory on a main-session begin (I1)', () => {
+  const saiRoot = scratch();
+  const relative = wait.beginInputFromArgv(['--agent', 'worker-x', '--harness', 'claude', '--report-dir', 'relative/dir']);
+  assert.equal(relative.reportDir, 'relative/dir');
+  assert.throws(() => wait.beginOnce({ ...relative, harness: 'claude' }, { saiRoot, resolve: () => ({ interval: '4', max: '30' }) }), /absolute/);
+  assert.throws(() => wait.beginOnce({ harness: 'claude', role: 'agent', provider: 'anthropic', session: 's1', reportDir: transferDir() }, { saiRoot, resolve: () => ({ interval: '4', max: '30' }) }), /belongs to a subagent/);
+});
+
+test('dispose names each claude-route worker as a TaskStop due first, and omits due without one (I4, E9)', () => {
+  const noChains = { closeSession: () => [], decode: () => null, close: () => 'closed' };
+  const claudeOnly = disposeTool.dispose({ workers: [{ route: 'claude', session: 'agent-1', dir: null }, { route: 'claude', session: 'agent-2', dir: null }] }, { warmers: { claude: noChains, opencode: noChains }, stops: {} });
+  assert.deepEqual(Object.keys(claudeOnly), ['due', 'status', 'results']);
+  assert.deepEqual(claudeOnly.due, ['TaskStop agent-1', 'TaskStop agent-2']);
+  assert.equal(claudeOnly.status, 'ok');
+  const mixed = disposeTool.parseArguments(['--worker', 'claude,agent-2', '--worker', 'claude-routed,ses_abc', '--worker', 'claude,agent-1', '--worker', 'claude,agent-2']);
+  const failed = disposeTool.dispose(mixed, { warmers: { claude: noChains, opencode: noChains }, stops: { 'claude-routed': () => ({ status: 'failed' }) } });
+  assert.equal(Object.keys(failed)[0], 'due');
+  assert.deepEqual(failed.due, ['TaskStop agent-2', 'TaskStop agent-1']);
+  assert.equal(failed.status, 'failed');
+  const routed = disposeTool.dispose({ workers: [{ route: 'claude-routed', session: 'ses_abc', dir: null }] }, { warmers: { claude: noChains, opencode: noChains }, stops: { 'claude-routed': () => ({ status: 'none' }) } });
+  assert.equal(routed.due, undefined);
+  assert.equal(Object.keys(routed)[0], 'status');
+});
+
 test('opencode-dispatch stops a routed turn by session through its turn lock', () => {
   const { stopSession } = require('../sai/tools/opencode-dispatch');
   const lockDirectory = scratch();

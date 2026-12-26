@@ -160,3 +160,27 @@ A worker that runs natively in opencode, whose in-flight turn its coordinator's 
 #### Scenario: Guard failure does not stop the run
 - **WHEN** the `live` call cannot run
 - **THEN** the worker goes on unchanged
+
+### Requirement: Dispose closes chains bound to the worker's report directory
+
+`sai/tools/dispose.js` SHALL close each cache-warm chain whose `report_dir` is the disposed worker's report directory, in addition to the chains of its session. It SHALL pass the directory named by `--worker` as it was before the rename. This SHALL apply whether or not the chain records an `agent_session`, so a Claude Code worker, whose subagent shell has no agent id, is closed too. The closed chains SHALL appear in that worker's `chains.closed`. This path SHALL never close a main-session chain.
+
+#### Scenario: Claude worker without an agent id
+- **WHEN** the tool disposes a Claude worker whose chain records a `report_dir` and no `agent_session`
+- **THEN** the chain is marked closed and listed in `chains.closed` of that worker's entry
+
+#### Scenario: Repeated dispose changes nothing
+- **WHEN** the tool disposes the same worker a second time
+- **THEN** the chain stays closed and the second call changes no chain
+
+### Requirement: Dispose names the owed TaskStop calls first
+
+`sai/tools/dispose.js` SHALL print a `due` key as the first key of its output whenever it disposes a claude-route worker. `due` SHALL list one `TaskStop <handle>` string for each claude-route worker, in the order given. `due` is a reminder: it SHALL NOT change `status`. The key SHALL be omitted when no claude-route worker is disposed. The coordinator SHALL issue each `TaskStop` listed in `due` that it has not already issued.
+
+#### Scenario: Mixed batch
+- **WHEN** the tool disposes a claude-route worker and an opencode worker in one call
+- **THEN** the output begins with `due` listing one `TaskStop` for the claude-route worker only, and `status` reflects only the step results
+
+#### Scenario: No claude-route worker
+- **WHEN** the tool disposes only opencode workers
+- **THEN** the output has no `due` key

@@ -569,3 +569,23 @@ Every `warm` result of `skills/sai-cache-warmer/wait.js` SHALL carry a top-level
 #### Scenario: Delayed delivery keeps the production time
 - **WHEN** a wake result reaches the agent later than the minute in which it was produced
 - **THEN** `wake_local` names the production minute, and the delivery time appears only in the harness's own message timestamps
+
+### Requirement: Subagent chain bound to its report directory
+
+A subagent `begin` of `skills/sai-cache-warmer/wait.js` SHALL accept `--report-dir <dir>`, which MUST be an absolute path, and SHALL store it as `report_dir` in the chain record. The flag without `--agent` SHALL be a usage error with exit 2, and a relative path SHALL be a usage error with exit 2. A chain whose `report_dir` is gone SHALL count as closed for `arm`, both `warm` forms, and lease renewal, so the arm check prints `launch: false` and a wait returns `finished`. A `begin` whose `--report-dir` directory is gone SHALL print `{"chain": null, "warming": "off"}` and write no chain record. A `begin` without `--report-dir` SHALL behave as before.
+
+#### Scenario: Begin binds the report directory
+- **WHEN** a subagent runs `begin --agent <agent> --harness claude --report-dir <absolute dir>` with warming on and the directory present
+- **THEN** the chain record carries `report_dir` set to that directory and the call returns a chain
+
+#### Scenario: Relative report directory refused
+- **WHEN** `begin --agent <agent> --harness claude --report-dir relative/dir` runs
+- **THEN** it exits 2 as a usage error and writes no chain record
+
+#### Scenario: Gone report directory closes the chain
+- **WHEN** the report directory bound to a chain is renamed or removed while a wait of the chain is running
+- **THEN** the wait's next lease renewal fails, the wait returns `finished`, and a later `arm` of the chain prints `launch: false`
+
+#### Scenario: Begin for a disposed worker
+- **WHEN** `begin --agent <agent> --harness claude --report-dir <dir>` runs and `<dir>` is gone
+- **THEN** it prints `{"chain": null, "warming": "off"}` and writes no chain record
