@@ -27,7 +27,7 @@ Once the idea is solid, explore SHALL apply conditional approach comparison at t
 
 ### Requirement: Approach comparison SHALL be conditional on defensible alternatives
 
-At the existing idea-maturity point, explore SHALL assess viable approaches against the known goal and constraints. It SHALL compare multiple defensible approaches with meaningful trade-offs, skip comparison when only one is defensible, and continue investigating when none is viable. Comparison SHALL remain discovery within Explore change rather than a separate stage.
+At the existing idea-maturity point, explore SHALL assess viable approaches against the known goal and constraints. When the idea concerns a problem with a cause to correct, explore SHALL load the code quality priority stack before weighing them and apply its root-fix rule: it SHALL recommend the root fix over a workaround and show its cost, SHALL keep a root fix that exceeds the idea's scope among the viable approaches and still recommend it, SHALL name every workaround as one, and SHALL recommend a workaround only when no root fix is possible. A workaround the user chose SHALL be respected and recorded under `Trade-offs accepted`, named as a workaround. Explore SHALL compare multiple defensible approaches with meaningful trade-offs, skip comparison when only one is defensible, and continue investigating when none is viable. The root-fix rule SHALL apply even when a single viable approach skips the comparison. Comparison SHALL remain discovery within Explore change rather than a separate stage.
 
 #### Scenario: Several defensible approaches exist
 - **WHEN** multiple approaches meet the known goal and constraints and have meaningful trade-offs at idea maturity
@@ -40,6 +40,19 @@ At the existing idea-maturity point, explore SHALL assess viable approaches agai
 #### Scenario: No approach is viable
 - **WHEN** no viable approach meets the known goal and constraints
 - **THEN** explore continues investigating instead of fabricating a comparison or offering advancement based on maturity
+
+#### Scenario: Root fix recommended over a workaround
+- **WHEN** a root fix and a workaround both solve the problem
+- **THEN** explore recommends the root fix, shows its cost, and names the workaround as one
+- **AND** this holds when the root fix exceeds the idea's scope
+
+#### Scenario: Only a workaround is possible
+- **WHEN** no root fix is possible
+- **THEN** explore recommends the workaround and names it as one, even though a single viable approach skips the comparison
+
+#### Scenario: User chooses the workaround
+- **WHEN** the user chooses a workaround over the recommended root fix
+- **THEN** explore respects the choice and records it under `Trade-offs accepted`, named as a workaround
 
 ### Requirement: Approach presentation SHALL clarify priorities and lead with a grounded recommendation
 

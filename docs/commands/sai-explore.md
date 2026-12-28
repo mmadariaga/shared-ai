@@ -10,7 +10,7 @@ Helps think through an idea before committing to an implementation. It clarifies
 
 ## In detail
 
-The user starts with an idea, a question, a problem with several possible explanations, or a decision that is not yet mature. The command discusses the goal, boundaries, scenarios, and alternatives until it is clear what is worth building and why.
+The user starts with an idea, a question, a problem with several possible explanations, or a decision that is not yet mature. The command discusses the goal, boundaries, scenarios, and alternatives until it is clear what is worth building and why. When the idea corrects a problem, it recommends the fix at the cause over a workaround and shows what that fix costs, even when it goes beyond the scope of the idea. It recommends a workaround only when no such fix is possible, and always says that it is one. You can still choose a workaround: it is recorded as an accepted trade-off.
 
 If the idea is too large for one reviewable change, it splits it into a small, useful first result called a Walking Skeleton, followed by an ordered list of later changes. Each part is described so it can enter the workflow separately.
 

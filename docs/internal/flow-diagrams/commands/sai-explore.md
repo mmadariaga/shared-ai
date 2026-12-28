@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 54.1k; with every on-demand file: 87.2k. |
+| Size | Always loaded: 54.6k; with every on-demand file: 90.0k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -83,7 +83,7 @@ the latest `/sai-explore` invocation. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 23.1k; with every on-demand file: 23.9k.
+**Prompts:** Always loaded: 23.6k; with every on-demand file: 24.3k.
 
 ```mermaid
 flowchart TD
@@ -109,7 +109,7 @@ flowchart TD
     LV -->|no| CL
     IDEA --> CL
     STAY --> CL
-    subgraph COM["steps/common.md (10.8k)"]
+    subgraph COM["steps/common.md (11.3k)"]
         CL["<b>¶ Pre-crystallization closure</b><br/>one genuine question, or the stage-aware next-step reminder"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -128,7 +128,7 @@ write exception of rule 1. The `resume-explore` token is recognized by
 
 ### 3.1 State machine
 
-**Prompts:** Always loaded: 10.8k; with every on-demand file: 10.8k.
+**Prompts:** Always loaded: 11.3k; with every on-demand file: 11.3k.
 
 ```mermaid
 stateDiagram-v2
@@ -148,7 +148,7 @@ stateDiagram-v2
     review_edge_cases: review-edge-cases (E1..En)
     implementation_details: implementation-details (I1..In)
     crystallize: crystallize
-    note right of explore_change: sai-state --help explore-idea@1 · steps/common.md (10.8k)
+    note right of explore_change: sai-state --help explore-idea@1 · steps/common.md (11.3k)
 ```
 
 `goto target=<stage> reason=<user-request|correction>` moves anywhere backward;
@@ -157,7 +157,7 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 
 ### 3.2 Decisions per stage
 
-**Prompts:** Always loaded: 27.3k; with every on-demand file: 37.0k.
+**Prompts:** Always loaded: 27.7k; with every on-demand file: 39.8k.
 
 ```mermaid
 flowchart TD
@@ -170,8 +170,10 @@ flowchart TD
         SEED["<b>¶ Seed</b> → <b>¶ Drift</b> → <b>¶ Resume</b><br/>goto crystallize; fast path when Ready to propose + all agreed + clean"]
     end
     WQ -->|work| SEED
-    subgraph COM["steps/common.md (10.8k) — stage 1"]
+    subgraph COM["steps/common.md (11.3k) — stage 1"]
         EC["<b>¶ Explore change stage</b><br/>open discovery"] --> AC{"<b>¶ Approach comparison</b><br/>several defensible approaches?"}
+        EC -.->|"problem with a cause to correct"| RF["policies/code-quality-priority-stack.md (2.3k)<br/>recommend the root fix, name a workaround"]
+        RF --> AC
         AC -->|yes| ACQ(["Recommend + alternatives;<br/>user chooses"])
         AC -->|no| POT
         ACQ --> POT{"<b>¶ POC trigger</b><br/>competing strategies or root-cause theories?"}
@@ -214,7 +216,7 @@ flowchart TD
     end
     LSS -->|next-step| CR[["🔗 Crystallize (section 4)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class LSS lazy
+    class LSS,RF lazy
     style INTAKE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style WORK stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style POCE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -395,24 +397,25 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 54.1k; with every on-demand file: 87.2k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 54.6k; with every on-demand file: 90.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 23 nodes, 12 conditional, 4 skills, 0 unresolved, 87.2k chars
+graph: 1 entries, 24 nodes, 13 conditional, 4 skills, 0 unresolved, 89.9k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.2k)
     sai/policies/public-chat.md  (4.4k)
     [skill] budget-explorer
     sai/commands/explore/instructions.md  (8.1k)
-      sai/commands/explore/steps/common.md  (10.8k)
+      sai/commands/explore/steps/common.md  (11.3k)
         ? sai/commands/explore/steps/issue-intake.md  (4.6k)
           ? sai/policies/tool-results.md  (3.2k)
           ? sai/commands/explore/steps/issue-intake-work.md  (3.4k)
         ? sai/commands/explore/steps/resume.md  (0.7k)
         ? sai/commands/explore/steps/stage-selectors.md  (1.1k)
+        ? sai/policies/code-quality-priority-stack.md  (2.3k)
         ? sai/commands/explore/steps/poc-entry.md  (1.8k)
         ? sai/commands/explore/steps/artifact-review-language-gate.md  (5.0k)
       sai/policies/stage-machine.md  (5.9k)
@@ -439,15 +442,15 @@ flowchart LR
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["🔗 budget-explorer skill"]
         N5["commands/explore/instructions.md (8.1k)<br/>explore contract, step loading"]
-        N6["commands/explore/steps/common.md (10.8k)<br/>stage rules"]
-        N14["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N15["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N16["policies/remember.md (2.8k)<br/>standing session rules"]
-        N17["🔗 token-efficient-languages skill"]
-        N18["policies/question-context.md (2.0k)<br/>question shape"]
-        N19["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N20["policies/tool-source.md (1.6k)"]
-        N21["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
+        N6["commands/explore/steps/common.md (11.3k)<br/>stage rules"]
+        N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
+        N16["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N17["policies/remember.md (2.8k)<br/>standing session rules"]
+        N18["🔗 token-efficient-languages skill"]
+        N19["policies/question-context.md (2.0k)<br/>question shape"]
+        N20["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N21["policies/tool-source.md (1.6k)"]
+        N22["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N7["commands/explore/steps/issue-intake.md (4.6k)<br/>issue intake"]
@@ -455,13 +458,14 @@ flowchart LR
         N9["commands/explore/steps/issue-intake-work.md (3.4k)"]
         N10["commands/explore/steps/resume.md (0.7k)<br/>resume-explore"]
         N11["commands/explore/steps/stage-selectors.md (1.1k)<br/>native stage selectors"]
-        N12["commands/explore/steps/poc-entry.md (1.8k)<br/>POC go/no-go"]
-        N13["commands/explore/steps/artifact-review-language-gate.md (5.0k)"]
-        N22["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N23["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N24["🔗 budget-executor skill"]
-        N25["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
-        N26["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
+        N12["policies/code-quality-priority-stack.md (2.3k)<br/>quality rule priority"]
+        N13["commands/explore/steps/poc-entry.md (1.8k)<br/>POC go/no-go"]
+        N14["commands/explore/steps/artifact-review-language-gate.md (5.0k)"]
+        N23["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
+        N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
+        N25["🔗 budget-executor skill"]
+        N26["policies/investigation-batch.md (2.7k)<br/>command-runner batches before crystallization"]
+        N27["commands/explore/steps/issue-url-import.md (2.4k)<br/>issue URL import"]
     end
     N0 --> N1
     N0 --> N2
@@ -474,23 +478,24 @@ flowchart LR
     N7 -.->|"on demand"| N9
     N6 -.->|"resume-explore"| N10
     N6 -.->|"maturity question selector"| N11
-    N6 -.->|"POC trigger or poc-lane"| N12
-    N6 -.->|"on demand"| N13
-    N5 --> N14
-    N14 --> N15
-    N2 --> N16
-    N16 --> N17
-    N2 --> N18
+    N6 -.->|"on demand"| N12
+    N6 -.->|"POC trigger or poc-lane"| N13
+    N6 -.->|"on demand"| N14
+    N5 --> N15
+    N15 --> N16
+    N2 --> N17
+    N17 --> N18
     N2 --> N19
-    N19 --> N20
-    N2 --> N21
-    N2 -.->|"before an improvised hand-back"| N22
-    N2 -.->|"a stop on an error"| N23
-    N2 -.->|"on demand"| N24
-    N2 -.->|"first command-runner dispatch"| N25
-    N2 -.->|"request is one https URL"| N26
+    N2 --> N20
+    N20 --> N21
+    N2 --> N22
+    N2 -.->|"before an improvised hand-back"| N23
+    N2 -.->|"a stop on an error"| N24
+    N2 -.->|"on demand"| N25
+    N2 -.->|"first command-runner dispatch"| N26
+    N2 -.->|"request is one https URL"| N27
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N7,N8,N9,N10,N11,N12,N13,N22,N23,N24,N25,N26 lazy
+    class N7,N8,N9,N10,N11,N12,N13,N14,N23,N24,N25,N26,N27 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

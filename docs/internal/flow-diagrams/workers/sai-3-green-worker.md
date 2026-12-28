@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 14.4k; with every on-demand file: 17.5k. |
+| Size | Always loaded: 15.0k; with every on-demand file: 18.1k. |
 | Card | `sai/commands/implement/green-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
@@ -94,16 +94,16 @@ names extra production files and the closure-criterion check. On an expert-chang
 
 ## Load tree
 
-Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 14.4k; with every on-demand file: 17.5k.
+Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 15.0k; with every on-demand file: 18.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 2 conditional, 1 skills, 0 unresolved, 17.4k chars
+graph: 1 entries, 7 nodes, 2 conditional, 1 skills, 0 unresolved, 18.0k chars
 sai/commands/implement/green-worker.md  (3.8k)
   sai/commands/implement/worker-common.md  (3.5k)
     [skill] token-efficient-languages
-    sai/policies/code-quality-priority-stack.md  (1.7k)
+    sai/policies/code-quality-priority-stack.md  (2.3k)
   sai/policies/repository-artifact-scope.md  (1.5k)
   sai/policies/out-of-scope-fixes.md  (3.9k)
   ? sai/commands/implement/expert-change-list.md  (0.9k)
@@ -116,7 +116,7 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
-        N3["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
+        N3["policies/code-quality-priority-stack.md (2.3k)<br/>quality rule priority"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
         N5["policies/out-of-scope-fixes.md (3.9k)"]
     end

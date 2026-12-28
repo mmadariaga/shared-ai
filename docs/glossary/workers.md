@@ -70,6 +70,9 @@ Routed workers and subagents: their envelopes, reports, handles, recovery, and t
 **Plan RED Worker**: "The design segment worker (`sai-2-red-worker`, card `sai/commands/design/red-worker.md`, own model) that writes interface stubs and failing **Plan Tests** one step of the provisional `tasks.md` at a time and can hand off to a successor between steps; telemetry attributes it to Design."
 *Avoid*: design RED, test author, oracle writer
 
+**Root Fix**: "A correction where the problem originates, so every file and caller that shares it behaves the same way."
+*Avoid*: proper fix, real fix, deep fix
+
 **Rotation**: "The replacement of a worker by a successor of the same role between two steps, when the worker's context passed the size threshold; the successor continues from its brief and the **Hand-off**, and the rotation spends no attempt."
 *Avoid*: context reset, respawn, size restart
 
@@ -84,6 +87,9 @@ Routed workers and subagents: their envelopes, reports, handles, recovery, and t
 
 **Verified Precondition Hand-back**: "A protocol-approved user-facing escalation that cites an unmet precondition only after its concrete file and key have been read and the destination command's ownership of that key has been confirmed."
 *Avoid*: unverified hand-back, precondition redirect, backwards hand-off
+
+**Workaround**: "A solution that avoids the symptom without correcting the cause."
+*Avoid*: hack, symptom patch, quick fix
 
 ## Relationships
 
