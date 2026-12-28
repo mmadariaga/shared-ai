@@ -18,9 +18,8 @@ you install it once inside the sandbox (see [Install shared-AI](#install-shared-
 ## Requirements
 
 - `sbx` (Docker Sandboxes) with kit support. The kits were validated with `sbx` 0.57.0.
-- Docker Sandboxes is Early Access. Docker gives no official support to CachyOS or Arch
-  Linux; the packages for them are community packages.
-- A checkout of this repository, for the kit folders.
+- Docker Sandboxes is Early Access.
+- The project's `sandboxes/` folder, which `setup` fills with the kits (see [Start a sandbox](#start-a-sandbox)).
 
 ## Terminology
 
@@ -59,16 +58,35 @@ sandbox (see [Lifecycle](#lifecycle)).
 
 ## Start a sandbox
 
-From the checkout, pass the kit folder and the project folder:
+On the host, run `setup` once for the project before the first sandbox. It copies the three
+kits into `sandboxes/` of the project, so you can start a sandbox from the project root:
 
 ```bash
-sbx run ./sandboxes/claude ~/src/my-project
-sbx run ./sandboxes/opencode ~/src/my-project --name sai-opencode
-sbx run ./sandboxes/both ~/src/my-project
+npx --allow-git=all github:mmadariaga/shared-ai setup .
+sbx run ./sandboxes/claude
+sbx run ./sandboxes/opencode --name sai-opencode
+sbx run ./sandboxes/both
 ```
 
-The project folder is mounted at the same path inside the sandbox. To run the agent
-against a git worktree, see [Git worktrees](#git-worktrees).
+The project folder is the main workspace and is mounted at the same path inside the sandbox.
+To run the agent against a git worktree, see [Git worktrees](#git-worktrees).
+
+**Kit copies.** `setup` asks before it overwrites a kit that differs from the published one,
+and shows the differences first; the default answer is no, so your local changes, such as the
+allowed hosts, survive. The question is per kit, because the files of a kit depend on each
+other. Without a terminal, `setup` keeps the differing kits and finishes. Files you add and
+other folders under `sandboxes/` are not touched. `uninstall` keeps the copies. A copy goes out
+of date until you run `setup` again.
+
+**Read-only kits.** The agent can edit the kit copies in the writable project folder, including
+the network allow list. To protect them, mount `sandboxes/` read-only as a second folder. The
+`.` is required, because the first path is the main workspace:
+
+```bash
+sbx run ./sandboxes/claude . ./sandboxes:ro
+```
+
+Update read-only kits by running `setup` on the host: `setup` inside that sandbox cannot write them.
 
 ## Install shared-AI
 
@@ -147,7 +165,7 @@ configuration files are not changed.
 
 When the mounted folder is a git worktree, the sandbox does not see the history of its
 main repository. To give the agents that history, mount the main repository as a second
-folder:
+folder. Run the command from the root of the main repository, where `setup` copied the kits:
 
 ```bash
 sbx run ./sandboxes/both ~/src/my-project-worktree ~/src/my-project

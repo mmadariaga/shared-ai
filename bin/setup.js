@@ -15,6 +15,7 @@ const {
   offerCodegraphReindex,
 } = require('./install-flow.js');
 const modelCustomization = require('./model-customization.js');
+const { copySandboxKits } = require('./sandbox-kits.js');
 
 /**
  * On Windows an npm-installed CLI is a `.cmd` shim, which `spawnSync` cannot
@@ -146,6 +147,7 @@ async function main(options = {}) {
     createReadline = () => readline.createInterface({ input: process.stdin, output: process.stdout }),
     postSetupWorkflow = async () => {},
     postSetupMenu = modelCustomization.runPostSetupMenu,
+    isTTY = process.stdin.isTTY,
   } = options;
 
   const projectPath = resolvePath(argv);
@@ -178,6 +180,7 @@ async function main(options = {}) {
     for (const harness of ['claude', 'opencode']) {
       require('./install-flow').refreshProjectOverrides(harness, projectPath);
     }
+    await copySandboxKits({ projectPath, readline: rl, interactive: Boolean(isTTY) });
     await postSetupWorkflow({ projectPath, readline: rl });
   } catch (err) {
     rl.close();
