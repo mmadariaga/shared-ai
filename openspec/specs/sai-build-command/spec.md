@@ -131,17 +131,17 @@ When the run completes, build SHALL print once the report of each segment and st
 
 ### Requirement: Build close names the archive push value
 
-Before `Build done.`, a run that completed with its final commit SHALL print the next command for a new chat: `/sai-archive {name} --push yes` when the publication answer is `yes` or `draft` and the publication step confirmed the push of this branch, and `/sai-archive {name} --push no` otherwise.
+Before `Build done.`, a run that completed with its final commit SHALL print the next command for a new chat, as one command ending in the inert marker `(--unattended)`: `/sai-archive {name} --push yes (--unattended)` when the publication answer is `yes` or `draft` and the publication step confirmed the push of this branch, and `/sai-archive {name} --push no (--unattended)` otherwise.
 
 #### Scenario: Completed close names the archive push value
 
 - **WHEN** a completed build with its final commit holds the answer `yes` or `draft` and the publication step confirmed the push
-- **THEN** the close prints `/sai-archive {name} --push yes` before `Build done.`
+- **THEN** the close prints `/sai-archive {name} --push yes (--unattended)` before `Build done.`
 
 #### Scenario: An unconfirmed push names --push no
 
 - **WHEN** a completed build with its final commit holds the answer `no`, skipped its publication, or did not confirm its push
-- **THEN** the close prints `/sai-archive {name} --push no`
+- **THEN** the close prints `/sai-archive {name} --push no (--unattended)`
 
 #### Scenario: A build with no open disagreement names the archive command
 

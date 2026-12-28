@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 56.6k; with every on-demand file: 192.7k. |
+| Size | Always loaded: 56.7k; with every on-demand file: 192.8k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -19,7 +19,7 @@ coordinator card and speaks to the user. Explore's **Plan** hand-off prints a
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 35.2k; with every on-demand file: 38.7k.
+**Prompts:** Always loaded: 35.2k; with every on-demand file: 38.8k.
 
 ```mermaid
 flowchart TD
@@ -28,7 +28,7 @@ flowchart TD
     end
     W --> F[["🔗 fetch skill"]] --> PRE
     PRE["🔗 <b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.8k) ·<br/>plan/cycle.md (10.6k) ·<br/>policies/chat-language.md (3.1k)"] --> S1
-    subgraph ST["plan/coordinator.md (8.4k) › § Start"]
+    subgraph ST["plan/coordinator.md (8.5k) › § Start"]
         S1["<b>1. Separate the input</b><br/>pasted document (from # title to end) ·<br/>primary input · options · feedback (verbatim)"]
         S1 --> S2>"<b>2. Classify it</b><br/>invocation.js plan -- &lt;options + primary input&gt;"]
         S2 -->|"misread word"| S1
@@ -64,7 +64,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 19.0k; with every on-demand file: 32.9k.
+**Prompts:** Always loaded: 19.1k; with every on-demand file: 33.0k.
 
 All start-up questions come in one round after the spec segment's document
 validation and before the first worker (`start-round.md`). A new change asks the
@@ -82,7 +82,7 @@ flowchart TD
     V -->|"accepted"| GATE{"Blocked by: undelivered issues?"}
     GATE -->|"unattended, stop or dismissal"| HALT["Report blockers and stop before branch, repository write or worker"]
     GATE -->|"none or Continue"| ROUND
-    subgraph RND["plan/coordinator.md (8.4k) › § Start round"]
+    subgraph RND["plan/coordinator.md (8.5k) › § Start round"]
         ROUND(["Start round: start-round.md (8.4k)<br/>gather branch, bases, assignees, settings · no write"])
         ROUND --> BQ{"Branch question?<br/>new change, any form, attached HEAD"}
         BQ -->|yes| BASEQ["Base and type answers, conditional on yes"]
@@ -116,7 +116,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 138.9k; with every on-demand file: 138.9k.
+**Prompts:** Always loaded: 139.0k; with every on-demand file: 139.0k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -126,7 +126,7 @@ through the native picker.
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-plan<br/>plan/coordinator.md (8.4k)<br/>plan/cycle.md (10.6k)
+    participant C as /sai-plan<br/>plan/coordinator.md (8.5k)<br/>plan/cycle.md (10.6k)
     box rgba(37,99,235,0.12) Subagents
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (6.4k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.6k)
@@ -189,7 +189,7 @@ sequenceDiagram
         C->>C: Authorized draft publication
     end
     C->>C: plan-close by outcome
-    C-->>U: status → Next step (completion only: Build with and without --unattended, push and ready request by default), final state and action
+    C-->>U: status → Next step (completion only: Build ending in (--unattended), inert until both parentheses are removed, then push and ready request by default), final state and action
 ```
 
 > **Links:** [`/sai-plan` coordinator](../coordinators/sai-plan.md) ·
@@ -203,15 +203,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.6k; with every on-demand file: 192.7k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.7k; with every on-demand file: 192.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 192.6k chars
+graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 192.7k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
-  sai/commands/plan/coordinator.md  (8.4k)
+  sai/commands/plan/coordinator.md  (8.5k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
@@ -258,7 +258,7 @@ flowchart LR
     N0["commands/sai-plan.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/plan/coordinator.md (8.4k)<br/>plan card"]
+        N2["🔗 commands/plan/coordinator.md (8.5k)<br/>plan card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]

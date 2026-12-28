@@ -181,3 +181,22 @@ Under `--unattended`, `archive-plan.js push` SHALL resolve an absent, invalid, u
 
 - **WHEN** `archive-plan.js push --unattended` runs on a branch with no upstream that is not a change branch
 - **THEN** the answer is `no`
+
+### Requirement: The archive plan tool drops the inert marker
+
+`archive-plan.js args` SHALL drop the exact word `(--unattended)` before it reads any other flag or value, so that a command carrying it runs as if the marker were absent. The half-removed forms `(--unattended` and `--unattended)` SHALL be refused with reason `marker-half-removed` and a message that names both valid forms, `(--unattended)` and `--unattended`, before any write.
+
+#### Scenario: The exact marker is dropped
+
+- **WHEN** `archive-plan.js args` runs with `(--unattended)` and a change name
+- **THEN** it returns the same result as the same request without the marker
+
+#### Scenario: The marker beside the flag
+
+- **WHEN** `archive-plan.js args` runs with a change name, `(--unattended)`, and `--unattended`
+- **THEN** it returns `unattended: true` with no refusal
+
+#### Scenario: A half-removed marker is refused
+
+- **WHEN** `archive-plan.js args` runs with `--unattended)` or `(--unattended`
+- **THEN** it refuses with reason `marker-half-removed` and writes nothing

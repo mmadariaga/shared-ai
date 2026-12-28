@@ -839,15 +839,20 @@ const UNATTENDED_NAME_REFUSAL = 'Cannot start /sai-archive: --unattended needs o
  */
 function parseInvocation(value) {
   const tokens = String(value ?? '').split(/\s+/).filter(Boolean);
+  // The copyable marker `(--unattended)` is inert; its half-removed forms are refused, naming both valid forms.
+  if (tokens.some(token => token === '(--unattended' || token === '--unattended)')) {
+    throw new Refusal('marker-half-removed', 'Cannot start /sai-archive: write the marker as (--unattended) or the flag as --unattended; a half-removed parenthesis is neither.');
+  }
+  const words = tokens.filter(token => token !== '(--unattended)');
   let push = null;
   let pushSeen = false;
   let fastTrack = false;
   let unattended = false;
   const rest = [];
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
+  for (let i = 0; i < words.length; i++) {
+    const token = words[i];
     if (token === '--push' || token.startsWith('--push=')) {
-      const given = token === '--push' ? tokens[++i] : token.slice('--push='.length);
+      const given = token === '--push' ? words[++i] : token.slice('--push='.length);
       if (pushSeen || (given !== 'yes' && given !== 'no')) throw new Refusal('push-value', PUSH_REFUSAL);
       pushSeen = true;
       push = given;
@@ -1170,6 +1175,8 @@ const USAGE = {
       notes: [
         'Parses the /sai-archive invocation string `[change-name] [--fast-track] [--push yes|no] [--unattended]` (omit --arguments when it is empty).',
         '--unattended asks no question; without exactly one kebab-case change name it is refused with reason change-name-missing, before any write.',
+        'The word (--unattended), which ends a printed next-step command, is dropped before any flag or value is read, so the run stays attended unless',
+        '--unattended is also there. The half-removed forms (--unattended and --unattended) are refused with reason marker-half-removed.',
         'Reads nothing and writes nothing. Exit 0: { ok: true, push: "yes"|"no"|null, fast_track, unattended, request, notice_lines }: `push` is the',
         'push answer (null: not set, the push decision settles it); `fast_track` the fast-track flag; `request` the remainder with both',
         `options removed, for the change picker; \`notice_lines\` holds exactly \`${FAST_TRACK_NOTICE}\` when --fast-track is present and`,
