@@ -218,7 +218,7 @@ test('the workspace is writable and the agent runs without permission prompts (E
 test('the kit documentation explains the lifecycle and the shared-ai install (E6, E7, E12)', () => {
   const doc = read(REPO_ROOT, 'docs', 'sandboxes.md');
   for (const word of ['sbx secret', 'npx --allow-git=all github:mmadariaga/shared-ai', 'sai-sandbox-check',
-    'CachyOS', 'git worktree', '.env', 'sbx rm']) {
+    'git worktree', '.env', 'sbx rm']) {
     assert.ok(doc.includes(word), `docs/sandboxes.md mentions ${word}`);
   }
   assert.match(read(REPO_ROOT, 'README.md'), /\(docs\/sandboxes\.md\)/, 'README links the sandbox docs');

@@ -23,6 +23,7 @@
     "agents",
     "sai",
     "sai-state",
+    "sandboxes",
     "skills",
     "configs",
     "openspec/schemas",

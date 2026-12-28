@@ -26,7 +26,7 @@ Three rules follow from how sbx and OpenCode behave:
 
 ## Consequences
 
-Isolation, credential handling, and the network policy follow sbx, so the kits depend on sbx v3 kit support and on Docker Sandboxes, which is Early Access and has no official support on CachyOS or Arch Linux. Every kit pins OpenSpec and CodeGraph, and the OpenCode kits pin `@opencode/cli`, so the pins are a maintenance point that the repository tests check across kits. sbx adds the hosts of the global policy of the person to the list of a kit, so a kit cannot narrow a permissive global policy.
+Isolation, credential handling, and the network policy follow sbx, so the kits depend on sbx v3 kit support and on Docker Sandboxes, which is Early Access. Every kit pins OpenSpec and CodeGraph, and the OpenCode kits pin `@opencode/cli`, so the pins are a maintenance point that the repository tests check across kits. sbx adds the hosts of the global policy of the person to the list of a kit, so a kit cannot narrow a permissive global policy.
 
 ## Provenance
 

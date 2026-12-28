@@ -450,6 +450,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0366 — Claude Code coordinators inherit the session model](./0366-claude-coordinators-inherit-session-model.md) — **Amends** 0257
 - [0264 — Managed-content retirement gate for installed files](./0264-managed-content-retirement-gate-for-installed-files.md) — Refs 0134, Refs 0138
 - [0265 — Remove stale distributed presets by reserved prefix](./0265-remove-stale-distributed-presets-by-reserved-prefix.md) — Refs 0091, Refs 0138
+- [0381 — Copy the sandbox kits into each project](./0381-copy-the-sandbox-kits-into-each-project.md) — Refs 0374
 
 ### Harness wrappers & the shared instruction layer
 
@@ -924,6 +925,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0378](./0378-external-prerequisites-travel-as-blocked-by.md) | refs | [0266](./0266-explore-plan-handoff.md) |
 | [0379](./0379-each-next-step-command-is-printed-once-with-an-inert-marker.md) | amends | [0376](./0376-unattended-direct-build-and-next-command-hints.md) |
 | [0380](./0380-published-relations-live-inside-the-change-section.md) | amends | [0378](./0378-external-prerequisites-travel-as-blocked-by.md) |
+| [0381](./0381-copy-the-sandbox-kits-into-each-project.md) | refs | [0374](./0374-run-the-shared-ai-sandboxes-on-docker-sandboxes-sbx-instead-of-an-own-container.md) |
 | [0362](./0362-plan-red-owns-the-design-decisions.md) | refs | [0227a](./0227a-design-leaves-the-test-oracle-in-code.md) |
 | [0363](./0363-design-worker-is-disposed-on-delivery.md) | amends | [0202](./0202-explorer-is-live-per-coordinator-and-agents-self-warm.md) |
 | [0364](./0364-design-delivers-a-verified-test-command.md) | amends | [0070](./0070-test-command-carries-parameterised-scoping-idiom.md) |
