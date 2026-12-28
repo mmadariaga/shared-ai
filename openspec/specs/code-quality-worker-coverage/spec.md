@@ -46,7 +46,7 @@ Choosing a complete existing version through `git checkout --ours` or `--theirs`
 
 ### Requirement: Coverage Remains Single-Sourced and Harness-Equivalent
 
-New worker coverage SHALL reference the existing policy rather than copy its rules. Existing conditional review loads SHALL remain in place. New Fetch references SHALL be limited to the shared implement RED/GREEN instructions, Direct Build, and the code-authoring merge stages; artifact-only workers, read-only audits, and generic helpers SHALL receive no new loads.
+New worker coverage SHALL reference the existing policy rather than copy its rules. Existing conditional review loads SHALL remain in place. New Fetch references SHALL be limited to the shared implement RED/GREEN instructions, Direct Build, the code-authoring merge stages, and one conditional load in explore's approach comparison (`sai/commands/explore/steps/common.md`), which chooses an approach with the same rule the workers implement it with; artifact-only workers, read-only audits, and generic helpers SHALL receive no new loads.
 
 Tests SHALL verify the intended Fetch-reference holders, merge stage disclosure, and identical shared policy and worker-instruction projection for Claude Code and opencode.
 
@@ -64,3 +64,9 @@ Tests SHALL verify the intended Fetch-reference holders, merge stage disclosure,
 
 - **WHEN** the install manifest is expanded for Claude Code and opencode
 - **THEN** projection tests verify that each harness receives the shared policy and covered worker instructions with unchanged source content
+
+#### Scenario: Explore loads the policy only for a problem with a cause
+
+- **WHEN** explore weighs the approaches to a problem that has a cause to correct
+- **THEN** `sai/commands/explore/steps/common.md` directs the load through a marked `Fetch?` line and copies no policy rule list
+- **AND** any other idea loads no policy

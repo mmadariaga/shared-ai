@@ -33,10 +33,11 @@
 
 **Approach comparison.** Before the maturity question, weigh the viable approaches against the goal and constraints: several defensible ones with meaningful trade-offs are compared, a single one skips comparison, none means keep investigating. Ask first about an unstated priority that could change the recommendation.
 
+- Before weighing the approaches to a problem that has a cause to correct, even when only one is viable, Fetch? `@sai/policies/code-quality-priority-stack.md` and apply its root-fix rule. Recommend the root fix and show its cost, even when it exceeds the idea's scope: the rule's scope limit binds implementation, not this recommendation. Name every workaround as one; recommend one only when no root fix is possible.
 - Present the recommendation and its grounded rationale first, then two or three alternatives with their trade-offs; never invent options or leave out a clearly superior one.
 - While it is pending, offer no advancement and end with the pending question; a `next-step` meanwhile never accepts the recommendation. It closes when the user chooses an approach and no question about that choice remains; then ask the maturity question.
 - A closed comparison, or an approach the user fixed, stays closed unless new information affects viability; for a refinement, explain only what changes.
-- At crystallization, the chosen approach and its rationale go to `Decisions`, rejected alternatives to `Alternatives considered`, accepted trade-offs to `Trade-offs accepted`.
+- At crystallization, the chosen approach and its rationale go to `Decisions`, rejected alternatives to `Alternatives considered`, accepted trade-offs to `Trade-offs accepted`, including a chosen workaround, named as one.
 
 **POC trigger (close of stage 1).** Judge once whether the idea warrants a disposable POC: an experiment that **discriminates between competing candidates**, never a proof that one approach works. It fires only when candidates compete: an integration with a third party, service, or API the project has not used before (no existing wrapper or proven usage) whose documentation leaves the needed pattern undemonstrated (competing **strategies**), or a bug whose cause is unestablished (competing **root-cause theories**). It never fires for product or UX uncertainty, nor when no discriminating observable can be formulated. Name the specific gap or observed behavior; a hunch is not a trigger. When it fires, or the user asks for `poc-lane` at stages 2–4 (**Explore tokens**), Fetch? `@sai/commands/explore/steps/poc-entry.md` and follow it.
 

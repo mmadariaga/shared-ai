@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 8.7k; with every on-demand file: 42.5k. |
+| Size | Always loaded: 8.7k; with every on-demand file: 43.1k. |
 | Card | `sai/commands/merge/worker.md` |
 | Binding | `sai/orchestration/workers/bindings/merge-worker.md` |
 | Dispatched by | [`/sai-merge`](../commands/sai-merge.md): one integrator per run, and one fresh reviewer |
@@ -53,14 +53,14 @@ report naming it and the path.
 
 ## Load tree
 
-Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 8.7k; with every on-demand file: 42.5k.
+Root: `sai/commands/merge/worker.md`, installed as `sai/commands/merge/worker.md`. Always loaded: 8.7k; with every on-demand file: 43.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 6 conditional, 0 skills, 0 unresolved, 42.4k chars
+graph: 1 entries, 7 nodes, 6 conditional, 0 skills, 0 unresolved, 43.0k chars
 sai/commands/merge/worker.md  (8.7k)
-  ? sai/policies/code-quality-priority-stack.md  (1.7k)
+  ? sai/policies/code-quality-priority-stack.md  (2.3k)
   ? sai/policies/test-execution.md  (16.8k)
     ? sai/policies/tool-resolution.md  (7.8k)
       ? sai/policies/tool-call-notes.md  (2.7k)
@@ -72,7 +72,7 @@ sai/commands/merge/worker.md  (8.7k)
 flowchart LR
     N0["commands/merge/worker.md (8.7k)"]
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N1["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
+        N1["policies/code-quality-priority-stack.md (2.3k)<br/>quality rule priority"]
         N2["policies/test-execution.md (16.8k)<br/>choose, run, classify tests"]
         N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]

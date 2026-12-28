@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 20.7k; with every on-demand file: 27.4k. |
+| Size | Always loaded: 21.3k; with every on-demand file: 28.0k. |
 | Card | `sai/commands/direct-build/worker.md` → `sai/commands/implement/worker-common.md` |
 | Binding | `sai/orchestration/workers/bindings/direct-build-worker.md` |
 | Agent file | materialized from `agents/{harness}/worker-template.md` + manifest `worker-matrix` |
@@ -67,16 +67,16 @@ On the full route the report is saved into the file the coordinator names under 
 
 ## Load tree
 
-Root: `sai/commands/direct-build/worker.md`, installed as `sai/commands/direct-build/worker.md`. Always loaded: 20.7k; with every on-demand file: 27.4k.
+Root: `sai/commands/direct-build/worker.md`, installed as `sai/commands/direct-build/worker.md`. Always loaded: 21.3k; with every on-demand file: 28.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 8 nodes, 3 conditional, 1 skills, 0 unresolved, 27.4k chars
+graph: 1 entries, 8 nodes, 3 conditional, 1 skills, 0 unresolved, 28.0k chars
 sai/commands/direct-build/worker.md  (9.6k)
   sai/commands/implement/worker-common.md  (3.5k)
     [skill] token-efficient-languages
-    sai/policies/code-quality-priority-stack.md  (1.7k)
+    sai/policies/code-quality-priority-stack.md  (2.3k)
   sai/policies/repository-artifact-scope.md  (1.5k)
   sai/policies/public-chat.md  (4.4k)
   ? sai/policies/verified-precondition-handback.md  (1.8k)
@@ -90,7 +90,7 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
-        N3["policies/code-quality-priority-stack.md (1.7k)<br/>quality rule priority"]
+        N3["policies/code-quality-priority-stack.md (2.3k)<br/>quality rule priority"]
         N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
         N5["policies/public-chat.md (4.4k)<br/>chat voice and language"]
     end

@@ -404,7 +404,7 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
   const result = run(['--harness', 'opencode', 'sai/commands/explore/body.md', 'sai/commands/explore/steps/common.md'], { cwd, home });
   assert.equal(result.code, 0);
   const expected = [
-    summary(2, 17, 10, 2, 0, chars),
+    summary(2, 18, 11, 2, 0, chars),
     LEGEND,
     `${slashes(bodyFile)}  (${k(bodyText)}) (project)`,
     `  ${node(path.join(cwd, '.opencode/sai/policies/public-chat.md'))}`,
@@ -423,6 +423,7 @@ test('I6 the golden tree of sai/commands/explore/body.md plus sai/commands/explo
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/issue-intake.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/resume.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/stage-selectors.md'))}`,
+    `  ? ${node(path.join(cwd, '.opencode/sai/policies/code-quality-priority-stack.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/poc-entry.md'))}`,
     `  ? ${node(path.join(cwd, '.opencode/sai/commands/explore/steps/artifact-review-language-gate.md'))}`,
     '',
@@ -633,7 +634,7 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/commands/direct-build/coordinator.md': ['sai/policies/tool-results.md', 'sai/policies/expert.md'],
   'sai/commands/explore/body.md': ['sai/policies/obstacle-escalation.md', 'sai/policies/investigation-batch.md', 'sai/commands/explore/steps/issue-url-import.md'],
   'sai/commands/direct-build/run.md': ['sai/policies/implementation-closing-report.md', 'sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/decision-record-creation.md', 'sai/policies/obstacle-escalation.md', 'sai/policies/backfill-draft-validation.md', 'sai/policies/issue-origin-preservation.md', 'sai/commands/direct-build/expert-stage.md'],
-  'sai/commands/explore/steps/common.md': ['sai/commands/explore/steps/issue-intake.md', 'sai/commands/explore/steps/poc-entry.md', 'sai/commands/explore/steps/resume.md', 'sai/commands/explore/steps/stage-selectors.md'],
+  'sai/commands/explore/steps/common.md': ['sai/commands/explore/steps/issue-intake.md', 'sai/commands/explore/steps/poc-entry.md', 'sai/commands/explore/steps/resume.md', 'sai/commands/explore/steps/stage-selectors.md', 'sai/policies/code-quality-priority-stack.md'],
   'sai/commands/explore/steps/crystallization-protocol.md': ['sai/commands/explore/steps/open-decisions.md', 'sai/policies/block-hygiene-judgment.md', 'sai/policies/tool-results.md'],
   'sai/commands/explore/steps/implementation-details.md': ['sai/commands/explore/steps/stage-selectors.md'],
   'sai/commands/explore/steps/issue-intake.md': ['sai/policies/tool-results.md'],
@@ -669,7 +670,7 @@ test('the required directives stay unmarked and the conditional ones keep the ma
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
   assert.equal(required, 20, 'the required classification pins 20 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 94, 'the conditional classification pins 94 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 95, 'the conditional classification pins 95 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {
