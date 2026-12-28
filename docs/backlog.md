@@ -35,7 +35,8 @@ confirmation, without a second breakdown approval. Each child issue is the slice
 change document as `/sai-explore` agreed it (its title line is the issue title and
 the rest is the description, with no model rewrite) plus the correspondence marker.
 Dependencies stay inside each document as the `Depends on:` line, comma-separated
-immediate change names, and are validated before storage/publication. The optional `Blocked by:` line lists external prerequisite issues by full URL. Open issues allow publication but prompt on an attended start and stop an unattended one. Within the set, prerequisite slices publish and run first; independent slices retain
+immediate change names or issue URLs (a URL is preferred), and are validated before storage/publication. The optional `Blocked by:` line lists external prerequisites, by full URL so that the start reads them. Open issues allow publication but prompt on an attended start and stop an unattended one.
+Publication writes the relations inside the document's `## Change` section: `Parent:` and `Child:` link the parts of a set, and each key appears once with its values comma-separated. It checks every body as `/sai-plan` imports it before it creates the first issue and before it writes the links. An issue published before this rule that repeats a key (two `Depends on:` lines, or several `Child:` lines) is refused until each key appears once. Within the set, prerequisite slices publish and run first; independent slices retain
 their original order. When the conversation started from an existing issue, that
 originating issue is the parent: the slices become its children and its
 description is rewritten with the agreed whole objective (title and state are

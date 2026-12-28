@@ -48,18 +48,20 @@ function bind(provider, mechanics) {
     });
     const representation = mechanics.representation;
     const proposal = { ...ready.proposal, ...(io.autoApprove === true ? { auto_approve: true } : {}), operation: 'set', ...(existing ? { origin: existing } : {}), slices, ...representation,
-      relations: existing ? origin.RELATIONS : 'Separate verified creations, written correspondence and supported native relations; assignment is unchanged' };
+      relations: existing ? origin.RELATIONS : 'Separate verified creations, verified issue links inside the ## Change section of each body that has one, written correspondence and supported native relations; assignment is unchanged' };
     return { status: 'ready', proposal, confirmation: digest(proposal) };
   }
+  // The Markdown the relations go into. An existing HTML origin holds its description already converted, so its source
+  // is the approved request; `append` converts it after the relations are written.
+  const sourceOf = (receipt, index) => (formatOf(receipt, index) === 'html' ? receipt.request.description : receipt.items[index].description);
   function body(receipt, index) {
     const slices = receipt.proposal.slices.map((slice, i) => ({ change_name: slice.change_name, issue: receipt.items[i + 1].issue.url, depends_on: slice.depends_on }));
     const upper = index ? null : receipt.proposal.origin?.child_of;
     const value = { version: 1, platform: provider, role: index ? 'child' : 'parent', parent: receipt.items[0].issue.url, slices,
       hierarchy: receipt.proposal.hierarchy, dependency_representation: receipt.proposal.dependencies,
       ...(index ? { change_name: slices[index - 1].change_name } : {}), ...(upper ? { child_of: upper } : {}) };
-    const links = index ? [`Parent: ${value.parent}`, ...slices[index - 1].depends_on.map(name => `Depends on: ${slices.find(slice => slice.change_name === name).issue}`)]
-      : [...slices.map(slice => `Child: ${slice.change_name} — ${slice.issue}`), ...(upper ? origin.upperLinks(upper) : [])];
-    return mechanics.append(receipt.items[index].description, links, value, formatOf(receipt, index));
+    const text = origin.relate(sourceOf(receipt, index), { parent: value.parent, slices, index, upper });
+    return mechanics.append(text, value, formatOf(receipt, index));
   }
   function report(receipt, message) {
     const pending = receipt.items.flatMap((item, index) => [!item.issue && `create:${index}`, !item.references && `references:${index}`,
@@ -146,6 +148,9 @@ function bind(provider, mechanics) {
         const current = await readItem(receipt, index, io);
         if (digest(current.issue) !== digest(item.issue) || current.title !== item.title || !same(item.description, current.description, formatOf(receipt, index))) throw new Error('Creation identity or complete content not verified');
       }
+      // Every body is checked with the issue URLs before the first relation is written: a failure writes no link.
+      const problems = origin.bodyProblems(receipt.items.map((item, index) => ({ title: item.title, description: body(receipt, index), issue: item.issue.url })));
+      if (problems.length) throw new Error(`A published body fails the importer check; no relation was written: ${problems.map(problem => problem.detail).join('; ')}`);
       // An origin is rewritten last, so an interrupted publication never lists children that do not exist.
       const order = receipt.items.map((row, index) => index);
       if (receipt.items[0].origin) order.push(order.shift());
@@ -186,6 +191,8 @@ function bind(provider, mechanics) {
       const { receipt: ignoredReceipt, confirmation: ignoredConfirmation, ...input } = request;
       receipt = { version: 1, request: input, original_confirmation: ready.confirmation, proposal: ready.proposal,
         items: [ready.proposal.origin ? origin.item(ready.proposal) : { title: ready.proposal.title, description: ready.proposal.description }, ...ready.proposal.slices.map(slice => ({ title: slice.title, description: slice.description }))] };
+      const problems = origin.agreedProblems(receipt.items.map((item, index) => ({ title: item.title, source: sourceOf(receipt, index) })), ready.proposal.slices, ready.proposal.origin?.child_of);
+      if (problems.length) throw new Error(`A published body fails the importer check; nothing was created: ${problems.map(problem => problem.detail).join('; ')}`);
       fs.writeFileSync(file, JSON.stringify(receipt), { flag: 'wx', mode: 0o600 });
     } catch (error) { return { status: 'failure_before_publication', message: error.message }; }
     return await perform(receipt, file, io);

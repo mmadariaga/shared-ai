@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 55.9k; with every on-demand file: 192.0k. |
+| Size | Always loaded: 55.9k; with every on-demand file: 193.0k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -169,12 +169,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 55.9k; with every on-demand file: 192.0k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 55.9k; with every on-demand file: 193.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 191.9k chars
+graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 192.9k chars
 sai/commands/plan/coordinator.md  (8.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -203,7 +203,7 @@ sai/commands/plan/coordinator.md  (8.5k)
     ? [skill] budget
     ? sai/policies/issue-format.md  (11.7k)
       ? sai/policies/tool-results.md  (3.2k)
-      ? sai/policies/change-document-format.md  (8.6k)
+      ? sai/policies/change-document-format.md  (9.6k)
         ? sai/policies/block-hygiene-judgment.md  (3.4k)
           ? sai/policies/stage-machine-documents.md  (4.5k)
     ? sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
@@ -250,7 +250,7 @@ flowchart LR
         N25["🔗 budget skill"]
         N26["policies/issue-format.md (11.7k)<br/>backlog issue format"]
         N27["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N28["policies/change-document-format.md (8.6k)<br/>change document format"]
+        N28["policies/change-document-format.md (9.6k)<br/>change document format"]
         N29["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N30["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N31["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]

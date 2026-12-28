@@ -132,10 +132,12 @@ test('azuredevops E8 I6: a set update writes each work item in its own descripti
   asMarkdown(parent); asMarkdown(two); one.format = 'html';
   const ready = await f.tool['query-set-update'](f.request), described = ready.proposal.items.map(item => item.request.description);
   assert.equal(ready.status, 'ready');
-  assert.match(described[0], /^refined objective\n\nChild: one — .*\nChild: two — .*\n```\nsai-backlog-slices@1 /);
+  // The parent holds no ## Change section, so it carries no relation line: its marker alone records the set.
+  assert.match(described[0], /^refined objective\n\n```\nsai-backlog-slices@1 /);
+  assert.doesNotMatch(described[0], /Child:/);
   assert.doesNotMatch(described[0], /<p>|<pre>/);
-  assert.match(described[1], /^<h2>Problem<\/h2>[\s\S]*<h2>Change<\/h2>[\s\S]*\n<p>Parent: .*<\/p>\n<pre>sai-backlog-slices@1 /);
-  assert.match(described[2], /^## Problem\n[\s\S]*\n## Change\n[\s\S]*\n\nParent: .*\n```\nsai-backlog-slices@1 /);
+  assert.match(described[1], /^<h2>Problem<\/h2>[\s\S]*<h2>Change<\/h2>[\s\S]*Parent: https:[\s\S]*<pre>sai-backlog-slices@1 /);
+  assert.match(described[2], /^## Problem\n[\s\S]*\n## Change\n[\s\S]*\n- Parent: https:.*\n\n```\nsai-backlog-slices@1 /);
   assert.doesNotMatch(described[2], /<p>|<pre>/);
   for (const [i, row] of f.rows.entries()) assert.equal(identity.decode(described[i]).role, i ? 'child' : 'parent', `item ${i}`);
   assert.equal((await f.tool['update-set']({ ...f.request, receipt: f.file, confirmation: ready.confirmation })).status, 'complete');

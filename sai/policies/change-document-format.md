@@ -15,20 +15,32 @@ in any order. Metadata is visible text because a hidden marker never carries
 agreed content and readers see the problem first. The identifier-counters comment
 stays directly after Maturity, ahead of this section.
 
+Each key appears once, and a key with several values holds them comma-separated.
+
 - `Change name:` — required; the kebab-case name of the change.
-- `Depends on:` — optional; the immediate dependency change names, comma-separated,
-  or `None`: real immediate dependencies only, never branch ancestry. A
-  contradiction that needs an agreement change goes to the user, and an agreed edge
-  is never invented or deleted to pass validation. `change-document.js check-set`
-  validates a set and removes a dependency whose issue is closed (`--help`).
-- `Blocked by:` — optional; `None`, or comma-separated full issue URLs in the canonical
-  `Backlog origin:` form, each an issue outside this change set that must be delivered
-  first. A short reference such as `#17`, a repeated issue, or the document's own
-  `Backlog origin:` makes the document not dispatchable. Offline checks read no state;
+- `Depends on:` — optional; the immediate dependencies, comma-separated, or `None`:
+  each a change name of the set or a canonical issue URL (a URL is preferred, because
+  a reader can follow it from the issue). Real immediate dependencies only, never
+  branch ancestry. A URL that is the `Backlog origin:` of another document of the set
+  is that document's name. A URL that names an issue outside the set is read for its
+  state and never raises a missing dependency or a cycle. A repeated entry, or the
+  document's own `Backlog origin:`, makes the document not dispatchable. A contradiction
+  that needs an agreement change goes to the user, and an agreed edge is never invented
+  or deleted to pass validation. `change-document.js check-set` validates a set and
+  removes a dependency whose issue is closed (`--help`).
+- `Blocked by:` — optional; `None`, or comma-separated change names or full issue URLs in the
+  canonical `Backlog origin:` form (a URL is preferred), each an issue outside this change set
+  that must be delivered first. A short reference such as `#17`, a repeated entry, or the
+  document's own `Backlog origin:` makes the document not dispatchable. Offline checks read no state;
   `check-set` reads it, removes a delivered blocker (state `closed`) from the line as
   it removes a closed dependency, and leaves every other blocker. `blocked-by.md` gates
-  the start on it. An open external prerequisite goes here, never on `Depends on:`,
-  which `check-set` rejects when it names an issue outside the set.
+  the start on the URLs of this line only, so an open external prerequisite that must hold
+  the start goes here, as a URL; on `Depends on:` it records a dependency and holds nothing.
+- `Parent:` — optional; the change name or issue URL of the set this change is a part of,
+  one value. Informative: the recorded relation is the set's marker, so editing this line
+  does not change it. Publication writes it, and `Child:`, inside this section.
+- `Child:` — optional; the change names or issue URLs of the parts of this change,
+  comma-separated, each once. Informative, like `Parent:`.
 - `Specs:` — optional; `none — <reason>` declares that the change has no
   spec-level behavior. The crystallization agrees it with the user and no worker
   decides it. Every phase then honors it: the spec segment writes only `proposal.md`

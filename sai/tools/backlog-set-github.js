@@ -25,7 +25,7 @@ async function query(request, io) {
     return { change_name: name, title: document.title, description: document.description, depends_on: document.dependencies };
   });
   const dependencies = fields.some(field => field.name === 'blockedBy') ? 'native' : 'written';
-  const proposal = { ...ready.proposal, ...(io.autoApprove === true ? { auto_approve: true } : {}), operation: 'set', ...(existing ? { origin: existing } : {}), slices, hierarchy, dependencies, relations: existing ? origin.RELATIONS : 'Append verified issue links and sai-backlog-slices@1 correspondence without altering agreed source content; create separately verified native relations when supported' };
+  const proposal = { ...ready.proposal, ...(io.autoApprove === true ? { auto_approve: true } : {}), operation: 'set', ...(existing ? { origin: existing } : {}), slices, hierarchy, dependencies, relations: existing ? origin.RELATIONS : 'Write verified issue links inside the ## Change section of each body that has one and append the sai-backlog-slices@1 correspondence, without altering any other agreed content; create separately verified native relations when supported' };
   return { status: 'ready', proposal, confirmation: adapter().digest(proposal) };
 }
 
@@ -41,10 +41,8 @@ function relationBody(receipt, index) {
   const upper = index ? null : receipt.proposal.origin?.child_of;
   const slices = receipt.proposal.slices.map((slice, i) => ({ change_name: slice.change_name, issue: receipt.items[i + 1].issue.url, depends_on: slice.depends_on }));
   const value = { version: 1, platform: 'github', hierarchy: receipt.proposal.hierarchy, dependency_representation: receipt.proposal.dependencies, role: index ? 'child' : 'parent', parent: receipt.items[0].issue.url, slices, ...(index ? { change_name: slices[index - 1].change_name } : {}), ...(upper ? { child_of: upper } : {}) };
-  const links = index
-    ? [`Parent: ${value.parent}`, ...slices[index - 1].depends_on.map(name => `Depends on: ${slices.find(slice => slice.change_name === name).issue}`)]
-    : [...slices.map(slice => `Child: ${slice.change_name} — ${slice.issue}`), ...(upper ? origin.upperLinks(upper) : [])];
-  return `${receipt.items[index].description}\n\n${links.join('\n')}\n${identity.encode(value)}`;
+  const text = origin.relate(receipt.items[index].description, { parent: value.parent, slices, index, upper });
+  return `${text}\n\n${identity.encode(value)}`;
 }
 function report(receipt, message) {
   const pending = receipt.items.flatMap((item, index) => [!item.issue && `create:${index}`, !item.project && receipt.proposal.project && `project:${index}`, !item.relations && `references:${index}`, index && receipt.proposal.hierarchy === 'native' && !item.hierarchy && `hierarchy:${index}`, ...(index && receipt.proposal.dependencies === 'native' ? receipt.proposal.slices[index - 1].depends_on.filter(name => !item.dependencies?.includes(name)).map(name => `dependency:${index}:${name}`) : [])].filter(Boolean));
@@ -75,6 +73,9 @@ async function perform(receipt, file, io) {
         item.project = true; save(file, receipt);
       }
     }
+    // Every body is checked with the issue URLs before the first relation is written: a failure writes no link.
+    const problems = origin.bodyProblems(receipt.items.map((item, index) => ({ title: item.title, description: relationBody(receipt, index), issue: item.issue.url })));
+    if (problems.length) throw new Error(`A published body fails the importer check; no relation was written: ${problems.map(problem => problem.detail).join('; ')}`);
     // An origin is rewritten last, so an interrupted publication never lists children that do not exist.
     const order = receipt.items.map((row, index) => index);
     if (receipt.items[0].origin) order.push(order.shift());
@@ -143,6 +144,8 @@ async function publish(request, io) {
     // An origin set takes its destination from the originating issue.
     const state = await adapter().inspect(ready.proposal.origin ? { ...request, repository: ready.proposal.repository } : request, io);
     receipt = { version: 1, proposal: ready.proposal, actor: state.actor, items: [ready.proposal.origin ? { ...origin.item(ready.proposal), project: true } : { title: request.title, description: request.description }, ...ready.proposal.slices.map(slice => ({ title: slice.title, description: slice.description }))] };
+    const problems = origin.agreedProblems(receipt.items, ready.proposal.slices, ready.proposal.origin?.child_of);
+    if (problems.length) throw new Error(`A published body fails the importer check; nothing was created: ${problems.map(problem => problem.detail).join('; ')}`);
     fs.writeFileSync(file, JSON.stringify(receipt), { flag: 'wx', mode: 0o600 });
   } catch (error) { return { status: 'failure_before_publication', message: error.message }; }
   return await perform(receipt, file, io);

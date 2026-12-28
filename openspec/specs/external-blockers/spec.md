@@ -8,7 +8,7 @@ TBD - created by archiving change gate-starts-on-external-blockers. Update Purpo
 
 ### Requirement: Blocked by line on the Change section
 
-The `## Change` section of a change document SHALL accept an optional `Blocked by:` line whose value is `None` or one or more comma-separated full issue URLs in the canonical Backlog origin form. The check SHALL refuse a short reference such as `#17`, a repeated issue, and the document's own Backlog origin.
+The `## Change` section of a change document SHALL accept an optional `Blocked by:` line whose value is `None` or one or more comma-separated change names or full issue URLs in the canonical Backlog origin form, a URL being preferred. The check SHALL refuse a short reference such as `#17`, a repeated value, and the document's own Backlog origin.
 
 #### Scenario: Full issue URL accepted
 
@@ -24,6 +24,11 @@ The `## Change` section of a change document SHALL accept an optional `Blocked b
 
 - **WHEN** a document's `Blocked by:` value repeats its own `Backlog origin:` URL
 - **THEN** the check reports BLOCKER_IS_ORIGIN and the document is not dispatchable
+
+#### Scenario: Change name accepted
+
+- **WHEN** a document's `## Change` section carries `Blocked by: other-change, https://github.com/owner/repo/issues/17`
+- **THEN** the check accepts both values
 
 ### Requirement: Open blocker does not block publication
 
@@ -57,15 +62,6 @@ The `change-document.js blockers` verb SHALL print `{ok, blockers}` with one ent
 - **WHEN** `check-set` runs on a document whose blocker is closed and whose other blocker is open
 - **THEN** the closed blocker is removed, the open blocker stays on the line, and the removal is reported
 
-### Requirement: Depends on keeps its meaning
-
-`Depends on:` SHALL keep its slice-set meaning. After closed dependency removal, a remaining external name in a complete set SHALL fail `check-set`, and the message SHALL point to `Blocked by:`. `/sai-explore` SHALL put open external prerequisites on `Blocked by:` instead and tell the user.
-
-#### Scenario: External issue on Depends on refused
-
-- **WHEN** `check-set` runs on a complete set whose `Depends on:` names an absent change with an open issue
-- **THEN** the check reports MISSING_DEPENDENCY with a hint to use `Blocked by:`
-
 ### Requirement: Blockers travel with the agreement
 
 Composition, issue import and amendment SHALL preserve `Blocked by:` unless amended or removed as delivered. A change to this line SHALL be substantive. The line SHALL NOT enter `.openspec.yaml`. `## Additional notes` SHALL remain subject to hygiene and reference checks but never supply change metadata.
@@ -74,3 +70,12 @@ Composition, issue import and amendment SHALL preserve `Blocked by:` unless amen
 
 - **WHEN** a user replaces a blocker URL in a published agreement
 - **THEN** the amendment is not metadata-only and import retains the replacement URL
+
+### Requirement: Explore puts open external prerequisites on Blocked by
+
+`/sai-explore` SHALL put an open prerequisite issue outside the set on `Blocked by:`, as its issue URL, and tell the user, because the start gate reads that line.
+
+#### Scenario: Open external prerequisite at crystallization
+
+- **WHEN** `/sai-explore` crystallizes a change that needs an open issue outside its set delivered first
+- **THEN** the document lists that issue's URL on `Blocked by:` and the user is told

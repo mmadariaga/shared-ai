@@ -340,8 +340,8 @@ const set = require('./backlog-provider-set').bind('azuredevops', {
   formatOf: (p, index) => index ? 'markdown' : p.format, origin: readOrigin, representation: { hierarchy: 'native', dependencies: 'native' },
   // A change document is Markdown: it is written as it is, and raw HTML Azure would rewrite is refused before any write.
   renderDocument: text => checkMarkdown(text),
-  append: (description, links, value, format) => format === 'markdown' ? `${description}\n\n${links.join('\n')}\n${sliceIdentity.encodeMarkdown(value)}`
-    : `${description}\n<p>${links.map(sliceIdentity.escape).join('<br>')}</p>\n${sliceIdentity.encodeHtml(value)}`,
+  append: (description, value, format) => format === 'markdown' ? `${description}\n\n${sliceIdentity.encodeMarkdown(value)}`
+    : `${convert(description)}\n${sliceIdentity.encodeHtml(value)}`,
   inventory, read: setRead,
   create: async (p, item, io) => {
     const row = await azure.api(p, 'wit', 'workitems', { project: p.project, type: p.type }, io, 'POST', [

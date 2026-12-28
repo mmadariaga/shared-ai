@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-backlog`) |
-| Size | Always loaded: 7.6k; with every on-demand file: 67.2k. |
+| Size | Always loaded: 7.6k; with every on-demand file: 69.0k. |
 | Sources | `skills/universal/to-backlog/SKILL.md`, `create.md`, `update.md`, `slice-set.md`, `draft.md`, `caller.md`, `publication-recovery.md`, `providers/` |
 | Tool | `sai/tools/to-backlog.js` (proposal, publish, recover with `auto_continue`, `inspect-assignment`, `inspect-assignment-set`, `propose-assignment`, …); it reads its own installation's `providers/registry.json` |
 | Wrappers | `commands/{claude,opencode}/to-backlog.md` |
@@ -21,7 +21,7 @@ page [`backlog-provider-resolution.md`](../../backlog-provider-resolution.md).
 
 ## Flow
 
-**Prompts:** Always loaded: 7.6k; with every on-demand file: 38.8k.
+**Prompts:** Always loaded: 7.6k; with every on-demand file: 39.6k.
 
 ```mermaid
 flowchart TD
@@ -35,7 +35,7 @@ flowchart TD
         S1 -->|one| UP[["update.md (3.3k)<br/>resolve-origin → provider file, baseline"]]
         S1 -->|ambiguous| AQ(["Ask which origin"]) --> S1
         CR & UP --> SS{"<b>§ 2. Prepare one item</b><br/>crystallized slice set?"}
-        SS -->|yes| SET[["slice-set.md (9.7k)"]]
+        SS -->|yes| SET[["slice-set.md (10.5k)"]]
         SS -->|no| DOC{"Stored change document?"}
         DOC -->|yes| PD>"Pass document<br/>tool fills title / description"]
         DOC -->|no| DR[["draft.md (1.5k)<br/>issue-format.md (11.7k)"]]
@@ -56,7 +56,7 @@ flowchart TD
         REC --> LINK
     end
     SET --> SETF
-    subgraph SLS["slice-set.md (9.7k): own review, publication, recovery"]
+    subgraph SLS["slice-set.md (10.5k): own review, publication, recovery"]
         SETF{"Origin carries a<br/>sai-backlog-slices@1 parent marker?"}
         SETF -->|yes| PSU["<b>§ Published set update</b><br/>query-set-update → update-set<br/>recover-set-update with auto_continue"]
         SETF -->|no| NEW["<b>§ Originating issue</b> / new set<br/>query-set → publish-set (background)"]
@@ -85,7 +85,7 @@ flowchart TD
 
 ## Load tree
 
-Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 7.6k; with every on-demand file: 67.2k.
+Root: `skills/universal/to-backlog/SKILL.md`, installed as `skills/to-backlog/SKILL.md`. Always loaded: 7.6k; with every on-demand file: 69.0k.
 
 Raw `fetch.js` output:
 
@@ -94,11 +94,11 @@ skills/to-backlog/SKILL.md  (7.6k)
   ? skills/to-backlog/caller.md  (1.9k)
   ? skills/to-backlog/create.md  (1.3k)
   ? skills/to-backlog/update.md  (3.3k)
-  ? skills/to-backlog/slice-set.md  (9.7k)
+  ? skills/to-backlog/slice-set.md  (10.5k)
   ? skills/to-backlog/draft.md  (1.5k)
     ? sai/policies/issue-format.md  (11.7k)
       ? sai/policies/tool-results.md  (3.2k)
-      ? sai/policies/change-document-format.md  (8.6k)
+      ? sai/policies/change-document-format.md  (9.6k)
         ? sai/policies/block-hygiene-judgment.md  (3.4k)
           ? sai/policies/stage-machine-documents.md  (4.5k)
             ? sai/policies/stage-machine.md  (5.9k)
@@ -113,11 +113,11 @@ flowchart LR
         N1["skills/to-backlog/caller.md (1.9k)<br/>caller mode"]
         N2["skills/to-backlog/create.md (1.3k)<br/>creation branch"]
         N3["skills/to-backlog/update.md (3.3k)<br/>origin-issue update branch"]
-        N4["skills/to-backlog/slice-set.md (9.7k)<br/>slice-set branch"]
+        N4["skills/to-backlog/slice-set.md (10.5k)<br/>slice-set branch"]
         N5["skills/to-backlog/draft.md (1.5k)<br/>drafting overlay"]
         N6["policies/issue-format.md (11.7k)<br/>backlog issue format"]
         N7["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N8["policies/change-document-format.md (8.6k)<br/>change document format"]
+        N8["policies/change-document-format.md (9.6k)<br/>change document format"]
         N9["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N10["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N11["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]

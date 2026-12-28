@@ -10,15 +10,22 @@ Domain terms of the change document: the stored, verified agreement a `/sai-expl
 **Delivered Blocker**: "A blocker closed as completed, or closed on a provider that records no close reason."
 *Avoid*: finished blocker, merged blocker, done dependency
 
+**Reference Key**: "A `## Change` key whose values are change names or issue URLs: `Depends on:`, `Blocked by:`, `Parent:` and `Child:`."
+*Avoid*: link key, relation key
+
+**Relation Line**: "A `Parent:`, `Child:` or `Depends on:` line that publication writes inside the `## Change` section of a published body, with issue URLs as its values."
+*Avoid*: appended link, loose link line, relation block
+
 ## Relationships
 
 - **Blocker** is listed on a change document's **Blocked by** line (at most one line per document)
 - **Delivered Blocker** is a **Blocker** whose state is `closed`; `check-set` removes it from its document's line
+- **Relation Line** is written from a **Reference Key** of the set, one line per key, and each key appears once in `## Change`
 
 ## Example dialogue
 
 > **Dev:** "The change needs the export issue first. Where does it go?"
-> **Domain expert:** "On `Blocked by:`, as its full issue URL. `Depends on:` is only for changes in the same set."
+> **Domain expert:** "On `Blocked by:`, as its full issue URL, because the start gate reads that line. `Depends on:` also takes the URL of an outside issue, but nothing stops the start on it."
 
 ## Flagged ambiguities
 

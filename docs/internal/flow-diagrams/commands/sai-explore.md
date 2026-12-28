@@ -229,7 +229,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 33.7k; with every on-demand file: 39.6k.
+**Prompts:** Always loaded: 33.8k; with every on-demand file: 39.6k.
 
 ```mermaid
 flowchart TD
