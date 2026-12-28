@@ -41,7 +41,7 @@ Open blockers SHALL NOT prevent an otherwise eligible document from being emitte
 
 ### Requirement: Blocker state reading
 
-The `change-document.js blockers` verb SHALL print `{ok, blockers}` with one entry per blocker holding its `url`, its `state` (`closed`, `closed-undelivered`, `open`, or `unknown`), and its `reason`. A GitLab issue reported closed SHALL count as `closed`, and an Azure DevOps work item in the `Completed` category SHALL count as `closed` while one in the `Removed` category SHALL count as `closed-undelivered`.
+The `change-document.js blockers` verb SHALL print `{ok, blockers}` with one entry per prerequisite on the `Depends on:` and `Blocked by:` lines, holding its `reference` (the change name or issue URL as written), its `state` (`closed`, `closed-undelivered`, `open`, or `unknown`), and its `reason`. With `--cwd <project-root>`, a change name that `openspec/changes/archive/` of that root holds as `<date>-<name>` SHALL be `closed`. A GitLab issue reported closed SHALL count as `closed`, and an Azure DevOps work item in the `Completed` category SHALL count as `closed` while one in the `Removed` category SHALL count as `closed-undelivered`.
 
 #### Scenario: Blockers listed with states
 
@@ -52,6 +52,11 @@ The `change-document.js blockers` verb SHALL print `{ok, blockers}` with one ent
 
 - **WHEN** a blocker issue cannot be read from its provider
 - **THEN** its entry carries the state `unknown` and the provider's error as `reason`
+
+#### Scenario: Archived name listed as closed
+
+- **WHEN** `change-document.js blockers --document-file <path> --cwd <project-root>` runs on a document whose `Depends on:` names a change archived under that root
+- **THEN** its entry carries the name as `reference`, the state `closed`, and the archive folder in `reason`
 
 ### Requirement: Delivered blocker leaves the line
 

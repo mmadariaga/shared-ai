@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 118.6k; with every on-demand file: 205.0k. |
+| Size | Always loaded: 118.6k; with every on-demand file: 205.5k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -38,7 +38,7 @@ flowchart TD
         S1 --> S3["3. Document reference<br/>reference: as given · url: plan/issue-import.md (3.6k) · pasted: transfer directory + hash"]
         S3 -->|"pasted or reference"| S4["4. Validate: change-document.js check dispatchable"]
         S3 -->|"url"| GATE
-        S4 --> GATE{"Blocked by: undelivered issues?"}
+        S4 --> GATE{"Depends on / Blocked by:<br/>undelivered prerequisites?"}
         GATE -->|"unattended, stop or dismissal"| HALT["Report blockers; no branch, repository write or worker"]
         GATE -->|"none or Continue"| S5
         S5("5. Start round<br/>start-round.md (8.4k): branch, base, type, assignment (url only), expert, publication<br/>one question round, before any write; --unattended: no round, unattended-run.md (2.4k) defaults")
@@ -132,12 +132,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 118.6k; with every on-demand file: 205.0k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 118.6k; with every on-demand file: 205.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 21 conditional, 3 skills, 0 unresolved, 205.0k chars
+graph: 1 entries, 40 nodes, 21 conditional, 3 skills, 0 unresolved, 205.4k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (10.0k)
@@ -174,7 +174,7 @@ commands/sai-direct-build.md  (0.8k)
     ? sai/policies/block-hygiene-judgment.md  (3.4k)
       ? sai/policies/stage-machine-documents.md  (4.5k)
         ? sai/policies/stage-machine.md  (5.9k)
-    ? sai/policies/blocked-by.md  (2.9k)
+    ? sai/policies/blocked-by.md  (3.4k)
     ? sai/policies/unattended-run.md  (2.4k)
     ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
@@ -224,7 +224,7 @@ flowchart LR
         N33["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N34["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N35["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N36["policies/blocked-by.md (2.9k)"]
+        N36["policies/blocked-by.md (3.4k)"]
         N37["policies/unattended-run.md (2.4k)"]
         N38["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N39["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]

@@ -23,7 +23,7 @@ Produce and verify a change's full plan in one session, stopping before implemen
 3. **Issue import.** For `form: url`, Fetch? `@sai/commands/plan/issue-import.md` and follow it; its § Result gives this run's document reference.
 4. **The run's input.** The change is `change_name`, a valid name whether or not `openspec/changes/{name}/` exists. The input is the document (the pasted text, or `document_file` and `hash`) when one came, the feedback when there is any, and what the change already holds. A name alone is valid input: the spec worker judges whether the inputs suffice and asks through the cycle's Questions when they do not.
 5. **Open the run** per the cycle's Opening the run. On an opening failure, release the owned import as § Close directs. Write this invocation's feedback verbatim to `feedback.md`, replacing or removing the earlier file. Resolve any pending escalation per the cycle before entering Spec. For a new invocation, start a new stage cursor and review-round record set.
-6. **Start round.** After the spec segment's Start step 3 passes and before step 4 or any worker, if the input document lists `Blocked by:` URLs, Fetch? `@sai/policies/blocked-by.md` and apply it even unattended. Then follow § Start round, including its resumed or unattended rules.
+6. **Start round.** After the spec segment's Start step 3 passes, before step 4 or a worker, if the document has `Depends on:` or `Blocked by:` values, Fetch? `@sai/policies/blocked-by.md` and apply it even unattended. Then follow § Start round, with its resumed or unattended rules.
 
 ## Start round
 

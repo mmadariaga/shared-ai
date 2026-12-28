@@ -944,10 +944,12 @@ function setReferenceNames(checks, slices = []) {
  * by change name. A dependency names its issue through the `sai-backlog-slices@1`
  * correspondence of its document's `Backlog origin:`, read through the provider
  * adapter. No origin, no correspondence, no name in it, or an unreadable issue
- * leaves the state `unknown`. A name inside the set is never read.
+ * leaves the state `unknown`. A name inside the set is never read. With `cwd`, a
+ * name that project's archive holds is `closed` without a provider read. `issues`
+ * receives the issue URL that the correspondence records for each name read.
  */
-async function readDependencyStates(texts, io, slice = false) {
-  const github = require('./from-backlog-github');
+async function readDependencyStates(texts, io, slice = false, cwd = null, issues = new Map()) {
+  const { blockerState } = require('./backlog-blocker-state');
   const identity = require('./backlog-slice-identity');
   const sliced = texts.length > 1 || slice;
   const checks = texts.map((text) => checkDocument(text, { sliced }));
@@ -955,9 +957,14 @@ async function readDependencyStates(texts, io, slice = false) {
   const resolve = setReferenceNames(checks);
   const states = new Map();
   for (const check of checks) {
-    for (const dependency of check.change.depends_on.map(resolve)) {
-      // A change name is read from its origin's correspondence; a URL is read by its state below.
+    for (const dependency of [...check.change.blocked_by, ...check.change.depends_on].map(resolve)) {
+      // A change name is read from its archive folder, then from its origin's correspondence; a URL is read by its state below.
       if (!KEBAB_CASE.test(dependency) || (slice && texts.length === 1) || declared.has(dependency) || states.has(dependency)) continue;
+      const archived = cwd ? archivedChange(dependency, cwd) : null;
+      if (archived) {
+        states.set(dependency, { state: 'closed', reason: `archived as ${archived}` });
+        continue;
+      }
       const origin = check.change.backlog_origin;
       if (!origin) {
         states.set(dependency, { state: 'unknown', reason: 'the document has no Backlog origin' });
@@ -965,7 +972,7 @@ async function readDependencyStates(texts, io, slice = false) {
       }
       let issue = null;
       try {
-        const correspondence = identity.decode((await github.readIssue({ url: origin }, io)).description, origin);
+        const correspondence = await readCorrespondence(origin, io);
         // A parent origin lists its slices itself; a slice origin lists its siblings in its upper correspondence.
         for (const marker of [correspondence?.role === 'parent' ? correspondence : null, identity.upper(correspondence)]) {
           if (issue || !marker) continue;
@@ -979,11 +986,11 @@ async function readDependencyStates(texts, io, slice = false) {
         states.set(dependency, { state: 'unknown', reason: `no issue corresponds to ${dependency} in ${origin}` });
         continue;
       }
-      states.set(dependency, await github.issueState(issue, io));
+      issues.set(dependency, issue);
+      states.set(dependency, await blockerState(issue, io));
     }
   }
   // A blocker is keyed by its issue URL, which no change name can equal; its state is read from its own provider.
-  const { blockerState } = require('./backlog-blocker-state');
   for (const check of checks) {
     // The dependencies of one member re-checked alone are not judged, so they are not read either.
     const dependencies = slice && texts.length === 1 ? [] : check.change.depends_on.map(resolve);
@@ -992,6 +999,33 @@ async function readDependencyStates(texts, io, slice = false) {
     }
   }
   return states;
+}
+
+/** The `sai-backlog-slices@1` correspondence of an issue, read through its provider's adapter; null when it carries none. */
+async function readCorrespondence(url, io) {
+  const identity = require('./backlog-slice-identity');
+  const platform = identity.platformFor(url);
+  if (platform !== 'azuredevops') {
+    const adapter = platform === 'github' ? require('./from-backlog-github') : require('./from-backlog-gitlab');
+    return identity.decode((await adapter.readIssue({ url }, io)).description, url);
+  }
+  const azure = require('./from-backlog-azuredevops');
+  const { item, message } = await azure.read(azure.resolveLink(url), io);
+  if (!item) throw new Error(message);
+  // A titled description (a Bug with Repro Steps) keeps its own Description text, which holds the marker, apart.
+  return identity.decode(item.description_field ? item.description_field.text : item.description, url);
+}
+
+/** The archive folder that holds a change name (`<date>-<name>`) under `<cwd>/openspec/changes/archive/`, or null. */
+function archivedChange(name, cwd) {
+  let entries;
+  try {
+    entries = fs.readdirSync(path.join(cwd, 'openspec', 'changes', 'archive'));
+  } catch {
+    return null;
+  }
+  const folder = new RegExp(`^\\d{4}-\\d{2}-\\d{2}-${name}$`);
+  return entries.find((entry) => folder.test(entry)) ?? null;
 }
 
 /** The shape failure of a document file, or null: no title line, an empty title, or more than one document. */
@@ -2178,6 +2212,7 @@ const CHECK_SET_NOTES = [
   'The issue state of each dependency outside the set is read, or taken from --dependency-states-file ({"<change-name or issue URL>": {"state":',
   '  "closed|closed-undelivered|open|unknown", "reason": ...}}). A closed one (completed) is removed from its document, whose file is rewritten,',
   '  and reported in removed ({document: <1-based>, name}); every other one is listed in dependencies ({document, name, state, reason}).',
+  'With --cwd, a change name that openspec/changes/archive/ of that root holds as <date>-<name> is closed without reading its issue.',
   'Blocked by issues are read from their own providers or by URL in the same states file. Delivered issues appear in removed ({document, blocker});',
   '  the rest stay in the document and appear in blockers ({document, url, state, reason}) without failing validation.',
   '--cwd <project-root> adds references to each document: the reference precheck of issue-precheck.js (backticked paths, path:line, and',
@@ -2338,10 +2373,10 @@ const USAGE = {
       required: ['--document-file'],
     },
     blockers: {
-      usage: [`${CD} blockers --document-file <path>`],
-      notes: ['Reads the state of each issue on the "Blocked by:" line from its provider: closed (delivered), closed-undelivered, open, or unknown, with the reason. Offline checks never read it; a start asks or stops on it.'],
-      examples: [`${CD} blockers --document-file document.md`],
-      flags: { '--document-file': true, '--json': false },
+      usage: [`${CD} blockers --document-file <path> [--cwd <project-root>]`],
+      notes: ['Reads the state of each value on the "Depends on:" and "Blocked by:" lines: a URL from its provider, a change name from openspec/changes/archive/ under --cwd (delivered), else from its issue through the Backlog origin. A prerequisite written twice (on both lines, or as a name and as its issue URL) is one entry. Each entry is {reference, state, reason} with state closed (delivered), closed-undelivered, open, or unknown. Offline checks never read it; a start asks or stops on it.'],
+      examples: [`${CD} blockers --document-file document.md --cwd .`],
+      flags: { '--document-file': true, '--cwd': true, '--json': false },
       required: ['--document-file'],
     },
     'check-set': {
@@ -2534,7 +2569,7 @@ function main(argv, readStdin = () => fs.readFileSync(0, 'utf8'), dependencyStat
   const emit = (value) => process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 
   try {
-    if (opts.command === 'blockers') return blockersCommand(readDocument(single()));
+    if (opts.command === 'blockers') return blockersCommand(readDocument(single()), opts.cwd);
     if (opts.command === 'verify-file') {
       verifyDocumentFile(single(), opts['document-hash']);
       process.stdout.write(`${JSON.stringify({ ok: true, hash: opts['document-hash'], document_file: opts.documents[0] })}\n`);
@@ -2702,18 +2737,31 @@ function githubIo() {
   };
 }
 
-/** `blockers`: the provider state of each `Blocked by:` issue of one document, as JSON. */
-async function blockersCommand(text) {
+/**
+ * The state of each prerequisite on the `Blocked by:` and `Depends on:` lines of one document, as `{reference, state, reason}`.
+ * A prerequisite is reported once, as first written: two forms of one issue URL, or a name and the URL of its issue, are one.
+ */
+async function readBlockers(text, io, cwd = null) {
+  const { change } = checkDocument(text);
+  const issues = new Map();
+  const states = await readDependencyStates([text], io, false, cwd, issues);
+  const references = new Map();
+  for (const reference of [...change.blocked_by, ...change.depends_on]) {
+    const identity = referenceIdentity(issues.get(reference) ?? reference);
+    if (!references.has(identity)) references.set(identity, reference);
+  }
+  return [...references.values()].map((reference) => ({ reference, ...(states.get(reference) ?? { state: 'unknown', reason: 'the value was not read' }) }));
+}
+
+/** `blockers`: the prerequisites of one document with their states, as JSON. */
+async function blockersCommand(text, cwd = null) {
   const check = checkDocument(text);
   const shape = documentShape(text) || check.violations[0];
   if (shape) {
     process.stdout.write(`${JSON.stringify({ ok: false, error: shape }, null, 2)}\n`);
     return 1;
   }
-  const { blockerState } = require('./backlog-blocker-state');
-  const io = githubIo();
-  const blockers = [];
-  for (const url of check.change.blocked_by) blockers.push({ url, ...(await blockerState(url, io)) });
+  const blockers = await readBlockers(text, githubIo(), cwd ? path.resolve(cwd) : null);
   process.stdout.write(`${JSON.stringify({ ok: true, blockers }, null, 2)}\n`);
   return 0;
 }
@@ -2722,7 +2770,7 @@ async function cli(argv) {
   const { opts } = parseArgs(argv);
   if (opts && opts.command === 'check-set' && !opts.help && !opts['dependency-states-file'] && opts.documents.length > 0) {
     let states = new Map();
-    try { states = await readDependencyStates(opts.documents.map(readDocument), githubIo(), opts.slice); } catch { /* main reports the unreadable file */ }
+    try { states = await readDependencyStates(opts.documents.map(readDocument), githubIo(), opts.slice, opts.cwd ? path.resolve(opts.cwd) : null); } catch { /* main reports the unreadable file */ }
     return main(argv, undefined, states);
   }
   return main(argv);
@@ -2746,6 +2794,7 @@ module.exports = {
   checkDocument,
   checkSet,
   readDependencyStates,
+  readBlockers,
   removeClosedDependencies,
   resolveJudgment,
   flagDocument,

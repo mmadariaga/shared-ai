@@ -46,7 +46,7 @@ The keys `Depends on`, `Blocked by`, `Parent`, and `Child` SHALL accept change n
 
 ### Requirement: A set reads a URL on Depends on
 
-In a set, a `Depends on` URL that is the `Backlog origin` of another document of the set SHALL count as that document's name, for the order, the cycle check, and the marker. Any other URL SHALL be read on its issue, SHALL be reported with its state, and SHALL never raise a missing dependency or a cycle. A name and a URL that resolve to one member SHALL be refused as a repeated value. A change name absent from the set SHALL still fail `check-set`, and the message SHALL say that an outside issue is named by its URL.
+In a set, a `Depends on` URL that is the `Backlog origin` of another document of the set SHALL count as that document's name, for the order, the cycle check, and the marker. Any other URL SHALL be read on its issue, SHALL be reported with its state, and SHALL never raise a missing dependency or a cycle. A name and a URL that resolve to one member SHALL be refused as a repeated value. A change name absent from the set that is not delivered (neither archived under the checked project root nor closed on its issue) SHALL still fail `check-set`, and the message SHALL say that an outside issue is named by its URL.
 
 #### Scenario: Sibling named by its URL
 
@@ -60,7 +60,7 @@ In a set, a `Depends on` URL that is the `Backlog origin` of another document of
 
 #### Scenario: Absent change name
 
-- **WHEN** a document's `Depends on` names a change that no document of the set declares and whose issue is not closed
+- **WHEN** a document's `Depends on` names a change that no document of the set declares, that is not archived, and whose issue is not closed
 - **THEN** `check-set` SHALL report MISSING_DEPENDENCY with the hint to name an outside issue by its URL
 
 ### Requirement: Publication writes relations inside the Change section

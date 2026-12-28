@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 56.7k; with every on-demand file: 193.8k. |
+| Size | Always loaded: 56.7k; with every on-demand file: 194.3k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -79,7 +79,7 @@ flowchart TD
     FB --> ESC["Resolve any pending escalation separately"] --> V[["🔗 spec/coordinator.md (5.5k) Start 1-3: validate the document before dispatch"]]
     V -->|refused| VSTOP["Stop before any question"]
     V -->|"no document"| ROUND
-    V -->|"accepted"| GATE{"Blocked by: undelivered issues?"}
+    V -->|"accepted"| GATE{"Depends on / Blocked by:<br/>undelivered prerequisites?"}
     GATE -->|"unattended, stop or dismissal"| HALT["Report blockers and stop before branch, repository write or worker"]
     GATE -->|"none or Continue"| ROUND
     subgraph RND["plan/coordinator.md (8.5k) › § Start round"]
@@ -203,12 +203,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.7k; with every on-demand file: 193.8k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.7k; with every on-demand file: 194.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 193.7k chars
+graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 194.1k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (8.5k)
@@ -225,7 +225,7 @@ commands/sai-plan.md  (0.8k)
     ? sai/policies/unattended-run.md  (2.4k)
     ? sai/commands/plan/issue-import.md  (3.6k)
       ? [skill] safe-operations
-    ? sai/policies/blocked-by.md  (2.9k)
+    ? sai/policies/blocked-by.md  (3.4k)
     ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
         ? sai/policies/subagent-coordinator.md  (10.2k)
@@ -274,7 +274,7 @@ flowchart LR
         N13["policies/unattended-run.md (2.4k)"]
         N14["commands/plan/issue-import.md (3.6k)<br/>issue URL import"]
         N15["🔗 safe-operations skill"]
-        N16["policies/blocked-by.md (2.9k)"]
+        N16["policies/blocked-by.md (3.4k)"]
         N17["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N18["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N19["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
