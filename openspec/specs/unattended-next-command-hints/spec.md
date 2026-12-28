@@ -40,12 +40,19 @@ A successful close of `/sai-plan` SHALL show one command, `/sai-build {name} (--
 
 ### Requirement: A successful build close offers the unattended archive with the same push value
 
-A successful close of `/sai-build` SHALL show one command, `/sai-archive {name} --push <value> (--unattended)`, using `--push yes` only after a confirmed publication push and `--push no` otherwise. It SHALL explain that yes permits a push, no stays local, and Archive never creates or updates a request.
+A successful close of `/sai-build` SHALL show one command, `/sai-archive {name} (--unattended)` after a confirmed publication push, or `/sai-archive {name} --push no (--unattended)` otherwise. The text beside the first form SHALL explain that removing both parentheses runs the archive unattended, which pushes the branch unless `archive.pushAfterRun` is `no` or the branch has no upstream and is not a change branch, and that Archive never creates or updates a request. The text beside the second form SHALL explain that removing both parentheses runs the archive unattended, that `--push no` keeps the branch local, and that Archive never creates or updates a request.
 
 #### Scenario: Both archive variants carry the computed push value
 
 - **WHEN** `/sai-build` finishes successfully and computes `--push no` for the change `{name}`
 - **THEN** the close shows `/sai-archive {name} --push no (--unattended)` once
+- **AND** the text beside it states that `--push no` keeps the branch local
+
+#### Scenario: A confirmed push shows the archive command without a push value
+
+- **WHEN** `/sai-build` finishes successfully and its publication step confirmed the push of the change `{name}`
+- **THEN** the close shows `/sai-archive {name} (--unattended)` once
+- **AND** the text beside it states that the unattended run pushes the branch unless `archive.pushAfterRun` is `no` or the branch has no upstream and is not a change branch
 
 ### Requirement: Stop and retry hints keep their form
 

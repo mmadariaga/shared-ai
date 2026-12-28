@@ -351,6 +351,7 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 - [0375 — Plan RED works step by step from a provisional tasks.md and rotates by context size](./0375-plan-red-works-step-by-step-and-rotates-by-size.md) — **Amends** 0361
 - [0376 — Direct Build runs unattended, and the successful closes offer the unattended variant](./0376-unattended-direct-build-and-next-command-hints.md) — **Amends** 0266, **Amends** 0373
 - [0379 — Each next-step command is printed once, with an inert (--unattended) marker](./0379-each-next-step-command-is-printed-once-with-an-inert-marker.md) — **Amends** 0376
+- [0382 — The build archive hint omits `--push yes` after a confirmed push](./0382-the-build-archive-hint-omits-push-yes-after-a-confirmed-push.md) — **Amends** 0379, **Amends** 0235
 - [0362 — Plan RED owns the design decisions once it starts](./0362-plan-red-owns-the-design-decisions.md) — Refs 0227a
 - [0363 — The design worker is disposed on delivery](./0363-design-worker-is-disposed-on-delivery.md) — **Amends** 0202
 - [0364 — Design delivers a verified Test Command](./0364-design-delivers-a-verified-test-command.md) — **Amends** 0070
@@ -926,6 +927,8 @@ This index groups the ADRs in `docs/adr/` by **command** and by **cross-cutting 
 | [0379](./0379-each-next-step-command-is-printed-once-with-an-inert-marker.md) | amends | [0376](./0376-unattended-direct-build-and-next-command-hints.md) |
 | [0380](./0380-published-relations-live-inside-the-change-section.md) | amends | [0378](./0378-external-prerequisites-travel-as-blocked-by.md) |
 | [0381](./0381-copy-the-sandbox-kits-into-each-project.md) | refs | [0374](./0374-run-the-shared-ai-sandboxes-on-docker-sandboxes-sbx-instead-of-an-own-container.md) |
+| [0382](./0382-the-build-archive-hint-omits-push-yes-after-a-confirmed-push.md) | amends | [0379](./0379-each-next-step-command-is-printed-once-with-an-inert-marker.md) |
+| [0382](./0382-the-build-archive-hint-omits-push-yes-after-a-confirmed-push.md) | amends | [0235](./0235-optional-publication-flags-and-one-build-hint.md) |
 | [0362](./0362-plan-red-owns-the-design-decisions.md) | refs | [0227a](./0227a-design-leaves-the-test-oracle-in-code.md) |
 | [0363](./0363-design-worker-is-disposed-on-delivery.md) | amends | [0202](./0202-explorer-is-live-per-coordinator-and-agents-self-warm.md) |
 | [0364](./0364-design-delivers-a-verified-test-command.md) | amends | [0070](./0070-test-command-carries-parameterised-scoping-idiom.md) |

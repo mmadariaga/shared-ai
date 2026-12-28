@@ -21,9 +21,23 @@ test('a clean build ends with a Next step archive hint and the Build ok line', (
   assert.match(policy, /1\. \*\*status\*\*[\s\S]+2\. \*\*Next step\*\*[\s\S]+<Command> ok: <action>\.[\s\S]+<Command> ok with warnings: <action>\./);
   assert.match(policy, /Without a PR, end on the optional `\/to-pr` action/);
   assert.match(policy, /When HEAD is detached or no new commit was made/);
-  assert.match(close, /`\/sai-archive \{name\} --push yes \(--unattended\)`/);
+  assert.match(close, /`\/sai-archive \{name\} \(--unattended\)` when the answer is `yes` or `draft`/);
   assert.match(close, /otherwise `\/sai-archive \{name\} --push no \(--unattended\)`/);
+  assert.doesNotMatch(close, /--push yes/);
   assert.match(close, /archive never creates or updates a request/);
+});
+
+test('the text beside each archive hint form states the effect of its unattended run', () => {
+  const close = read(CARD).slice(read(CARD).indexOf('## Close'));
+  const pushed = close.match(/Beside the first form[^.]*(?:\.[a-z][^.]*)*\./)?.[0] ?? '';
+  const local = close.match(/Beside the second form[^.]*\./)?.[0] ?? '';
+  for (const text of [pushed, local]) {
+    assert.match(text, /removing both parentheses runs it unattended/);
+    assert.match(text, /archive never creates or updates a request/);
+  }
+  assert.match(pushed, /pushes the branch unless `archive\.pushAfterRun` is `no` or the branch has no upstream and is not a change branch/);
+  assert.doesNotMatch(pushed, /--push/);
+  assert.match(local, /`--push no` keeps the branch local/);
 });
 
 test('answers sit in the status block after the state, and stage reports feed warnings rather than printing as blocks', () => {
