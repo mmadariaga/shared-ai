@@ -78,7 +78,7 @@ Round answers, authorizations, and completed action results SHALL live only in c
 
 When the backlog answer is `publish-stop`, `sai-explore` SHALL close the invocation after `to-backlog` finishes, whichever way it ends: published; the publication approval cancelled; ended without complete success after the unchanged `to-backlog` publication recovery; or skipped through the `skip` answer of the retry-or-skip question that missing or denied skill access raises. The `publish-stop` answer SHALL live in conversation state only, scoped to the current crystallized set, and SHALL NOT be stored in `explore-slice@1`. An `edit` answer to the publication approval SHALL keep the `publish-stop` decision: the edited proposal SHALL get its full confirmation, and the close SHALL apply once it is published. At the close Explore SHALL dispose its live explorers as `sai/policies/subagent-coordinator.md` § Dispose says, SHALL retire its main-session cache-warming chain as `sai/policies/cache-warming.md` § Retire at terminal output says, and SHALL then print, in the user's language, a terminal output that states the actual outcome.
 
-After a complete publication with the target URL returned by `to-backlog`, the output SHALL print the issue link (the created or updated issue for a single change, or the parent and every child for a sliced set) and, for a new chat, `/sai-plan <url>` and `/sai-direct-build <url>` with no recommendation mark. A pending origin write-back SHALL be reported without changing command eligibility. For a sliced set, both commands SHALL use the URL of the first pending child in inventory order and the close SHALL tell the user to repeat the chosen command in a new chat with each next child's own URL after finishing the previous slice.
+After a complete publication with the target URL returned by `to-backlog`, the output SHALL print the issue link (the created or updated issue for a single change, or the parent and every child for a sliced set) and, for a new chat, `/sai-plan <url> (--unattended)` and `/sai-direct-build <url> (--unattended)`, each printed once and ending in the inert marker, with no recommendation mark. A pending origin write-back SHALL be reported without changing command eligibility. For a sliced set, both commands SHALL use the URL of the first pending child in inventory order and the close SHALL tell the user to repeat the chosen command in a new chat with each next child's own URL after finishing the previous slice.
 
 Without a returned target URL, the output SHALL show any available links and cite no command, even if the idea came from an existing issue. After a cancelled approval or a skip after missing or denied skill access, the output SHALL state that no backlog item was published and cite no command. After a recovery that ended without complete success, or a sliced set that is only partly published, the output SHALL state the result `to-backlog` reported, including any published links, and SHALL cite no command.
 
@@ -87,12 +87,12 @@ The close SHALL emit no `explore-slice@1` intent, SHALL run no `sai-state close`
 #### Scenario: Single change is published and the invocation stops
 
 - **WHEN** the backlog answer is `publish-stop` and `to-backlog` publishes the issue of a single change and returns its URL
-- **THEN** Explore prints the created or updated issue link and both `/sai-plan <url>` and `/sai-direct-build <url>` for a new chat as the terminal output, presents no round 3 question, and emits no route intent
+- **THEN** Explore prints the created or updated issue link, then `/sai-plan <url> (--unattended)` and `/sai-direct-build <url> (--unattended)` once each for a new chat, as the terminal output, presents no round 3 question, and emits no route intent
 
 #### Scenario: Sliced set is published and the invocation stops
 
 - **WHEN** the backlog answer is `publish-stop` and `to-backlog` fully publishes a sliced set and returns the first pending child's URL
-- **THEN** the terminal output lists the parent issue link and the link of every child issue, and both commands use the URL of the first pending child with the instruction to repeat the chosen command per subsequent child in a new chat
+- **THEN** the terminal output lists the parent issue link and the link of every child issue, and each of the two commands, printed once and ending in the marker, uses the URL of the first pending child with the instruction to repeat the chosen command per subsequent child in a new chat
 
 #### Scenario: Publication returns no target URL
 

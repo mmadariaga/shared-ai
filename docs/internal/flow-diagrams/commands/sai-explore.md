@@ -229,7 +229,7 @@ flowchart TD
 
 ## 4. Crystallize
 
-**Prompts:** Always loaded: 33.7k; with every on-demand file: 39.5k.
+**Prompts:** Always loaded: 33.7k; with every on-demand file: 39.6k.
 
 ```mermaid
 flowchart TD
@@ -369,25 +369,23 @@ How the questions drive the skills and tools:
 **Prompts:** Always loaded: 14.5k; with every on-demand file: 14.5k.
 
 `steps/route-selector.md` § Hand-off. After `route-choice` is accepted (it rejects `BLOCKS_STALE`
-while a stored document may be stale), Explore prints the `/sai-plan` and `/sai-direct-build` examples for the first slice, each with its
-`--unattended` variant beside it, as `change-document.js plan-handoff --target` prints them from that
-slice's own published, importable backlog URL (or one intro placeholder), and ends the invocation.
+while a stored document may be stale), Explore prints the example of the chosen route only, for the first slice, as one command ending in the inert
+`(--unattended)` marker, as `change-document.js plan-handoff --target` prints it from that slice's own published,
+importable backlog URL (or one intro placeholder), and ends the invocation.
 No worker, no branch, no wait. With several slices the user repeats it per slice in a new chat.
 
 ```mermaid
 sequenceDiagram
     participant E as explore session<br/>steps/route-selector.md (14.5k) (0k) § Hand-off
     participant U as user
-    Note over E: emit route-choice, export the first pending slice,<br/>run change-document.js plan-handoff --target<br/>Direct Build: add --placeholder if stale or unverified
-    loop Each target, chosen route first
-        alt form: url
-            E->>U: command and --unattended variant with the same URL
-        else form: placeholder
-            E->>U: one intro placeholder, insert --unattended after command on line one
-            Note over U: replace the entire placeholder with the latest<br/>complete version of the slice, expert amendments included
-        end
-        E->>U: unattended can push and publish a draft (Plan) or ready request (Direct Build) by default
+    Note over E: emit route-choice, export the first pending slice,<br/>run change-document.js plan-handoff --target (chosen route only)<br/>Direct Build: add --placeholder if stale or unverified
+    alt form: url
+        E->>U: one command with the same URL, ending in (--unattended)
+    else form: placeholder
+        E->>U: one intro placeholder, (--unattended) on line one
+        Note over U: replace the entire placeholder with the latest<br/>complete version of the slice, expert amendments included
     end
+    E->>U: removing both parentheses makes the run unattended: can push and publish a draft (Plan) or ready request (Direct Build) by default
     E->>E: § Terminal close, end
     U->>U: run the command in another chat
 ```

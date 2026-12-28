@@ -8,17 +8,17 @@ TBD - created by archiving change explore-direct-build-handoff. Update Purpose a
 
 ### Requirement: Direct Build hand-off
 
-For either route Explore SHALL offer both commands, chosen route first, without starting a worker. It SHALL run `plan-handoff` per target on the same first pending slice and correspondence evidence. Only an importable issue matching the latest document including expert amendments SHALL supply Direct Build's URL. Otherwise Explore SHALL use `--placeholder` for Direct Build and instruct replacement of the entire placeholder with the latest complete document; the placeholder alone is invalid.
+For either route Explore SHALL offer only the chosen route's command, as one command ending in the inert marker `(--unattended)`, without starting a worker. It SHALL run `plan-handoff` for the chosen target only, on the same first pending slice and correspondence evidence. Only an importable issue matching the latest document including expert amendments SHALL supply Direct Build's URL. Otherwise Explore SHALL use `--placeholder` for Direct Build and instruct replacement of the entire placeholder with the latest complete document; the placeholder alone is invalid.
 
 #### Scenario: Unpublished amendments
 
 - **WHEN** skipped or cancelled publication leaves an old issue still eligible for Plan and the user chooses Plan
-- **THEN** Plan gets both URL blocks but Direct Build gets one placeholder, even if the URL matches the slice
+- **THEN** Explore prints one Plan URL block ending in `(--unattended)` and no Direct Build block, even if the Direct Build URL matches the slice
 
 #### Scenario: Direct build chosen
 
-- **WHEN** the user chooses Direct build and both targets qualify for the URL
-- **THEN** Explore prints both Direct Build blocks before both Plan blocks and ends without starting a worker
+- **WHEN** the user chooses Direct build and the target qualifies for the URL
+- **THEN** Explore prints one Direct Build block ending in `(--unattended)` and no Plan block, and ends without starting a worker
 
 ### Requirement: Route recommendation
 The route question SHALL keep the fixed order `Direct build`, `Plan`, `Parar`. It SHALL append ` (Recommended)` to the label of exactly one of the first two options. `Parar` SHALL never be recommended. `Plan` SHALL be recommended when any Plan criterion applies, including a large change, careful design, tests-first implementation, new specs and tests, or a bug needing new specs or tests; otherwise `Direct build` SHALL be recommended for a bug or a small, clear change without specs; when neither set of criteria matches, `Plan` SHALL be recommended.

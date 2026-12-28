@@ -258,8 +258,7 @@ test('plan-handoff: a single document with its own issue URL gets form url', () 
       ok: true,
       form: 'url',
       origin: OWN,
-      block: `\`\`\`\n/sai-plan ${OWN}\n\`\`\``,
-      unattended_block: `\`\`\`\n/sai-plan --unattended ${OWN}\n\`\`\``,
+      block: `\`\`\`\n/sai-plan ${OWN} (--unattended)\n\`\`\``,
     });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -275,7 +274,7 @@ test('plan-handoff: under --slice a parent URL gets form placeholder when the co
     const body = JSON.parse(result.stdout);
     assert.equal(body.form, 'placeholder');
     assert.equal(body.origin, PARENT);
-    assert.match(body.block, /^```\n\/sai-plan\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss\.\n\.\.\.\n```$/);
+    assert.match(body.block, /^```\n\/sai-plan \(--unattended\)\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss\.\n\.\.\.\n```$/);
     const single = JSON.parse(run('plan-handoff', '--document-file', path.join(dir, 'document.md'), '--correspondence-file', correspondence).stdout);
     assert.equal(single.form, 'placeholder', 'without --slice the correspondence still names another issue for this change');
     const own = JSON.parse(run('plan-handoff', '--document-file', path.join(dir, 'document.md'), '--slice').stdout);
@@ -290,8 +289,7 @@ test('plan-handoff: a document without an origin prints the placeholder block wi
   assert.deepEqual(result, {
     form: 'placeholder',
     origin: null,
-    block: '```\n/sai-plan\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss.\n...\n```',
-    unattended_block: null,
+    block: '```\n/sai-plan (--unattended)\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss.\n...\n```',
   });
   assert.equal(doc.planHandoff(withOrigin('https://example.com/not-an-issue')).form, 'placeholder');
 });
@@ -300,17 +298,17 @@ test('plan-handoff --target: the block names the chosen command in both forms an
   assert.equal(doc.planHandoff(BASE, { target: 'sai-plan' }).block, doc.planHandoff(BASE).block, 'sai-plan is the default');
   const placeholder = doc.planHandoff(BASE, { target: 'sai-direct-build' });
   assert.equal(placeholder.form, 'placeholder');
-  assert.equal(placeholder.block, '```\n/sai-direct-build\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss.\n...\n```');
+  assert.equal(placeholder.block, '```\n/sai-direct-build (--unattended)\n# Show the greeting in a banner\n## Problem\nThe greeting is easy to miss.\n...\n```');
   const url = doc.planHandoff(withOrigin(doc.HANDOFF_ORIGIN_EXAMPLE), { target: 'sai-direct-build' });
   assert.equal(url.form, 'url');
-  assert.equal(url.block, `\`\`\`\n/sai-direct-build ${doc.HANDOFF_ORIGIN_EXAMPLE}\n\`\`\``);
-  assert.equal(url.unattended_block, `\`\`\`\n/sai-direct-build --unattended ${doc.HANDOFF_ORIGIN_EXAMPLE}\n\`\`\``);
+  assert.equal(url.block, `\`\`\`\n/sai-direct-build ${doc.HANDOFF_ORIGIN_EXAMPLE} (--unattended)\n\`\`\``);
+  assert.equal(Object.hasOwn(url, 'unattended_block'), false, 'one block carries the marker');
   assert.throws(() => doc.planHandoff(BASE, { target: 'sai-build' }), /--target must be sai-plan or sai-direct-build/);
   const dir = scratch();
   try {
     const file = write(dir, 'document.md', BASE);
     const cli = JSON.parse(run('plan-handoff', '--document-file', file, '--target', 'sai-direct-build').stdout);
-    assert.match(cli.block, /^```\n\/sai-direct-build\n/);
+    assert.match(cli.block, /^```\n\/sai-direct-build \(--unattended\)\n/);
     const bad = run('plan-handoff', '--document-file', file, '--target', 'sai-build');
     assert.equal(bad.status, 2);
   } finally {
@@ -328,7 +326,7 @@ test('Direct Build: an unpublished amendment overrides even a matching slice URL
     const stale = JSON.parse(run(...args, '--placeholder').stdout);
     assert.equal(stale.form, 'placeholder');
     assert.equal(stale.origin, OWN);
-    assert.match(stale.block, /^```\n\/sai-direct-build\n# Display the greeting/);
+    assert.match(stale.block, /^```\n\/sai-direct-build \(--unattended\)\n# Display the greeting/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

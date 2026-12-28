@@ -1266,10 +1266,11 @@ const HANDOFF_TARGETS = ['sai-plan', 'sai-direct-build'];
 
 /**
  * The hand-off of an exported document to `target` (`sai-plan` by default, or `sai-direct-build`): form `url`, the block
- * `/<target> <url>`, when its `Backlog origin:` is one recognized issue URL that is this change's own issue (with `slice`,
+ * `/<target> <url> (--unattended)`, when its `Backlog origin:` is one recognized issue URL that is this change's own issue (with `slice`,
  * the correspondence must list this change with exactly that issue; without it, the correspondence, when given, must not
  * name another issue for this change); otherwise form `placeholder`, `/<target>` and the first three non-blank lines
- * of the document, then `...`, for the user to replace with the whole document.
+ * of the document, then `...`, for the user to replace with the whole document. The block carries the inert marker
+ * `(--unattended)`, on its first line.
  */
 function planHandoff(text, { correspondence = null, slice = false, target = 'sai-plan', placeholder = false } = {}) {
   if (!HANDOFF_TARGETS.includes(target)) throw Object.assign(new Error(`--target must be ${HANDOFF_TARGETS.join(' or ')}`), { usage: true });
@@ -1284,10 +1285,9 @@ function planHandoff(text, { correspondence = null, slice = false, target = 'sai
   else if (url && own) url = own.issue === origin;
   const { fenced } = require('./backlog-slice-identity');
   const block = url
-    ? fenced(`/${target} ${origin}`)
-    : fenced([`/${target}`, ...normalize(text).split('\n').filter((line) => line.trim() !== '').slice(0, 3), '...'].join('\n'));
-  const unattended_block = url ? fenced(`/${target} --unattended ${origin}`) : null;
-  return { form: url ? 'url' : 'placeholder', origin, block, unattended_block };
+    ? fenced(`/${target} ${origin} (--unattended)`)
+    : fenced([`/${target} (--unattended)`, ...normalize(text).split('\n').filter((line) => line.trim() !== '').slice(0, 3), '...'].join('\n'));
+  return { form: url ? 'url' : 'placeholder', origin, block };
 }
 
 /**
@@ -2164,15 +2164,13 @@ const COMPARE_SET_NOTES = [
 
 const PLAN_HANDOFF_NOTES = [
   'Pass --placeholder when the issue is stale or its contents are uncertain. This overrides URL recognition without changing the document.',
-  'Prints the hand-off of an exported document to /sai-plan (default) or to /sai-direct-build (--target sai-direct-build): {ok: true, form, origin, block, unattended_block}. origin: the document\'s Backlog origin, or null.',
+  'Prints the hand-off of an exported document to /sai-plan (default) or to /sai-direct-build (--target sai-direct-build): {ok: true, form, origin, block}. origin: the document\'s Backlog origin, or null.',
   'form: url when the Backlog origin is one https issue URL of a registered provider (the recognition of the issue import of both commands),',
   '  and without --slice the correspondence, when given, names no other issue for this change; with --slice the correspondence lists',
   '  this change name with exactly that issue (no correspondence: placeholder). Otherwise placeholder.',
-  'block, a fenced code block to print as is: form url reads /<target> <url> inside the fence; form placeholder reads /<target>, the',
-  '  first 3 non-blank lines of the document, and a "..." line, which stand for the whole document. The fence is longer than any',
-  '  backtick run inside.',
-  'unattended_block: form url only, the same hand-off with --unattended right after the command: /<target> --unattended <url>, fenced as block.',
-  '  form placeholder has none (null): print block once and say that --unattended goes right after the command, on the first line.',
+  'block, a fenced code block to print as is: form url reads /<target> <url> (--unattended) inside the fence; form placeholder reads',
+  '  /<target> (--unattended), the first 3 non-blank lines of the document, and a "..." line, which stand for the whole document. The',
+  '  fence is longer than any backtick run inside. The marker (--unattended) is inert: removing both parentheses makes the run unattended.',
   'Correspondence file: the correspondence object to-backlog returns ({version, platform, role, parent, slices: [{change_name, issue,',
   '  depends_on}]}), checked as to-backlog checks it; an invalid one exits 1 with {ok: false, error}. Example:',
   ...indent(compactJson(CORRESPONDENCE_EXAMPLE)),

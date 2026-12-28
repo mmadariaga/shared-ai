@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 36.5k; with every on-demand file: 238.8k. |
+| Size | Always loaded: 36.4k; with every on-demand file: 238.7k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -21,7 +21,7 @@ step-by-step work and hands its GREEN worker over when the stages run.
 
 ## 1. Build state
 
-**Prompts:** Always loaded: 16.9k; with every on-demand file: 16.9k.
+**Prompts:** Always loaded: 16.8k; with every on-demand file: 16.8k.
 
 The build state lives in `implement-run@1` beside the segment's own run, and its
 fields survive a fresh start of that run: `build_base`, `build_head`,
@@ -37,7 +37,7 @@ ordinary mutation. A missing build directory alone does not invalidate a retry.
 
 ```mermaid
 flowchart TD
-    subgraph BS["coordinator.md (16.9k) › § Build state"]
+    subgraph BS["coordinator.md (16.8k) › § Build state"]
         IN[["§ Ownership and continuity<br/>Opening follows the answer round"]]
         IN --> OPEN>"build-open restores swaps, opens or recovers both baselines,<br/>and persists the answers with the run"]
         OPEN -->|"start-over"| NOTE["Keep unsquashed temporary commits for the report"]
@@ -55,11 +55,11 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 16.9k; with every on-demand file: 85.5k.
+**Prompts:** Always loaded: 16.8k; with every on-demand file: 85.5k.
 
 ```mermaid
 flowchart TD
-    subgraph SEGS["coordinator.md (16.9k) › § Segments"]
+    subgraph SEGS["coordinator.md (16.8k) › § Segments"]
         S1[["🔗 1. Implement segment<br/>implement/coordinator.md (51.3k)<br/>conditional load · build-open before implementation"]]
         S1 -->|"failed / stopped / blocked"| ENDB["status: stopped, cause, overrides and warnings · Next step: recovery"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>every answer; its skip rules decide the stages"}
@@ -70,7 +70,7 @@ flowchart TD
         XS[["🔗 § Expert stage (section 3)"]] --> RS[["🔗 § Review stage (section 3)"]]
     end
     RS --> DR
-    subgraph DRS["coordinator.md (16.9k)"]
+    subgraph DRS["coordinator.md (16.8k)"]
         DR>"§ Decision records<br/>from the deviations of segment 1 and the stages ·<br/>plan-git.js checkpoint · emit build_head"]
     end
     DR --> FV[["🔗 § Final verification and final commit (section 4)"]]
@@ -168,11 +168,11 @@ verification ends.
 
 ## 4. Final verification and close
 
-**Prompts:** Always loaded: 20.3k; with every on-demand file: 25.6k.
+**Prompts:** Always loaded: 20.2k; with every on-demand file: 25.6k.
 
 ```mermaid
 flowchart TD
-    subgraph FV["coordinator.md (16.9k) › § Final verification and final commit"]
+    subgraph FV["coordinator.md (16.8k) › § Final verification and final commit"]
         F1["1. Final verification (I4)<br/>plan-git.js snapshot --candidate (candidate-mismatch → 3) ·<br/>full suite once (skip on an equal token, E2) ·<br/>openspec validate · check-delta-headers"]
         F1 -->|"fails, code owner expert or implementer"| F2["🔗 2. Code-owner correction on failure<br/>sai-expert-worker or the build worker, ≤ 3 rounds<br/>(¶ Verification failure, failed tests with proof)"]
         F1 -->|"fails under /sai-deep-review with answer no"| F3
@@ -185,7 +185,7 @@ flowchart TD
         F4 -->|"committed, existing or empty"| F4C["emit build_reset"]
     end
     F4C --> CT
-    subgraph CL["coordinator.md (16.9k) › § Close"]
+    subgraph CL["coordinator.md (16.8k) › § Close"]
         CT["¶ Telemetry<br/>--command sai-build"] --> PB{"🔗 ¶ Publication<br/>publication-answer.md (3.4k) § Hold the authorization<br/>pending: pending-findings.md"}
         PB -.->|authorized| PUB[["🔗 build/publication.md (5.3k)<br/>publish_pr_as_draft false (yes) / true (draft)"]]
         PB -->|no| SS
@@ -200,7 +200,7 @@ flowchart TD
 ```
 
 The archive hint is `/sai-archive {name} --push yes` only when the publication
-step reports the branch pushed; otherwise `--push no`. The `--unattended` variant keeps that value: yes allows a push, no stays local, neither changes a request.
+step reports the branch pushed; otherwise `--push no`. The one command ends in the inert `(--unattended)` marker and keeps that value: yes allows a push, no stays local, neither changes a request.
 
 > **Links:** [budget-executor](../workers/budget-executor.md) ·
 > [sai-expert-worker](../workers/sai-expert-worker.md) ·
@@ -210,13 +210,13 @@ step reports the branch pushed; otherwise `--push no`. The `--unattended` varian
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 36.5k; with every on-demand file: 238.8k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 36.4k; with every on-demand file: 238.7k.
 
 Raw `fetch.js` output:
 
 ```text
 graph: 1 entries, 37 nodes, 35 conditional, 4 skills, 0 unresolved, 238.7k chars
-sai/commands/build/coordinator.md  (16.9k)
+sai/commands/build/coordinator.md  (16.8k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -261,7 +261,7 @@ sai/commands/build/coordinator.md  (16.9k)
 
 ```mermaid
 flowchart LR
-    N0["commands/build/coordinator.md (16.9k)<br/>build card"]
+    N0["commands/build/coordinator.md (16.8k)<br/>build card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]

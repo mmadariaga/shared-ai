@@ -15,7 +15,7 @@ Produce and verify a change's full plan in one session, stopping before implemen
 1. **Separate the input.** Split `arguments_value` into four parts, keeping each verbatim:
    - a pasted change document: everything from its opening `# <title>` line to the end of the string, `---` lines included. Only the words before that line are command options; a flag written inside the document is document text;
    - the primary input: one `https://` URL, the pair `--document-file <path> --document-hash <sha256>` in either order, or a change name;
-   - the options: every `--` flag the user wrote in option position (among the arguments, not inside a feedback sentence), such as `--publish` or `--expert`, each with the word written right after it, whatever that word is, so the tool, not you, judges the flag and its value;
+   - the options: every `--` flag the user wrote in option position (among the arguments, not inside a feedback sentence), such as `--publish` or `--expert`, each with the word written right after it, whatever it is, so the tool judges both. `(--unattended)`, `(--unattended` and `--unattended)` there are options too, each alone;
    - the feedback: every other word the user wrote with a URL, a document reference, or a change name, inline or on the following lines. A flag that the feedback mentions in prose (`please mention --publish in the docs`) is feedback, never an option, so it never answers a question.
 
    For a pasted document, read the `Change name:` value of its `## Change` section, outside fenced code: pass none when it holds none, and every value when it holds several.
@@ -31,7 +31,6 @@ Fetch `@sai/policies/start-round.md` and run its round for `/sai-plan`, with the
 
 - **Store.** Keep the branch and assignment answers in `start-round.json` in the run directory before the round's branch step acts on them.
 - **Unattended.** Ask no round. After a successful URL-origin import and a `fresh` opening, follow `issue-import.md` § Unattended. On a resumed run, finish the steps `start-round.json` records as approved and pending, per `start-round.md` § Resumed runs. Every other answer comes from `unattended-run.md`.
-
 
 ## Expert agent answer
 
@@ -64,4 +63,4 @@ Every terminal exit uses the closing report below. On a pre-open refusal use its
 
 **Closing the run.** Call `sai-state plan-close` per its `--help` with the opening's run identity and outcome. Reconcile any accepted fallback events from `run-state.md` before completed close without replaying work. Use `document-rejected` only for a fresh Spec rejection before dispatch, `escalated` for a pending escalation, and `stopped` for other unsuccessful exits. After the last document consumer, including on pre-open exits, call `issue-import.js release` per its `--help` only for a composed result with `owned: true`, using its `dir` and the original URL. Report residue or closure errors.
 
-Fetch? `@sai/policies/implementation-closing-report.md` and print its closing report (§ Shape). On success include this hint before the final action: review `openspec/changes/{name}/` and run `/sai-build {name}` in a new chat when ready, or `/sai-build {name} --unattended`, which by default can push and publish a request ready for review, subject to Build's publication overrides and guards. A stopped, failed or unanswered run gives the recovery command and no Build hint.
+Fetch? `@sai/policies/implementation-closing-report.md` and print its closing report (§ Shape). On success include this hint before the final action: review `openspec/changes/{name}/` and run `/sai-build {name} (--unattended)` in a new chat when ready; removing both parentheses runs it unattended, which by default can push and publish a review-ready request, subject to Build's publication overrides and guards. A stopped, failed or unanswered run gives the recovery command and no Build hint.

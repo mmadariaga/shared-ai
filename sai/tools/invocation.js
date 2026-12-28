@@ -32,6 +32,12 @@ const BACKFILL_LOOKUP_REFUSAL = 'Cannot start /sai-backfill: issue URLs and chan
 const DIRECT_BUILD_INVALID_INPUT = 'Cannot start /sai-direct-build: pass a pasted change document, --document-file with --document-hash, or one https issue URL. '
   + 'A change name or free text is not input: crystallize the change with /sai-explore, or run /sai-build when the change is already planned.';
 
+/** The copyable marker: an inert word that a hand-off prints, so that a copied command runs attended. */
+const UNATTENDED_MARKER = '(--unattended)';
+const MARKER_COMMANDS = ['plan', 'build', 'direct-build'];
+const MARKER_NOTE = 'The word (--unattended), which ends a printed next-step command, is dropped before any flag or value is read, so the run stays attended '
+  + 'unless --unattended is also there. The half-removed forms (--unattended and --unattended) are refused.';
+
 const PUBLISH = { plan: ['yes', 'no', 'draft'], build: ['yes', 'no', 'draft'], 'direct-build': ['yes', 'no'] };
 const EXPERT = ['no', 'auto', 'ask'];
 
@@ -51,6 +57,7 @@ const USAGE = {
           + '--unattended asks no question: each answer resolves to its default or the run stops; it takes no --expert ask. '
           + 'Words after the primary input come back in unclassified: they belong to the user\'s feedback, which never goes through this tool. '
           + 'A --block-file or --block-hash token (bare or --flag=value) is the retired "Ready to Propose" block: it is refused before any other classification.',
+        MARKER_NOTE,
         'Prints {ok:true, form, url | change_name [, document_file, hash], publish, expert, unattended, unclassified} (exit 0) or {ok:false, message} (exit 1). '
           + 'publish and expert are null when the flag is absent; unattended is false when it is. Usage errors exit 2.',
       ],
@@ -71,6 +78,7 @@ const USAGE = {
           + '--unattended asks no question and takes no --expert ask. Any other word that starts with -- is refused as an unknown option.',
         'Accepts at most one kebab-case change name. If omitted, selects the sole non-archive change directory with tasks.md. '
           + 'Checks that the selected plan is startable. --cwd defaults to the current directory.',
+        MARKER_NOTE,
         'Prints {ok:true, change_name, publish, expert, unattended, parent_branch} (exit 0) or {ok:false, message} (exit 1). '
           + 'Absent flags return null. The result does not authorize publication or resolve an answer.',
       ],
@@ -91,6 +99,7 @@ const USAGE = {
           + '--expert takes no|auto|ask; a bare --expert, at the end or before another option, is auto. '
           + '--unattended asks no question: each answer resolves to its flag, setting, or default, or the run stops; pass it at most once and never with --expert ask. '
           + 'A --block-file or --block-hash token (bare or --flag=value) is the retired "Ready to Propose" block: it is refused before any other classification.',
+        MARKER_NOTE,
         'Prints {ok:true, form, url | change_name [, document_file, hash], publish, expert, unattended, unclassified} (exit 0) or {ok:false, message} (exit 1). '
           + 'publish and expert are null when their flags are absent; unattended is false without --unattended; unclassified is always empty.',
       ],
@@ -164,6 +173,17 @@ function isOption(token) {
 
 function attached(token, flag) {
   return token.startsWith(`${flag}=`) ? token.slice(flag.length + 1) : null;
+}
+
+/**
+ * Drops the exact marker before any other flag or value is read. Its half-removed forms are neither the marker nor the
+ * flag, so they are refused with both valid forms named.
+ */
+function dropMarker(tokens, command) {
+  if (tokens.some(token => token === '(--unattended' || token === '--unattended)')) {
+    refuse(`Cannot start /sai-${command}: write the marker as ${UNATTENDED_MARKER} or the flag as --unattended; a half-removed parenthesis is neither.`);
+  }
+  return tokens.filter(token => token !== UNATTENDED_MARKER);
 }
 
 /**
@@ -724,11 +744,12 @@ function parse(argv) {
   const pasted = options['pasted-document'] === true;
   if (changeNames.length && !pasted) throw Object.assign(new Error('--change-name is taken only with --pasted-document'), { usage: true });
   try {
-    if (subcommand === 'plan') return parsePlan(external, { pasted, changeNames });
-    if (subcommand === 'build') return parseBuild(external, path.resolve(options.cwd ?? process.cwd()));
+    const words = MARKER_COMMANDS.includes(subcommand) ? dropMarker(external, subcommand) : external;
+    if (subcommand === 'plan') return parsePlan(words, { pasted, changeNames });
+    if (subcommand === 'build') return parseBuild(words, path.resolve(options.cwd ?? process.cwd()));
     if (subcommand === 'deep-review') return parseDeepReview(external, path.resolve(options.cwd ?? process.cwd()));
     if (subcommand === 'backfill') return parseBackfill(external, inputFile);
-    return parseDirectBuild(external, { pasted, changeNames });
+    return parseDirectBuild(words, { pasted, changeNames });
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, message: error.message };
     throw error;

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 55.8k; with every on-demand file: 191.9k. |
+| Size | Always loaded: 55.9k; with every on-demand file: 192.0k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -22,11 +22,11 @@ in `ask` mode.
 
 ## 1. Entry
 
-**Prompts:** Always loaded: 8.4k; with every on-demand file: 8.4k.
+**Prompts:** Always loaded: 8.5k; with every on-demand file: 8.5k.
 
 ```mermaid
 flowchart TD
-    subgraph SM["coordinator.md (8.4k)"]
+    subgraph SM["coordinator.md (8.5k)"]
         IN["Invocation: arguments_value"] --> STD["🔗 /sai-plan<br/>(main session, may ask the user)"]
         STD --> START[["🔗 § Start (section 2)"]]
     end
@@ -38,11 +38,11 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 29.0k; with every on-demand file: 49.8k.
+**Prompts:** Always loaded: 29.1k; with every on-demand file: 49.9k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["coordinator.md (8.4k) › § Start"]
+    subgraph ST["coordinator.md (8.5k) › § Start"]
         CL0["¶ Chat language"]
         CL0 --> S1["1. Separate the input<br/>document · primary input · options · feedback"]
         S1 --> S2>"2. Classify it<br/>invocation.js plan"]
@@ -61,7 +61,7 @@ flowchart TD
     GATE -->|"unattended, stop or dismissal"| HALT["Report blockers and stop"]
     GATE -->|"none or Continue"| ROUND
     VALID -->|refused| VSTOP["Stop before any question"]
-    subgraph ANS["coordinator.md (8.4k)"]
+    subgraph ANS["coordinator.md (8.5k)"]
         ROUND(["6. § Start round: start-round.md (8.4k), one round"])
         ROUND --> ER["§ Expert agent answer<br/>use the expert at the end? no / auto / ask<br/>expert.md (10.0k) § The answer"]
         ROUND -.-> PA[["🔗 § Publication answer<br/>publication-answer.md (3.4k) · display context first, bind after the branch step"]]
@@ -81,11 +81,11 @@ flowchart TD
 
 ## 3. Segments and plan stage
 
-**Prompts:** Always loaded: 8.4k; with every on-demand file: 38.7k.
+**Prompts:** Always loaded: 8.5k; with every on-demand file: 38.7k.
 
 ```mermaid
 flowchart TD
-    subgraph SEGS["coordinator.md (8.4k) › § Segments"]
+    subgraph SEGS["coordinator.md (8.5k) › § Segments"]
         G1["1. Spec segment<br/>(every invocation; feedback.md to the worker)"]
         G1 -.-> SPEC[["🔗 spec/coordinator.md (5.5k)"]]
         SPEC -->|completed| G2["2. Design segment<br/>(the same feedback.md)"]
@@ -116,12 +116,12 @@ flowchart TD
     end
     FC --> CL
     SEND --> CL
-    subgraph CLOSE["coordinator.md (8.4k) › § Close"]
+    subgraph CLOSE["coordinator.md (8.5k) › § Close"]
         CL["Telemetry with the run's outcome"] --> PUB{"¶ Publication<br/>Completed with held exact-target authorization?"}
         PUB -.->|authorized| PP[["🔗 plan/publication.md (3.0k) → to-pr unattended.md (1.3k) (draft)"]]
         PUB -->|no| RC>"¶ Closing the run: plan-close"]
         PP --> RC
-        RC --> LINE["🔗 status then Next step; /sai-build with and without --unattended only on completion; end on state and action"]
+        RC --> LINE["🔗 status then Next step; /sai-build ending in (--unattended) only on completion; end on state and action"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     class SPEC,DES,CL,PP lazy
@@ -146,11 +146,11 @@ live in `plan/cycle.md` and `design/coordinator.md`.
 
 ## 4. Session ownership
 
-**Prompts:** Always loaded: 40.5k; with every on-demand file: 40.5k.
+**Prompts:** Always loaded: 40.6k; with every on-demand file: 40.6k.
 
 ```mermaid
 sequenceDiagram
-    participant P as sai-plan (main session)<br/>plan/coordinator.md (8.4k)
+    participant P as sai-plan (main session)<br/>plan/coordinator.md (8.5k)
     participant R as Run opening<br/>plan/cycle.md (10.6k)
     participant S as spec segment<br/>spec/coordinator.md (5.5k)
     participant D as design segment<br/>design/coordinator.md (16.0k)
@@ -169,13 +169,13 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 55.8k; with every on-demand file: 191.9k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 55.9k; with every on-demand file: 192.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 191.8k chars
-sai/commands/plan/coordinator.md  (8.4k)
+graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 191.9k chars
+sai/commands/plan/coordinator.md  (8.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -219,7 +219,7 @@ sai/commands/plan/coordinator.md  (8.4k)
 
 ```mermaid
 flowchart LR
-    N0["commands/plan/coordinator.md (8.4k)<br/>plan card"]
+    N0["commands/plan/coordinator.md (8.5k)<br/>plan card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]

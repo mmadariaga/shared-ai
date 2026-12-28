@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 83.1k; with every on-demand file: 272.8k. |
+| Size | Always loaded: 83.1k; with every on-demand file: 272.7k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -157,7 +157,7 @@ flowchart TD
     SK & XD --> D1
     subgraph DF["coordinator.md (25.3k) › § Decision records and final commit"]
         D1["1. Decision records (only when segment 5 ran)<br/>decision-record-creation.md (5.1k), loaded on demand · checkpoint"]
-        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (16.9k), loaded on demand<br/>§ Final verification and final commit · final-paths.txt<br/>full suite only if production changed (E9)"]
+        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (16.8k), loaded on demand<br/>§ Final verification and final commit · final-paths.txt<br/>full suite only if production changed (E9)"]
         D2 --> D3[("plan-git.js finalize · emit build_reset")]
     end
     REJECT["No fix segment ran"] --> D4>"plan-git.js finalize --paths-file final-paths.txt<br/>(reports alone, no verification)"]
@@ -199,7 +199,7 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.1k; with every on-demand file: 272.8k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.1k; with every on-demand file: 272.7k.
 
 Raw `fetch.js` output:
 
@@ -241,7 +241,7 @@ sai/commands/deep-review/coordinator.md  (25.3k)
     ? sai/policies/sai-learnings-format.md  (6.9k)
     ? sai/policies/decision-record-creation.md  (5.1k)
   ? sai/commands/build/expert-checkpoint.md  (17.3k)
-  ? sai/commands/build/coordinator.md  (16.9k)
+  ? sai/commands/build/coordinator.md  (16.8k)
     ? sai/policies/unattended-run.md  (2.4k)
     ? sai/policies/publication-answer.md  (3.4k)
     ? sai/policies/question-rounds.md  (2.4k)
@@ -292,7 +292,7 @@ flowchart LR
         N33["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N34["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N35["🔗 commands/build/expert-checkpoint.md (17.3k)<br/>expert and review stages"]
-        N36["🔗 commands/build/coordinator.md (16.9k)<br/>build card"]
+        N36["🔗 commands/build/coordinator.md (16.8k)<br/>build card"]
         N37["policies/unattended-run.md (2.4k)"]
         N38["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
         N39["policies/question-rounds.md (2.4k)"]
