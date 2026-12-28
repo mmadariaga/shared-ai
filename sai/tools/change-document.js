@@ -134,7 +134,7 @@ const MATURITY_VALUES = ['Idea', 'Scope agreed', 'Edge cases agreed', 'Ready to 
 const READY_MATURITY = 'Ready to propose';
 
 /** The keys of the `## Change` section, in their documented order. */
-const CHANGE_KEYS = ['Change name', 'Depends on', 'Blocked by', 'Backlog origin', 'Explore origin', 'Specs', 'Creates'];
+const CHANGE_KEYS = ['Change name', 'Depends on', 'Blocked by', 'Backlog origin', 'Explore origin', 'Specs', 'Creates', 'Parent', 'Child'];
 
 /** The `Change` keys an amendment may change without changing the agreement. */
 const AMEND_METADATA_KEYS = ['Backlog origin', 'Explore origin'];
@@ -428,13 +428,13 @@ function resolveJudgment(flagged, verdicts) {
 }
 
 /**
- * The issue URLs of a `Blocked by:` value: `None` or comma-separated canonical issue URLs.
- * Returns null when one entry is not a canonical URL (a short reference such as `#17` is not).
+ * The entries of a reference key (`Depends on`, `Blocked by`, `Parent`, `Child`): `None`, or comma-separated
+ * change names or canonical issue URLs. Returns null when one entry is neither (a short reference such as `#17` is not).
  */
-function parseBlockedBy(value) {
+function parseReferenceList(value) {
   if (/^none$/i.test(value)) return [];
   const parts = value.split(',').map((part) => part.trim());
-  return parts.every((part) => canonicalBacklogOrigin(part)) ? parts : null;
+  return parts.every((part) => KEBAB_CASE.test(part) || canonicalBacklogOrigin(part)) ? parts : null;
 }
 
 // Compare issue identities without changing the URL that travels with the agreement.
@@ -448,9 +448,12 @@ function blockerIdentity(url) {
   return url.replace(/\/-\/work_items\/(\d+)$/, '/-/issues/$1');
 }
 
+// The identity two reference entries share: a change name, or the identity of an issue URL.
+const referenceIdentity = (entry) => (KEBAB_CASE.test(entry) ? `name:${entry}` : `url:${blockerIdentity(entry)}`);
+
 /** The `## Change` section: its `Key: value` lines, the violations of their forms, and the parsed change. */
 function readChangeSection(section, violations) {
-  const change = { name: null, depends_on: [], blocked_by: [], backlog_origin: null, explore_origin: [], specs_none: false, specs_reason: null, skip_specs: false, creates: [] };
+  const change = { name: null, depends_on: [], blocked_by: [], backlog_origin: null, explore_origin: [], specs_none: false, specs_reason: null, skip_specs: false, creates: [], parent: null, children: [] };
   if (!section) {
     violations.push(violation(1, 'MISSING_CHANGE_SECTION', 'the document has no "## Change" section'));
     violations.push(violation(1, 'MISSING_CHANGE_NAME', 'the "## Change" section must carry a "Change name:" line'));
@@ -486,13 +489,15 @@ function readChangeSection(section, violations) {
   }
 
   const depends = seen.get('Depends on');
+  const dependencies = depends && depends.value !== '' ? parseReferenceList(depends.value) : null;
   if (depends) {
-    const dependencies = depends.value === '' || /^none$/i.test(depends.value) ? [] : depends.value.split(',').map((part) => part.trim());
-    if (depends.value === '' || dependencies.some((dep) => !KEBAB_CASE.test(dep))) {
-      violations.push(violation(depends.line, 'DEPENDENCY_FORMAT', 'Depends on reads comma-separated change names or None'));
+    if (!dependencies) {
+      violations.push(violation(depends.line, 'DEPENDENCY_FORMAT', 'Depends on reads comma-separated change names or issue URLs, or None'));
+    } else if (new Set(dependencies.map(referenceIdentity)).size !== dependencies.length) {
+      violations.push(violation(depends.line, 'DUPLICATE_DEPENDENCY', 'an immediate dependency may appear only once'));
+    } else if (change.name && dependencies.includes(change.name)) {
+      violations.push(violation(depends.line, 'SELF_DEPENDENCY', `${change.name} cannot depend on itself`));
     } else {
-      if (new Set(dependencies).size !== dependencies.length) violations.push(violation(depends.line, 'DUPLICATE_DEPENDENCY', 'an immediate dependency may appear only once'));
-      if (change.name && dependencies.includes(change.name)) violations.push(violation(depends.line, 'SELF_DEPENDENCY', `${change.name} cannot depend on itself`));
       change.depends_on = dependencies;
     }
   }
@@ -525,17 +530,46 @@ function readChangeSection(section, violations) {
     else violations.push(violation(backlog.line, 'INVALID_BACKLOG_ORIGIN', 'Backlog origin must be a canonical GitHub, GitLab or Azure DevOps issue URL'));
   }
 
+  // A reference that names the document's own Backlog origin is refused on Depends on and on Blocked by.
+  const isOrigin = (entry) => change.backlog_origin !== null && !KEBAB_CASE.test(entry) && blockerIdentity(entry) === blockerIdentity(change.backlog_origin);
+  if (depends && change.depends_on.some(isOrigin)) {
+    violations.push(violation(depends.line, 'DEPENDENCY_IS_ORIGIN', 'Depends on cannot name the document\'s own Backlog origin'));
+    change.depends_on = [];
+  }
+
   const blocked = seen.get('Blocked by');
   if (blocked) {
-    const blockers = parseBlockedBy(blocked.value);
+    const blockers = parseReferenceList(blocked.value);
     if (!blockers) {
-      violations.push(violation(blocked.line, 'INVALID_BLOCKED_BY', 'Blocked by reads None or comma-separated full issue URLs in the canonical Backlog origin form, such as https://github.com/owner/repo/issues/17'));
-    } else if (new Set(blockers.map(blockerIdentity)).size !== blockers.length) {
+      violations.push(violation(blocked.line, 'INVALID_BLOCKED_BY', 'Blocked by reads None or comma-separated change names or full issue URLs in the canonical Backlog origin form, such as https://github.com/owner/repo/issues/17'));
+    } else if (new Set(blockers.map(referenceIdentity)).size !== blockers.length) {
       violations.push(violation(blocked.line, 'DUPLICATE_BLOCKER', 'an issue may appear only once on Blocked by'));
-    } else if (change.backlog_origin && blockers.some((url) => blockerIdentity(url) === blockerIdentity(change.backlog_origin))) {
+    } else if (blockers.some(isOrigin)) {
       violations.push(violation(blocked.line, 'BLOCKER_IS_ORIGIN', 'Blocked by cannot name the document\'s own Backlog origin'));
     } else {
       change.blocked_by = blockers;
+    }
+  }
+
+  // Parent holds one change name or issue URL; Child holds one or more, each once. Both are informative links.
+  const parent = seen.get('Parent');
+  if (parent) {
+    const parents = parseReferenceList(parent.value);
+    if (!parents || parents.length > 1 || parent.value === '') {
+      violations.push(violation(parent.line, 'INVALID_PARENT', 'Parent reads one change name or one issue URL, or None'));
+    } else {
+      change.parent = parents[0] || null;
+    }
+  }
+  const child = seen.get('Child');
+  if (child) {
+    const children = parseReferenceList(child.value);
+    if (!children) {
+      violations.push(violation(child.line, 'INVALID_CHILD', 'Child reads comma-separated change names or issue URLs, or None'));
+    } else if (new Set(children.map(referenceIdentity)).size !== children.length) {
+      violations.push(violation(child.line, 'DUPLICATE_CHILD', 'a child may appear only once on Child'));
+    } else {
+      change.children = children;
     }
   }
 
@@ -783,7 +817,7 @@ function documentReferences(text, cwd) {
  * `readDependencyStates`. A dependency whose state is `closed` is removed from its
  * document's `Depends on:` before the checks; the rewritten texts come back in
  * `texts`, and each removal in `removed`. Any other out-of-set dependency stays,
- * with its state and reason in `dependencies`, and fails `MISSING_DEPENDENCY`.
+ * with its state and reason in `dependencies`; a change name also fails `MISSING_DEPENDENCY`, an issue URL does not.
  *
  * `coverage` adds the `implementationCoverage` rules of a crystallized set (the `check-set` command and the document
  * emit); publication reads of a stored or refined set (`readSet`) leave them out.
@@ -792,15 +826,17 @@ function documentReferences(text, cwd) {
  * reason a document's verdicts file could not be read. With `cwd`, each document also carries `references`, the
  * reference precheck against that project root; references never change `ok` or `dispatchable`.
  */
-function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = [], slice = false, cwd = null, coverage = false } = {}) {
+function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = [], slice = false, cwd = null, coverage = false, slices = [] } = {}) {
   const setLevel = texts.length > 1;
   const sliced = setLevel || slice;
   // One member of a larger set re-checked alone: its dependencies live in the rest of the set, so none is judged here.
   const memberAlone = slice && texts.length === 1;
-  const declared = new Set(texts.map((text) => checkDocument(text, { sliced }).name).filter((name) => name !== null));
+  const parsed = texts.map((text) => checkDocument(text, { sliced }));
+  const declared = new Set(parsed.map((check) => check.name).filter((name) => name !== null));
+  const resolve = setReferenceNames(parsed, slices);
   const removed = [];
   const rewritten = texts.map((text, index) => {
-    const closed = memberAlone ? [] : checkDocument(text, { sliced }).change.depends_on.filter((name) => !declared.has(name) && states.get(name)?.state === 'closed');
+    const closed = memberAlone ? [] : parsed[index].change.depends_on.filter((entry) => !declared.has(resolve(entry)) && states.get(entry)?.state === 'closed');
     for (const name of closed) removed.push({ document: index + 1, name });
     const afterDependencies = closed.length ? removeClosedDependencies(text, closed) : text;
     // A delivered blocker is no longer a prerequisite: it leaves the line as a closed dependency does. Others stay.
@@ -815,6 +851,8 @@ function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = []
       check.ok = false;
       check.dispatchable = false;
     }
+    // A URL that names a member's Backlog origin is that member's name; any other URL is an external reference.
+    check.change.depends_on = check.change.depends_on.map(resolve);
     return check;
   });
   const violations = [];
@@ -845,19 +883,24 @@ function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = []
       const known = states.get(url) || { state: 'unknown', reason: 'no state was read' };
       blockers.push({ document: check.name, url, state: known.state, reason: known.reason });
     }
-    for (const dependency of check.change.depends_on) {
+    for (const dependency of new Set(check.change.depends_on)) {
+      if (check.change.depends_on.filter((entry) => entry === dependency).length > 1) {
+        violations.push(violation(1, 'DUPLICATE_DEPENDENCY', `${check.name} names ${dependency} more than once on Depends on: a change name and the URL of its issue are one dependency`));
+      }
       if (byName.has(dependency) || memberAlone) continue;
       const known = states.get(dependency) || { state: 'unknown', reason: 'no state was read' };
       dependencies.push({ document: check.name, name: dependency, state: known.state, reason: known.reason });
+      // An external URL is read for its state only: it never raises a missing dependency or a cycle.
+      if (!KEBAB_CASE.test(dependency)) continue;
       const detail = known.reason ? ` (${known.state}: ${known.reason})` : ` (${known.state})`;
-      const hint = '; an issue outside this set belongs on "Blocked by:", not "Depends on:"';
+      const hint = '; a change name must belong to this set, and an issue outside it is named by its URL';
       violations.push(violation(1, 'MISSING_DEPENDENCY', `${check.name} depends on absent change ${dependency}${detail}${hint}`));
     }
   }
   const order = [];
   const pending = checks.filter((check) => check.name).slice();
   while (pending.length) {
-    const next = pending.findIndex((check) => check.change.depends_on.every((name) => order.includes(name) || (memberAlone && !byName.has(name))));
+    const next = pending.findIndex((check) => check.change.depends_on.every((name) => !KEBAB_CASE.test(name) || order.includes(name) || (memberAlone && !byName.has(name))));
     if (next === -1) {
       if (!violations.some((entry) => entry.problem === 'MISSING_DEPENDENCY')) violations.push(violation(1, 'DEPENDENCY_CYCLE', 'the complete set has a dependency cycle'));
       break;
@@ -886,6 +929,17 @@ function checkSet(texts, states = new Map(), { verdicts = [], verdictErrors = []
 }
 
 /**
+ * How a set reads a `Depends on` entry: a change name stays as written; a URL that is the Backlog origin of a
+ * document of the set is that document's name; any other URL stays a URL, an external reference read by its state.
+ * `slices` (`[{ change_name, issue }]`) adds the issues a published marker records for the set.
+ */
+function setReferenceNames(checks, slices = []) {
+  const byIssue = new Map(slices.map((slice) => [blockerIdentity(slice.issue), slice.change_name]));
+  const byOrigin = new Map(checks.filter((check) => check.name && check.change.backlog_origin).map((check) => [blockerIdentity(check.change.backlog_origin), check.name]));
+  return (entry) => (KEBAB_CASE.test(entry) ? entry : (byIssue.get(blockerIdentity(entry)) ?? byOrigin.get(blockerIdentity(entry)) ?? entry));
+}
+
+/**
  * The state of each out-of-set dependency of a document set, as `{state, reason}`
  * by change name. A dependency names its issue through the `sai-backlog-slices@1`
  * correspondence of its document's `Backlog origin:`, read through the provider
@@ -898,10 +952,12 @@ async function readDependencyStates(texts, io, slice = false) {
   const sliced = texts.length > 1 || slice;
   const checks = texts.map((text) => checkDocument(text, { sliced }));
   const declared = new Set(checks.map((check) => check.name).filter((name) => name !== null));
+  const resolve = setReferenceNames(checks);
   const states = new Map();
   for (const check of checks) {
-    for (const dependency of check.change.depends_on) {
-      if ((slice && texts.length === 1) || declared.has(dependency) || states.has(dependency)) continue;
+    for (const dependency of check.change.depends_on.map(resolve)) {
+      // A change name is read from its origin's correspondence; a URL is read by its state below.
+      if (!KEBAB_CASE.test(dependency) || (slice && texts.length === 1) || declared.has(dependency) || states.has(dependency)) continue;
       const origin = check.change.backlog_origin;
       if (!origin) {
         states.set(dependency, { state: 'unknown', reason: 'the document has no Backlog origin' });
@@ -929,7 +985,11 @@ async function readDependencyStates(texts, io, slice = false) {
   // A blocker is keyed by its issue URL, which no change name can equal; its state is read from its own provider.
   const { blockerState } = require('./backlog-blocker-state');
   for (const check of checks) {
-    for (const url of check.change.blocked_by) if (!states.has(url)) states.set(url, await blockerState(url, io));
+    // The dependencies of one member re-checked alone are not judged, so they are not read either.
+    const dependencies = slice && texts.length === 1 ? [] : check.change.depends_on.map(resolve);
+    for (const url of [...check.change.blocked_by, ...dependencies].filter((entry) => !KEBAB_CASE.test(entry))) {
+      if (!states.has(url)) states.set(url, await blockerState(url, io));
+    }
   }
   return states;
 }
@@ -1309,12 +1369,14 @@ function splitDocument(text) {
  * Read a document set for publication: the structural checks of the set, the
  * dependency order, and the facts each publisher needs per document (name, title,
  * description, immediate dependencies, backlog origin, text, hash). `ok` is false
- * when the set or any document fails its structural checks.
+ * when the set or any document fails its structural checks. `slices`, the recorded slices of an already published
+ * set, lets the URL of a member count as its name when its document carries no `Backlog origin:`.
  */
-function readSet(texts) {
-  const set = checkSet(texts);
+function readSet(texts, { slices = [] } = {}) {
+  const set = checkSet(texts, undefined, { slices });
   const documents = [];
   const violations = set.violations.slice();
+  const resolve = setReferenceNames(texts.map((text) => checkDocument(text, { sliced: texts.length > 1 })), slices);
   texts.forEach((text, index) => {
     const checked = checkDocument(text, { sliced: texts.length > 1 });
     for (const entry of checked.violations) violations.push({ ...entry, document: index + 1 });
@@ -1324,7 +1386,8 @@ function readSet(texts) {
       name: checked.name,
       title: parts.title,
       description: parts.description,
-      dependencies: checked.change.depends_on,
+      // The immediate dependencies of the set's own names: a URL of a member is its name, any other URL stays on the line only.
+      dependencies: checked.change.depends_on.map(resolve).filter((name) => KEBAB_CASE.test(name)),
       backlog_origin: checked.change.backlog_origin,
       text,
       hash: checked.hash,
@@ -1369,6 +1432,51 @@ function setChangeLine(text, key, value) {
   // A new line takes the list marker the other lines of the section use.
   lines.splice(insertAt === -1 ? lastContent + 1 : insertAt, 0, `${prefix || ''}${key}: ${value}`);
   return lines.join('\n');
+}
+
+/**
+ * The relation lines of a published body, written inside its `## Change` list (one line per key, URLs preferred).
+ * `parent` sets `Parent:`, `children` (URLs) set `Child:`, and `Depends on:` and `Blocked by:` take the URL that `urls`
+ * maps each name to, keeping every other value as written. `depends` (URLs) are added to `Depends on:` when absent.
+ * A malformed value stays as written, for the importer's check to report it.
+ * A body without a `## Change` section gets no relation line: the marker alone records the relation.
+ */
+function withRelations(text, { parent = null, children = [], urls = new Map(), depends = [] } = {}) {
+  if (!parseIssueSections(text).first('change')) return text;
+  let out = text;
+  if (parent) out = setChangeLine(out, 'Parent', parent);
+  if (children.length) out = setChangeLine(out, 'Child', children.join(', '));
+  const values = changeLineValues(visibleChangeLines(parseIssueSections(out)));
+  for (const [key, added] of [['Depends on', depends], ['Blocked by', []]]) {
+    const entries = parseReferenceList(values[key] ?? 'None');
+    if (!entries) continue;
+    const mapped = entries.map((entry) => urls.get(entry) ?? entry);
+    const known = new Set(mapped.map(referenceIdentity));
+    mapped.push(...added.filter((entry) => !known.has(referenceIdentity(entry))));
+    if (mapped.length) out = setChangeLine(out, key, mapped.join(', '));
+  }
+  return out;
+}
+
+/**
+ * The violations the importer would raise on a published body: its `compose` then the document check for a part
+ * (a whole document, under the title the issue carries), and only the strict reading of `## Change` for a parent.
+ * An HTML body is read through the importer's own conversion. `origin` is the issue URL of the body, once it exists.
+ */
+function publishedBodyViolations(description, { title = null, part = true, origin = null } = {}) {
+  const body = isHtmlDescription(description) ? issueToMarkdown(description) : normalize(description);
+  const sectionViolations = [];
+  const section = parseIssueSections(body, { lenient: true }).first('change');
+  if (section) readChangeSection(section, sectionViolations);
+  // A parent names no change of its own: a missing Change name is not a fault of its relation lines.
+  if (!part) return sectionViolations.filter((entry) => entry.problem !== 'MISSING_CHANGE_NAME');
+  if (sectionViolations.length) return sectionViolations;
+  try {
+    const document = composeChangeDocument(`# ${title || 'Published change'}\n\n${body}`, { backlogOrigin: origin });
+    return checkDocument(document).violations;
+  } catch (error) {
+    return [violation(1, 'COMPOSE_FAILED', error.message)];
+  }
 }
 
 /**
@@ -1428,7 +1536,7 @@ function applyImportedOrigin(text, imported, { replace = false } = {}) {
 function attachBacklogOrigins(texts, correspondence) {
   const association = require('./backlog-slice-identity').checkIdentity(correspondence);
   if (association.role !== 'parent') throw new Error('Complete parent/child publication correspondence is required');
-  const set = readSet(texts);
+  const set = readSet(texts, { slices: association.slices });
   if (!set.ok || set.documents.length !== association.slices.length) throw new Error('Publication correspondence must cover the complete stored document set');
   const documents = set.documents.map((document) => {
     const slice = association.slices.find((entry) => entry.change_name === document.name);
@@ -1477,9 +1585,13 @@ function looksLikeHtml(withoutComments) {
   return hasHtmlStructure && !hasMarkdownHeading;
 }
 
-/** Normalize an issue description to Markdown. HTML comments are removed in both encodings: hidden markers never carry content. */
+/**
+ * Normalize an issue description to Markdown. HTML comments are removed in both encodings, and so is the escaped
+ * `<pre>sai-backlog-slices@1 …</pre>` block an HTML Azure DevOps description keeps for its marker: hidden markers
+ * never carry content, and the marker is never read as a `## Change` line.
+ */
 function issueToMarkdown(text) {
-  const withoutComments = normalize(text).replace(/<!--[\s\S]*?-->/g, '');
+  const withoutComments = normalize(text).replace(/<!--[\s\S]*?-->/g, '').replace(/<pre>sai-backlog-slices@1 [\s\S]*?<\/pre>/g, '');
   return looksLikeHtml(withoutComments) ? htmlToMarkdown(withoutComments) : withoutComments;
 }
 
@@ -1706,7 +1818,7 @@ function mergeExploreOrigin(inherited, additions) {
  * the `## Change` lines the intake settled on. It reads no repository and no
  * clock; the caller supplies every value. Every `## Change` line the issue
  * already carries is preserved as written (Change name, Depends on, Blocked by, Backlog
- * origin, Explore origin, Specs, Creates), and the flags add or override:
+ * origin, Explore origin, Specs, Creates, Parent, Child), and the flags add or override:
  * `--change-name`, `--backlog-origin`, and `--specs` replace the inherited
  * line; each `--explore-origin` value (one entry or a full list) is merged into
  * the inherited `Explore origin:` list, an id already listed being skipped.
@@ -1741,6 +1853,8 @@ function composeChangeDocument(text, { backlogOrigin = null, exploreOrigins = []
   if (exploreOrigin) changeLines.push(`- Explore origin: ${exploreOrigin}`);
   if (specsValue) changeLines.push(`- Specs: ${specsValue}`);
   if (inherited.Creates) changeLines.push(`- Creates: ${inherited.Creates}`);
+  if (inherited.Parent !== undefined) changeLines.push(`- Parent: ${inherited.Parent}`);
+  if (inherited.Child !== undefined) changeLines.push(`- Child: ${inherited.Child}`);
   let output = withoutChangeSection(source);
   return `${output.replace(/\s+$/, '')}\n\n${changeLines.join('\n')}\n`;
 }
@@ -2059,7 +2173,9 @@ const CHECK_SET_NOTES = [
   '  out-of-scope I# is in scope of one document (UNOWNED_IMPLEMENTATION_ITEM); every document lists each I# of the set exactly once across',
   '  Implementation notes and Out-of-scope implementation notes (IMPLEMENTATION_ITEM_NOT_COVERED); each of the two sections lists its I# in',
   '  ascending order (IMPLEMENTATION_ITEM_ORDER); one I# has the same text in every document (IMPLEMENTATION_ITEM_TEXT_DIFFERS).',
-  'The issue state of each dependency outside the set is read from GitHub, or from --dependency-states-file ({"<change-name>": {"state":',
+  'Depends on takes change names of the set and issue URLs. A URL that is the Backlog origin of another document of the set is that',
+  '  document\'s name; any other URL is an external issue, read from its own provider, and is never a missing dependency or a cycle.',
+  'The issue state of each dependency outside the set is read, or taken from --dependency-states-file ({"<change-name or issue URL>": {"state":',
   '  "closed|closed-undelivered|open|unknown", "reason": ...}}). A closed one (completed) is removed from its document, whose file is rewritten,',
   '  and reported in removed ({document: <1-based>, name}); every other one is listed in dependencies ({document, name, state, reason}).',
   'Blocked by issues are read from their own providers or by URL in the same states file. Delivered issues appear in removed ({document, blocker});',
@@ -2288,7 +2404,7 @@ const USAGE = {
       usage: [`${CD} compose --input-file <issue> --output-file <path> [--backlog-origin <issue-url>] [--change-name <name>] [--explore-origin "<harness> <session>[, <harness> <session>...]" ...] [--specs <value>]`],
       notes: [
         'Writes the literal issue text with its "## Change" section rebuilt as one change document, and prints {document_file, hash}. It reads no repository and runs no check.',
-        'Every "## Change" line the issue carries is kept as written (Change name, Depends on, Blocked by, Backlog origin, Explore origin, Specs, Creates); the flags add or override:',
+        'Every "## Change" line the issue carries is kept as written (Change name, Depends on, Blocked by, Backlog origin, Explore origin, Specs, Creates, Parent, Child); the flags add or override:',
         '  --change-name, --backlog-origin, and --specs ("none — <reason>") replace the inherited line;',
         '  --explore-origin is repeatable and takes one entry or a full list (the value change-telemetry.js explore-origin returns); its entries are appended',
         '  to the inherited Explore origin list in order, each with its harness prefix, skipping a session id the list already holds; the inherited list stays as written.',
@@ -2613,6 +2729,9 @@ async function cli(argv) {
 }
 
 module.exports = {
+  withRelations,
+  publishedBodyViolations,
+  setReferenceNames,
   SECTIONS,
   MANDATORY_SECTIONS,
   OPTIONAL_SECTIONS,

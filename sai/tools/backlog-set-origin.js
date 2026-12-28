@@ -1,6 +1,7 @@
 'use strict';
 
 const identity = require('./backlog-slice-identity');
+const documents = require('./change-document');
 const { matches: baselineMatches } = require('./backlog-baseline');
 
 // An originating issue is item 0 of a slice set. This module holds the provider-neutral checks
@@ -47,10 +48,40 @@ function item(proposal) {
   return { title: proposal.title, description: proposal.description, issue: proposal.origin.issue, origin: true, baseline_body: proposal.origin.baseline.description };
 }
 
-// The origin keeps its earlier link to the set it belongs to, in the marker and as readable lines.
-function upperLinks(upper) {
+// The Depends on URLs of an origin that is itself a published child: its names in the upper set, as issue URLs.
+function upperDepends(upper) {
   const own = identity.slicesOf(upper, upper.parent).find(slice => slice.change_name === upper.change_name);
-  return [`Parent: ${upper.parent}`, ...own.depends_on.map(name => `Depends on: ${upper.slices.find(slice => slice.change_name === name).issue}`)];
+  return own.depends_on.map(name => upper.slices.find(slice => slice.change_name === name).issue);
+}
+
+/**
+ * The relation lines of one published body, written inside its `## Change` list with URLs in every key. A part takes
+ * its `Parent:` (the origin URL) and the URLs of the siblings it names; the parent takes its `Child:` URLs and, when it
+ * is itself a published child, its upper `Parent:` and `Depends on:`, its other values kept. `slices` are the children
+ * of the set, `index` 0 is the parent.
+ */
+function relate(description, { parent, slices, index, upper = null }) {
+  const urls = new Map([...(upper ? upper.slices : []), ...slices].map(slice => [slice.change_name, slice.issue]));
+  if (index) return documents.withRelations(description, { parent, urls });
+  return documents.withRelations(description, { parent: upper ? upper.parent : null, children: slices.map(slice => slice.issue), urls, depends: upper ? upperDepends(upper) : [] });
+}
+
+/**
+ * The importer's violations of the bodies of a set, `[{ title, description, issue }]` in receipt order (the parent
+ * first): each description as it will be written, and the URL of its issue once it exists.
+ */
+function bodyProblems(rows) {
+  return rows.flatMap((row, index) => documents.publishedBodyViolations(row.description, { title: row.title, part: index > 0, origin: index ? row.issue ?? null : null })
+    .map(entry => ({ index, ...entry })));
+}
+
+/**
+ * The check before the first creation. No issue URL exists yet, so each body carries the change names of the set in
+ * their place, and `origin` stands for the parent. `items` hold each `source`, the Markdown the relations go into.
+ */
+function agreedProblems(items, slices, upper = null) {
+  const named = slices.map(slice => ({ change_name: slice.change_name, issue: slice.change_name }));
+  return bodyProblems(items.map((item, index) => ({ title: item.title, description: relate(item.source ?? item.description, { parent: 'origin', slices: named, index, upper }) })));
 }
 
 // Bodies the origin (or any item) may legitimately hold while a set is published or resumed.
@@ -63,6 +94,6 @@ async function checkDestination(receipt, query, io) {
   if (fresh.status !== 'ready' || digest(fresh.proposal) !== proposal.origin.destination) throw new Error('Publication destination, content, type or authenticated identity changed; renew review');
 }
 
-const RELATIONS = 'Reuse the originating issue as the parent: create and link the children, then rewrite its description with the agreed objective, Child lines and the sai-backlog-slices@1 marker. Its title and state are unchanged and it is never closed; assignment is unchanged';
+const RELATIONS = 'Reuse the originating issue as the parent: create and link the children, then rewrite its description with the agreed objective, its relation lines inside ## Change when it has that section, and the sai-backlog-slices@1 marker. Its title and state are unchanged and it is never closed; assignment is unchanged';
 
-module.exports = { prepare, item, upperLinks, bodies, checkDestination, RELATIONS };
+module.exports = { prepare, item, relate, bodyProblems, agreedProblems, bodies, checkDestination, RELATIONS };

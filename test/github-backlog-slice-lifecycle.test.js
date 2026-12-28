@@ -149,7 +149,10 @@ for (const native of [false, true]) test(`set publication and complete import: $
   assert.equal(result.representation.hierarchy, native ? 'native' : 'written');
   assert.equal(result.representation.dependencies, native ? 'native' : 'written');
   if (native) assert.deepEqual(fixture.state.blockers.get(3), [2]);
-  assert.ok(fixture.state.issues[2].body.startsWith(detector.splitDocument(block('dependent', 'blocker')).description));
+  // The relations sit inside the child's ## Change list: its Parent and its Depends on URL, one line each.
+  assert.ok(fixture.state.issues[2].body.includes(`- Parent: ${fixture.state.issues[0].url}\n`));
+  assert.ok(fixture.state.issues[2].body.includes(`- Depends on: ${fixture.state.issues[1].url}\n`));
+  assert.ok(fixture.state.issues[2].body.includes(`${detector.splitDocument(block('dependent', 'blocker')).description.split('\n## Change')[0]}`));
   assert.equal(fixture.state.issues[2].title, detector.splitDocument(block('dependent', 'blocker')).title);
   fixture.state.issues[0].assignees = ['parent-owner'];
   const imported = await source.readSet(source.normalize(fixture.state.issues[0].url), fixture.io);
@@ -707,7 +710,8 @@ for (const native of [false, true]) test(`origin set publication reuses the orig
   assert.equal(result.origin.url, origin.url);
   assert.equal(result.correspondence.parent, origin.url);
   assert.equal(origin.title, 'Origin title');
-  assert.ok(origin.body.startsWith('Agreed whole objective\n\nChild: blocker'));
+  // The origin holds no ## Change section, so its children are recorded by its marker alone.
+  assert.ok(origin.body.startsWith('Agreed whole objective\n\n<!-- sai-backlog-slices@1 '));
   assert.equal(identity.decode(origin.body).role, 'parent');
   assert.ok(fixture.state.issues[2].body.includes(`Parent: ${origin.url}`));
   if (native) assert.deepEqual([...fixture.state.parents], [[2, 1], [3, 1]]);
@@ -729,7 +733,7 @@ test('origin set publication lists existing native children and leaves them link
   assert.equal(fixture.state.issues[1].body, 'kept');
   assert.equal(fixture.state.parents.get(2), 1);
   assert.equal(fixture.state.parents.size, 3);
-  assert.ok(origin.body.includes('Child: blocker'));
+  assert.ok(identity.decode(origin.body).slices.some(slice => slice.change_name === 'blocker'));
 });
 test('origin set publication stops before any write when the origin cannot take children', async () => {
   const stop = async (mutate, reason) => {
@@ -802,7 +806,6 @@ for (const native of [false, true]) test(`an origin that is a published child ta
   assert.equal(marker.role, 'parent');
   assert.equal(marker.child_of.change_name, 'blocker');
   assert.equal(marker.child_of.parent, parent);
-  assert.ok(origin.body.includes(`Parent: ${parent}`));
   if (native) { assert.equal(fixture.state.parents.get(2), 1); assert.equal(fixture.state.parents.get(4), 2); }
   assert.equal((await github['lookup-slice']({ ...fixture.request, change_name: 'blocker' }, fixture.io)).candidates[0].correspondence.parent, parent);
   assert.equal((await github['lookup-slice']({ ...fixture.request, change_name: 'sub-one' }, fixture.io)).status, 'complete');
@@ -826,8 +829,7 @@ for (const native of [false, true]) test(`an origin that is a published child ta
   assert.deepEqual(updated.updated.map(item => item.url), [origin.url]);
   assert.deepEqual(identity.decode(origin.body), marker);
   assert.ok(origin.body.includes('Refined upper slice'));
-  assert.ok(origin.body.includes(`Child: sub-one — ${fixture.state.issues[3].url}`));
-  assert.ok(origin.body.includes(`Parent: ${parent}`));
+  assert.ok(identity.decode(origin.body).slices.some(slice => slice.issue === fixture.state.issues[3].url));
   assert.equal(JSON.stringify(fixture.state.issues[3]), descendant);
   assert.equal(JSON.stringify([...fixture.state.parents]), relationships);
   assert.equal(JSON.stringify([...fixture.state.blockers]), dependencies);
@@ -1012,4 +1014,44 @@ test('E11 Azure review uses outgoing HTML and only planning changes pending agai
   assert.match(text, /^\+<p>New<\/p>$/m);
   assert.match(text, /iteration: Current -> Next/);
   assert.doesNotMatch(text, /assignee:/);
+});
+
+test('every published GitHub part imports with its relations, and the parent carries one Child line', async t => {
+  const f = fake(), external = 'https://github.com/other/repo/issues/9';
+  Object.assign(f.request, { description: 'Agreed whole objective\n\n## Change\n\n- Specs: none — parent only', documents: [block('dependent', `blocker, ${external}`), block('blocker')] });
+  const { result } = await publish(t, f);
+  assert.equal(result.status, 'complete', JSON.stringify(result));
+  assert.deepEqual(result.correspondence.slices[1].depends_on, ['blocker'], 'the marker keeps names of the set only');
+  const [parent, blocker, dependent] = f.state.issues.map(issue => issue.url);
+  const registry = require('../skills/universal/from-backlog/providers/registry.json');
+  const load = async reference => {
+    const dir = path.dirname(receipt(t));
+    return await require('../sai/tools/issue-import').plan({ reference }, registry, { ...f.io, dir, cwd: dir });
+  };
+  for (const reference of [blocker, dependent]) {
+    const imported = await load(reference);
+    assert.equal(imported.status, 'composed', JSON.stringify(imported));
+  }
+  assert.equal((await load(parent)).reason, 'parent');
+  const { change } = detector.checkDocument(`# t\n\n${f.state.issues[2].body}`);
+  assert.deepEqual(change.depends_on, [blocker, external]);
+  assert.equal(change.parent, parent);
+  assert.ok(f.state.issues[0].body.includes(`\n- Child: ${blocker}, ${dependent}\n`), f.state.issues[0].body);
+  assert.deepEqual(detector.publishedBodyViolations(f.state.issues[0].body, { part: false }), []);
+});
+test('a GitHub set whose body fails the check creates nothing before the first creation, and writes no link after it', async t => {
+  // The parent repeats a key: the first check refuses it.
+  const invalid = fake();
+  invalid.request.description = 'Objective\n\n## Change\n\n- Child: a\n- Child: b';
+  const refused = await publish(t, invalid);
+  assert.equal(refused.result.status, 'failure_before_publication');
+  assert.match(refused.result.message, /nothing was created/);
+  assert.equal(invalid.state.issues.length, 0);
+  // The part names the issue the set is about to give it: only the second check, with the URLs, can see it.
+  const own = fake();
+  own.request.documents = [block('blocker', 'https://github.com/owner/repo/issues/2')];
+  const { result } = await publish(t, own);
+  assert.equal(result.status, 'partial_failure');
+  assert.match(result.message, /no relation was written/);
+  assert.ok(own.state.issues.every(issue => !issue.body.includes('sai-backlog-slices@1')));
 });

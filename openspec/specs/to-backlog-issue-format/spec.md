@@ -68,7 +68,7 @@ Maturity SHALL identify the highest cumulative agreement level supported by the 
 
 ### Requirement: Update preservation and invalidated agreement
 
-Updates SHALL apply the agreed refinement to the current baseline and preserve unaffected description content verbatim, including section structure outside the edit boundary. The format SHALL NOT trigger migration or normalization of historical issues. An unclear edit boundary SHALL require clarification before modification. If a refinement invalidates an earlier agreement, affected content SHALL be revisited and Maturity SHALL be lowered to the highest still-supported level while unaffected content remains unchanged. Slice-set publication under an originating issue is not an update: its approved whole-objective content, `Child:` lines and parent marker SHALL replace the origin's description only after the user confirms the proposal that shows the origin's current and new description.
+Updates SHALL apply the agreed refinement to the current baseline and preserve unaffected description content verbatim, including section structure outside the edit boundary. The format SHALL NOT trigger migration or normalization of historical issues. An unclear edit boundary SHALL require clarification before modification. If a refinement invalidates an earlier agreement, affected content SHALL be revisited and Maturity SHALL be lowered to the highest still-supported level while unaffected content remains unchanged. Slice-set publication under an originating issue is not an update: its approved whole-objective content, with the `Child:` line inside its `## Change` section when it has one, and its parent marker SHALL replace the origin's description only after the user confirms the proposal that shows the origin's current and new description.
 
 #### Scenario: Limited refinement
 
@@ -83,7 +83,7 @@ Updates SHALL apply the agreed refinement to the current baseline and preserve u
 #### Scenario: Origin adopted as a set parent
 
 - **WHEN** a confirmed slice-set publication adopts an originating issue as its parent
-- **THEN** the origin's description is replaced by the confirmed whole-objective content with its `Child:` lines and parent marker, and its title is kept.
+- **THEN** the origin's description is replaced by the confirmed whole-objective content and its parent marker, with one `Child:` line when that content has a `## Change` section, and its title is kept.
 
 ### Requirement: Stable identifiers and retained counters
 
@@ -143,7 +143,7 @@ The issue format definition SHALL live at `sai/policies/issue-format.md`, read b
 
 ### Requirement: The Change section carries the change metadata as visible lines
 
-The `## Change` section SHALL hold the change metadata as visible `Key: value` lines, a list marker before the key accepted, in any order: `Change name:` (required, kebab-case), `Depends on:` (optional, comma-separated change names or `None`, never the change itself and never a name twice), `Blocked by:` (optional, `None` or comma-separated canonical issue URLs as specified by `external-blockers`), `Specs:` (optional, `none — <reason>` with a non-empty reason), `Explore origin:` (optional, `<harness> <sessionID>` entries with harness `opencode` or `claude`), `Backlog origin:` (optional, a canonical GitHub, GitLab, or Azure DevOps issue URL), and `Creates:` (optional, comma-separated backticked references the change adds, which the reference precheck skips). An unknown key, a repeated key, or a value of an invalid form SHALL make the document not dispatchable. A `Depends on:` name whose issue is closed SHALL be removed before the slice set is registered, as the `closed-dependency-removal` capability specifies.
+The `## Change` section SHALL hold the change metadata as visible `Key: value` lines, a list marker before the key accepted, in any order: `Change name:` (required, kebab-case), `Depends on:` (optional, comma-separated change names or canonical issue URLs, or `None`, never the change itself, never its own `Backlog origin:`, and never a value twice), `Blocked by:` (optional, `None` or comma-separated change names or canonical issue URLs as specified by `external-blockers`), `Parent:` (optional, one change name or canonical issue URL), `Child:` (optional, comma-separated change names or canonical issue URLs, each once), `Specs:` (optional, `none — <reason>` with a non-empty reason), `Explore origin:` (optional, `<harness> <sessionID>` entries with harness `opencode` or `claude`), `Backlog origin:` (optional, a canonical GitHub, GitLab, or Azure DevOps issue URL), and `Creates:` (optional, comma-separated backticked references the change adds, which the reference precheck skips). An unknown key, a repeated key, or a value of an invalid form SHALL make the document not dispatchable. A `Depends on:` value outside the set whose issue is closed SHALL be removed before the slice set is registered, as the `closed-dependency-removal` capability specifies.
 
 #### Scenario: Metadata is readable text
 
@@ -152,7 +152,7 @@ The `## Change` section SHALL hold the change metadata as visible `Key: value` l
 
 #### Scenario: An unknown key is refused
 
-- **WHEN** the `## Change` section carries a key outside the seven known keys
+- **WHEN** the `## Change` section carries a key outside the nine known keys
 - **THEN** the document is not dispatchable and the validator names the key.
 
 #### Scenario: A closed dependency is removed before registration

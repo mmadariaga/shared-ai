@@ -22,6 +22,8 @@ and verifies the complete correspondence before execution. Added, removed or
 renamed slices, or changed dependency edges, return `composition-changed` with
 the differences: show them and publish nothing. An unreadable or incompatible
 child also blocks the whole update; ask for clarification rather than infer a mapping.
+`invalid-body` also blocks it and lists in `problems` each body `/sai-plan` could not
+import: correct the document with the user and prepare again.
 
 On `no_changes`, report that no update is necessary and finish without writes.
 On `ready`, read the path in `review_file` and show the file's contents unchanged. It
@@ -78,8 +80,8 @@ The origin is rewritten last, after every child exists and is linked, so an
 interrupted publication leaves its original text and `continue-set` resumes with
 the same origin as parent. Existing children without a SAI marker stay linked
 and are listed. An origin that is itself a published child keeps its parent link
-and its earlier correspondence (the marker's `child_of`, plus `Parent:` and
-`Depends on:` lines), and its new slices become its children. On `blocked`,
+and its earlier correspondence (the marker's `child_of`, plus its `Parent:` and
+`Depends on:` values when its new description has a `## Change` section), and its new slices become its children. On `blocked`,
 report its `reason` and stop. `needs_input` with `stale-baseline` means the origin changed since it was
 read: read it again, prepare, and ask for approval again. A user who wants a new
 parent publishes without an origin.
@@ -101,8 +103,15 @@ representation: native hierarchy when supported; otherwise written references.
 Disclose the returned dependency representation too: native blocker relations
 when supported, otherwise written immediate references. Only agreed immediate
 edges are created; execution order and branch ancestry add none.
-The approved relation recipe appends issue URLs and structured correspondence
-to agreed source content after creation; assignees, labels and state stay intact.
+The approved relation recipe writes the relations inside each body's `## Change`
+section, one line per key: `Parent:` and `Child:` take issue URLs, and `Depends on:` and
+`Blocked by:` take the issue URL of each sibling they name, every other value kept as written
+(`change-document-format.md` § Change). A body without `## Change` gets no relation
+line. The structured correspondence follows the section as a marker. Assignees,
+labels and state stay intact. The tool checks every body as `/sai-plan` imports it,
+before the first creation and again before the first relation: a body that fails is named in
+`message`, with nothing created (`failure_before_publication`) or no link written
+(`partial_failure`).
 Obtain the explicit publication confirmation for this entire proposal under
 `SKILL.md` section 3, its auto-approved publication included; in caller mode,
 `caller.md` governs it.

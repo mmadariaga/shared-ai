@@ -611,9 +611,14 @@ for (const platform of ['gitlab', 'azuredevops']) {
     assert.equal(title, 'Origin title');
     const body = text(f, row);
     assert.ok(body.includes('Agreed whole objective') && !body.includes('Old origin text'));
-    assert.ok(body.includes('Child: blocker'));
+    assert.ok(!body.includes('Child:'), 'a parent without ## Change carries no relation line');
+    assert.ok(identity.decode(body).slices.some(slice => slice.change_name === 'blocker'));
     assert.equal(identity.decode(body).role, 'parent');
-    for (const child of f.state.rows.slice(1)) assert.ok(text(f, child).includes(`Parent: ${url}`));
+    // Each published part passes the importer's check, with its Parent line inside ## Change.
+    for (const child of f.state.rows.slice(1)) {
+      assert.ok(text(f, child).includes(`- Parent: ${url}`));
+      assert.deepEqual(detector.publishedBodyViolations(text(f, child), { title: child.title || 'Child' }), []);
+    }
     // Every child exists and is linked before the origin is touched, and the origin is never recreated.
     const creations = sets(f).filter(write => f.platform === 'azuredevops' ? write.body.some(part => part.path === '/fields/System.Title') && !write.body.some(part => part.path === '/rev') : write.method === 'POST' && write.body.title);
     assert.equal(creations.length, 2);
@@ -683,7 +688,7 @@ for (const platform of ['gitlab', 'azuredevops']) {
     assert.equal(marker.parent, url);
     assert.equal(marker.child_of.change_name, 'blocker');
     assert.equal(marker.child_of.parent, parent);
-    assert.ok(text(f, row).includes(`Parent: ${parent}`));
+    assert.equal(marker.child_of.parent, parent);
     // The earlier set still resolves the origin as its child, and the origin imports with both neighbours.
     const found = await f.adapter['lookup-slice']({ ...f.request, change_name: 'blocker' }, f.io);
     assert.equal(found.issue, url); assert.equal(found.parent, parent);
@@ -705,8 +710,9 @@ for (const platform of ['gitlab', 'azuredevops']) {
     assert.deepEqual(updated.updated.map(item => item.url), [url]);
     assert.deepEqual(identity.decode(text(f, row)), marker);
     assert.ok(text(f, row).includes('Refined upper slice'));
-    assert.ok(text(f, row).includes(`Child: sub-one — ${await f.url(4)}`));
-    assert.ok(text(f, row).includes(`Parent: ${parent}`));
+    const subOne = await f.url(4);
+    assert.ok(identity.decode(text(f, row)).slices.some(slice => slice.issue === subOne));
+    assert.equal(identity.decode(text(f, row)).child_of.parent, parent);
     assert.equal(JSON.stringify(f.state.rows[3]), descendant);
     assert.equal(JSON.stringify(f.state.rows.map(row => row.relations)), relationships);
     assert.equal(JSON.stringify([...f.state.blockers]), blockers);
@@ -735,9 +741,9 @@ test('azuredevops E1 E4 I2 I4: a set creates Markdown work items holding the cha
   for (const write of sets(f).filter(write => write.method === 'PATCH')) assert.ok(write.body.every(part => part.path !== FORMAT));
   f.state.rows.forEach(row => assert.equal(row.multilineFieldsFormat['System.Description'], 'markdown'));
   const [parent, ...children] = f.state.rows.map(row => row.fields['System.Description']);
-  assert.match(parent, /^Full parent α\n\nChild: blocker — .*\nChild: dependent — .*\n```\nsai-backlog-slices@1 /);
+  assert.match(parent, /^Full parent α\n\n```\nsai-backlog-slices@1 /);
   for (const child of children) {
-    assert.match(child, /^## Problem\n[\s\S]*\n## Change\n[\s\S]*\n\nParent: .*\n(Depends on: .*\n)?```\nsai-backlog-slices@1 /);
+    assert.match(child, /^## Problem\n[\s\S]*\n## Change\n[\s\S]*\n- Parent: .*\n\n```\nsai-backlog-slices@1 /);
     assert.doesNotMatch(child, /<pre>|<p>/);
   }
   assert.equal(identity.decode(parent).role, 'parent');
@@ -761,12 +767,13 @@ test('azuredevops E3 E8: an existing HTML origin keeps HTML and never receives t
   assert.ok(sets(f).every(write => write.method === 'POST' || write.body.every(part => part.path !== FORMAT)));
   assert.equal(row.multilineFieldsFormat, undefined);
   const body = text(f, row);
-  assert.match(body, /^<p>Agreed whole objective<\/p>\n<p>Child: blocker — .*<br>Child: dependent — .*<\/p>\n<pre>sai-backlog-slices@1 /);
+  assert.match(body, /^<p>Agreed whole objective<\/p>\n<pre>sai-backlog-slices@1 /);
   assert.equal(identity.decode(body).role, 'parent');
   for (const child of f.state.rows.slice(1)) {
     assert.equal(child.multilineFieldsFormat['System.Description'], 'markdown');
     assert.ok(text(f, child).startsWith('## Problem\n'));
-    assert.ok(text(f, child).includes(`\n\nParent: ${url}\n`));
+    assert.ok(text(f, child).includes(`\n- Parent: ${url}\n`));
+    assert.deepEqual(detector.publishedBodyViolations(text(f, child), { title: 'Child' }), []);
     assert.ok(text(f, child).includes('\n```\nsai-backlog-slices@1 '));
   }
   assert.equal((await f.adapter['recover-set']({ receipt: file }, f.io)).status, 'complete');
@@ -778,7 +785,7 @@ test('azuredevops E2 E8: an existing Markdown origin receives Markdown without t
   assert.equal(ready.proposal.format, 'markdown');
   assert.equal(result.status, 'complete', JSON.stringify(result));
   assert.ok(sets(f).every(write => write.method === 'POST' || write.body.every(part => part.path !== FORMAT)));
-  assert.match(text(f, row), /^Agreed whole objective\n\nChild: blocker — .*\nChild: dependent — .*\n```\nsai-backlog-slices@1 /);
+  assert.match(text(f, row), /^Agreed whole objective\n\n```\nsai-backlog-slices@1 /);
   assert.equal(row.multilineFieldsFormat['System.Description'], 'Markdown');
   assert.equal((await f.adapter['recover-set']({ receipt: file }, f.io)).status, 'complete');
 });
@@ -924,4 +931,77 @@ test('azuredevops: apply-assignment reports uncertain and rejected without repla
   f.state.assignmentFailure = { payload: { sdk_error: 'VS402625: The identity is an unknown identity', status_code: 400 } };
   const rejected = await apply({});
   assert.equal(rejected.outcome, 'rejected'); assert.match(rejected.reason, /No change was applied/);
+});
+
+// The relations of a published set, read back through the importer of /sai-plan.
+const EXTERNAL = 'https://github.com/other/repo/issues/9';
+const PARENT_CHANGE = 'Agreed whole objective\n\n## Change\n\n- Specs: none — parent only';
+async function importPart(f, reference) {
+  const registry = require('../skills/universal/from-backlog/providers/registry.json');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-part-import-'));
+  try { return await require('../sai/tools/issue-import').plan({ reference }, registry, { ...f.io, dir, cwd: dir }); }
+  finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+for (const platform of ['gitlab', 'azuredevops']) {
+  test(`${platform}: every published part imports with its relations, and the parent carries one Child line`, async t => {
+    const f = fixture(platform);
+    Object.assign(f.request, { description: PARENT_CHANGE, documents: [block('dependent', `blocker, ${EXTERNAL}`), block('blocker')] });
+    const { result } = await publish(t, f);
+    assert.equal(result.status, 'complete', JSON.stringify(result));
+    assert.deepEqual(result.correspondence.slices[1].depends_on, ['blocker'], 'the marker keeps names of the set only');
+    const [parent, blocker, dependent] = [await f.url(1), await f.url(2), await f.url(3)];
+    for (const reference of [blocker, dependent]) {
+      const imported = await importPart(f, reference);
+      assert.equal(imported.status, 'composed', JSON.stringify(imported));
+      assert.equal(imported.backlog_origin, reference);
+    }
+    assert.equal((await importPart(f, parent)).reason, 'parent');
+    const { change } = detector.checkDocument(`# t\n\n${text(f, f.state.rows[2])}`);
+    assert.deepEqual(change.depends_on, [blocker, EXTERNAL]);
+    assert.equal(change.parent, parent);
+    const body = text(f, f.state.rows[0]);
+    assert.ok(body.includes(`\n- Child: ${blocker}, ${dependent}\n`), body);
+    assert.deepEqual(detector.publishedBodyViolations(body, { part: false }), []);
+  });
+  test(`${platform}: a body that fails the check before the relations writes no link`, async t => {
+    const f = fixture(platform);
+    // The part names the issue the set is about to give it: only the second check, with the URLs, can see it.
+    f.request.documents = [block('blocker', await f.url(2))];
+    const { result } = await publish(t, f);
+    assert.equal(result.status, 'partial_failure');
+    assert.match(result.message, /no relation was written/);
+    assert.ok(f.state.rows.every(row => !text(f, row).includes('sai-backlog-slices@1')));
+  });
+  test(`${platform}: an update of an adopted part keeps its outside dependency and both sets of relations`, async t => {
+    const f = fixture(platform);
+    f.request.documents = [block('upper-first'), block('adopted', `upper-first, ${EXTERNAL}`)];
+    assert.equal((await publish(t, f)).result.status, 'complete');
+    const [top, first, adopted] = [await f.url(1), await f.url(2), await f.url(3)];
+    const upper = { ...f.request };
+    Object.assign(f.request, { origin: adopted, origin_baseline: (await f.adapter['read-update']({ reference: adopted }, f.io)).baseline, documents: [block('sub-one')],
+      description: detector.splitDocument(block('adopted', `upper-first, ${EXTERNAL}`)).description });
+    const { result } = await publish(t, f);
+    assert.equal(result.status, 'complete', JSON.stringify(result));
+    const sub = await f.url(4);
+    const relations = () => { const { change } = detector.checkDocument(`# t\n\n${text(f, f.state.rows[2])}`); return [change.parent, change.children, change.depends_on]; };
+    assert.deepEqual(relations(), [top, [sub], [first, EXTERNAL]]);
+    // The URL of a part counts as its name, so this is a content-only update.
+    const documents = [block('upper-first'), block('adopted', `${first}, ${EXTERNAL}`, 'refined')];
+    const ready = await f.adapter['query-set-update']({ origin: top, title: upper.title, description: upper.description, documents }, f.io);
+    assert.equal(ready.status, 'ready', JSON.stringify(ready));
+    const updated = ready.proposal.items[2].request.description;
+    const { change } = detector.checkDocument(`# t\n\n${updated}`);
+    assert.deepEqual([change.parent, change.children, change.depends_on], [top, [sub], [first, EXTERNAL]]);
+  });
+}
+test('azuredevops: an HTML origin with a ## Change section gets its relations before the conversion', async t => {
+  const f = fixture('azuredevops'), { row } = await seedOrigin(f);
+  f.request.description = PARENT_CHANGE;
+  const { file, result } = await publishSet(t, f);
+  assert.equal(result.status, 'complete', JSON.stringify(result));
+  const body = text(f, row);
+  assert.ok(body.includes(`<li>Child: ${await f.url(2)}, ${await f.url(3)}</li>`), body);
+  assert.ok(body.indexOf('<li>Child:') < body.indexOf('<pre>sai-backlog-slices@1 '));
+  assert.deepEqual(detector.publishedBodyViolations(body, { part: false }), []);
+  assert.equal((await f.adapter['recover-set']({ receipt: file }, f.io)).status, 'complete');
 });

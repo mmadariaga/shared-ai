@@ -69,7 +69,7 @@ test('Blocked by refuses a short reference, a repeated issue, and the document\'
   assert.ok(routes.violations.some((entry) => entry.problem === 'DUPLICATE_BLOCKER'));
 });
 
-test('an unknown key still fails, and Depends on naming an outside issue points to Blocked by', () => {
+test('an unknown key still fails, and an absent Depends on name points to its issue URL', () => {
   const unknown = doc.checkDocument(withChange(['Change name: greeting-banner', 'Depends on: None', 'Prerequisite: x']));
   assert.ok(unknown.violations.some((entry) => entry.problem === 'UNKNOWN_CHANGE_KEY'));
   assert.throws(() => doc.composeChangeDocument(withChange(['Change name: greeting-banner', 'Bloked by: x'])), /unknown key/);
@@ -78,8 +78,8 @@ test('an unknown key still fails, and Depends on naming an outside issue points 
   const states = new Map([['outside-slice', { state: 'open', reason: null }]]);
   const set = doc.checkSet([dependent], states);
   const missing = set.violations.find((entry) => entry.problem === 'MISSING_DEPENDENCY');
-  assert.ok(missing, 'an external Depends on name is still a failed check');
-  assert.match(missing.detail, /Blocked by:/);
+  assert.ok(missing, 'an absent change name is still a failed check');
+  assert.match(missing.detail, /named by its URL/);
 });
 
 test('check-set removes a delivered blocker from the line and keeps every other blocker', () => {

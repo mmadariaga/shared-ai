@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 56.7k; with every on-demand file: 192.8k. |
+| Size | Always loaded: 56.7k; with every on-demand file: 193.8k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -116,7 +116,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 139.0k; with every on-demand file: 139.0k.
+**Prompts:** Always loaded: 140.0k; with every on-demand file: 140.0k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -135,7 +135,7 @@ sequenceDiagram
     end
     U->>C: /sai-plan <document | name | URL>
     C->>C: plan-open → fresh or recovered
-    Note over C: Spec: spec/coordinator.md (5.5k), policies/remember.md (2.8k), policies/stage-machine-steps.md (3.6k),<br/>policies/stage-machine.md (5.9k), policies/issue-format.md (11.7k) and policies/change-document-format.md (8.6k) with a document, bindings/spec-worker.md (1.8k)
+    Note over C: Spec: spec/coordinator.md (5.5k), policies/remember.md (2.8k), policies/stage-machine-steps.md (3.6k),<br/>policies/stage-machine.md (5.9k), policies/issue-format.md (11.7k) and policies/change-document-format.md (9.6k) with a document, bindings/spec-worker.md (1.8k)
     C->>C: spec segment validates the document
     C->>U: one Start round of pending branch, base, type, assignment, expert and publication questions
     U-->>C: answers
@@ -203,12 +203,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.7k; with every on-demand file: 192.8k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.7k; with every on-demand file: 193.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 192.7k chars
+graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 193.7k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (8.5k)
@@ -239,7 +239,7 @@ commands/sai-plan.md  (0.8k)
       ? [skill] budget
       ? sai/policies/issue-format.md  (11.7k)
         ? sai/policies/tool-results.md  (3.2k)
-        ? sai/policies/change-document-format.md  (8.6k)
+        ? sai/policies/change-document-format.md  (9.6k)
           ? sai/policies/block-hygiene-judgment.md  (3.4k)
             ? sai/policies/stage-machine-documents.md  (4.5k)
       ? sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
@@ -288,7 +288,7 @@ flowchart LR
         N27["🔗 budget skill"]
         N28["policies/issue-format.md (11.7k)<br/>backlog issue format"]
         N29["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N30["policies/change-document-format.md (8.6k)<br/>change document format"]
+        N30["policies/change-document-format.md (9.6k)<br/>change document format"]
         N31["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N32["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N33["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]

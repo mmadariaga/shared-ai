@@ -7,7 +7,7 @@ Support a GitHub-first lifecycle for agreed crystallized slices through faithful
 
 ### Requirement: GitHub slice publication preserves agreed work
 
-GitHub, GitLab and Azure DevOps create with an explicitly crystallized slice set SHALL publish the existing whole-objective parent and one child per agreed slice, including a one-slice set. The set SHALL arrive as `documents`, one verified change document file reference (`{document_file, document_hash}`) per slice, and each child issue SHALL be its change document: the document's title line as the issue title and the rest of the document, unchanged and with no model drafting, as the description, followed by the appended relationship references and the `sai-backlog-slices@1` correspondence marker. The workflow SHALL NOT repeat decomposition approval. It SHALL show complete parent and child contents, destination, visibility, applicable Project or work-item type, and relationship representations and require explicit publication confirmation. Ordinary non-sliced requests and non-sliced origin updates SHALL retain their existing paths. A crystallized slice set with an originating issue SHALL publish under that issue as its parent instead of creating a new parent. Issues published in the retired block form SHALL NOT be supported.
+GitHub, GitLab and Azure DevOps create with an explicitly crystallized slice set SHALL publish the existing whole-objective parent and one child per agreed slice, including a one-slice set. The set SHALL arrive as `documents`, one verified change document file reference (`{document_file, document_hash}`) per slice, and each child issue SHALL be its change document: the document's title line as the issue title and the rest of the document, with no model drafting, as the description, unchanged except for the relation lines of its `## Change` section, followed by the `sai-backlog-slices@1` correspondence marker. The workflow SHALL NOT repeat decomposition approval. It SHALL show complete parent and child contents, destination, visibility, applicable Project or work-item type, and relationship representations and require explicit publication confirmation. Ordinary non-sliced requests and non-sliced origin updates SHALL retain their existing paths. A crystallized slice set with an originating issue SHALL publish under that issue as its parent instead of creating a new parent. Issues published in the retired block form SHALL NOT be supported.
 
 #### Scenario: One agreed slice
 
@@ -27,7 +27,7 @@ GitHub, GitLab and Azure DevOps create with an explicitly crystallized slice set
 #### Scenario: A child issue is its change document
 
 - **WHEN** a slice set of change documents is prepared for publication on any supported provider
-- **THEN** each child's title is its document's title line and its description is the rest of its document followed by the relationship references and the `sai-backlog-slices@1` marker.
+- **THEN** each child's title is its document's title line and its description is the rest of its document, with its relation lines inside `## Change`, followed by the `sai-backlog-slices@1` marker.
 
 ### Requirement: Relationship operations are separately verified and truthfully represented
 
@@ -441,12 +441,12 @@ On GitLab and Azure DevOps, `verify-assignment` SHALL report `verified: true` on
 
 ### Requirement: Slice-set publication adopts the originating issue as the parent
 
-On GitHub, GitLab and Azure DevOps, set publication with an originating issue SHALL take the origin's canonical URL as an explicit `origin` request field, normalized by `backlog-slice-identity.normalize`, together with either `origin_baseline` or `origin_baseline_digest` from `read-update`, never both, and SHALL derive the target provider and repository or project from the origin. The receipt SHALL record the origin as item 0 before any creation, and publication and resumption SHALL never create item 0 or a replacement parent. Each child SHALL be linked to the origin with the mechanism its provider already uses for a new parent: a sub-issue link on GitHub, a `Hierarchy-Reverse` relation on Azure DevOps, and written `Parent:` references on GitLab. The proposal and its single confirmation digest SHALL cover the origin, its current baseline, its existing children, the children to create, and the origin's proposed new description. The origin's description SHALL be rewritten with the agreed whole-objective content, the `Child:` lines and a `sai-backlog-slices@1` marker with role `parent` as the last publication step, after every child exists and is linked; its title and state SHALL remain unchanged, and it SHALL never be closed, reopened or marked superseded. Existing children without a SAI marker SHALL stay linked and unchanged and SHALL be listed in the proposal. The completion report SHALL name the origin separately from created issues. A provider binding without origin support SHALL answer `blocked` with reason `origin-unsupported`.
+On GitHub, GitLab and Azure DevOps, set publication with an originating issue SHALL take the origin's canonical URL as an explicit `origin` request field, normalized by `backlog-slice-identity.normalize`, together with either `origin_baseline` or `origin_baseline_digest` from `read-update`, never both, and SHALL derive the target provider and repository or project from the origin. The receipt SHALL record the origin as item 0 before any creation, and publication and resumption SHALL never create item 0 or a replacement parent. Each child SHALL be linked to the origin with the mechanism its provider already uses for a new parent: a sub-issue link on GitHub, a `Hierarchy-Reverse` relation on Azure DevOps, and written `Parent:` references on GitLab. The proposal and its single confirmation digest SHALL cover the origin, its current baseline, its existing children, the children to create, and the origin's proposed new description. The origin's description SHALL be rewritten with the agreed whole-objective content, one `Child:` line inside its `## Change` section when it has one, and a `sai-backlog-slices@1` marker with role `parent` as the last publication step, after every child exists and is linked; its title and state SHALL remain unchanged, and it SHALL never be closed, reopened or marked superseded. Existing children without a SAI marker SHALL stay linked and unchanged and SHALL be listed in the proposal. The completion report SHALL name the origin separately from created issues. A provider binding without origin support SHALL answer `blocked` with reason `origin-unsupported`.
 
 #### Scenario: Origin becomes the set parent
 
 - **WHEN** a crystallized slice set with an originating issue receives exact publication approval
-- **THEN** the children are created and linked to the origin, the origin's description is rewritten last with the agreed objective, `Child:` lines and parent marker, and no new parent is created.
+- **THEN** the children are created and linked to the origin, the origin's description is rewritten last with the agreed objective, its `Child:` line when it has a `## Change` section, and its parent marker, and no new parent is created.
 
 #### Scenario: Existing native children stay linked
 
@@ -494,7 +494,7 @@ Before any write, set publication with an originating issue SHALL answer `blocke
 
 ### Requirement: An adopted origin that is itself a published child keeps its earlier correspondence
 
-When the originating issue carries a `sai-backlog-slices@1` marker with role `child`, set publication SHALL accept it as the new set's parent and SHALL keep its own parent link unchanged, so the new slices become grandchildren of that parent. The origin's new parent marker SHALL carry the earlier child correspondence as `child_of`, and its rewritten description SHALL keep the earlier `Parent:` and `Depends on:` lines. Correspondence validation SHALL accept `child_of` only on a parent marker, only as a child correspondence of the same platform that identifies the same issue and carries no `child_of` of its own. Import, recovery and slice lookup SHALL read an issue's child-role correspondence from its own child marker or from the `child_of` of its parent marker.
+When the originating issue carries a `sai-backlog-slices@1` marker with role `child`, set publication SHALL accept it as the new set's parent and SHALL keep its own parent link unchanged, so the new slices become grandchildren of that parent. The origin's new parent marker SHALL carry the earlier child correspondence as `child_of`, and its rewritten description, when it has a `## Change` section, SHALL carry there the earlier `Parent:` URL and the earlier dependency URLs on `Depends on:`, beside every other value agreed on that line. Without that section the marker alone SHALL keep them. Correspondence validation SHALL accept `child_of` only on a parent marker, only as a child correspondence of the same platform that identifies the same issue and carries no `child_of` of its own. Import, recovery and slice lookup SHALL read an issue's child-role correspondence from its own child marker or from the `child_of` of its parent marker.
 
 #### Scenario: Origin is a published child
 
@@ -506,9 +506,14 @@ When the originating issue carries a `sai-backlog-slices@1` marker with role `ch
 - **WHEN** a later import or slice lookup reads an origin whose parent marker carries `child_of`
 - **THEN** it resolves the issue's earlier parent, dependencies and change name from that `child_of` correspondence.
 
+#### Scenario: Outside dependency of an adopted child
+
+- **WHEN** the rewritten `## Change` section of an adopted child also lists an issue outside the upper set on `Depends on:`
+- **THEN** the published line keeps that URL beside the earlier dependency URLs
+
 ### Requirement: Published slice sets support content-only updates with stable correspondence
 
-The shared to-backlog workflow SHALL route an imported origin carrying a published parent marker to a separate set-content-update operation before new-set preparation, with the complete refined set as `documents`, one verified change document file reference per document. GitHub, GitLab and Azure DevOps SHALL resolve every child by its recorded change name and canonical URL, validate the complete correspondence and unchanged dependency edges before any write, and preserve existing child origins. Each updated child SHALL take its document's title line as its title and the rest of the document as its description. Document order alone SHALL NOT change composition. Added, removed or renamed slices, changed dependencies, conflicting document origins, or missing, unreadable, ambiguous or incompatible child correspondence SHALL prevent the entire proposed update. Existing single-issue updates and new-set publication SHALL retain their separate workflows.
+The shared to-backlog workflow SHALL route an imported origin carrying a published parent marker to a separate set-content-update operation before new-set preparation, with the complete refined set as `documents`, one verified change document file reference per document. GitHub, GitLab and Azure DevOps SHALL resolve every child by its recorded change name and canonical URL, validate the complete correspondence and unchanged dependency edges before any write, and preserve existing child origins. Each updated child SHALL take its document's title line as its title and the rest of the document, with its relation lines inside `## Change`, as its description. A `Depends on:` URL of an issue the marker records SHALL count as that slice's change name, and any other URL SHALL not count as a dependency edge of the set. A body that fails the importer's check SHALL block the entire update with reason `invalid-body` before any write. Document order alone SHALL NOT change composition. Added, removed or renamed slices, changed dependencies, conflicting document origins, or missing, unreadable, ambiguous or incompatible child correspondence SHALL prevent the entire proposed update. Existing single-issue updates and new-set publication SHALL retain their separate workflows.
 
 #### Scenario: Reordered blocks preserve identities
 
@@ -524,6 +529,11 @@ The shared to-backlog workflow SHALL route an imported origin carrying a publish
 
 - **WHEN** a child cannot be read, its marker is ambiguous or incompatible, or a supplied document's `Backlog origin:` conflicts with its recorded child URL
 - **THEN** preparation rejects the update without inferring a mapping or writing any issue.
+
+#### Scenario: A sibling named by its URL
+
+- **WHEN** a refined document names a sibling on `Depends on:` by the issue URL the marker records
+- **THEN** the dependency edges are unchanged and preparation continues
 
 ### Requirement: Published set updates bind one explicit approval to exact combined content
 
@@ -551,7 +561,7 @@ In Claude Code and opencode, the set-update workflow SHALL show the unchanged co
 
 ### Requirement: Published set content updates preserve nested hierarchy and non-content state
 
-Set-content updates SHALL change only intended titles and descriptions and retain issue identities, correspondence, comments, assignments, states, Project membership and native relationships. For an adopted parent acting as a child in an upper set, validation SHALL verify its upper child correspondence while rendering SHALL preserve its own parent marker, child_of correspondence, descendant Child links and upper Parent and Depends on links. Descendant issues SHALL remain unchanged. The lane SHALL create, close or reassociate no issues and SHALL end without assignment or implementation.
+Set-content updates SHALL change only intended titles and descriptions and retain issue identities, correspondence, comments, assignments, states, Project membership and native relationships. For an adopted parent acting as a child in an upper set, validation SHALL verify its upper child correspondence while rendering SHALL preserve its own parent marker, child_of correspondence, and, inside its `## Change` section, its descendant `Child:` URLs and its upper `Parent:` and `Depends on:` URLs. Descendant issues SHALL remain unchanged. The lane SHALL create, close or reassociate no issues and SHALL end without assignment or implementation.
 
 #### Scenario: Upper set updates an adopted-parent child
 
@@ -584,7 +594,7 @@ Set-update execution SHALL retain a private durable record of destinations, appr
 
 ### Requirement: Azure set content updates follow each work item's own description format
 
-An Azure DevOps published set content update SHALL choose the description format of each work item separately from that work item's own read, and SHALL NOT pre-convert the parent description before that choice. A Markdown work item SHALL receive its description, relationship lines, and a fenced `sai-backlog-slices@1` marker in Markdown, with a child change document written as it is, with no code fence around it. Any other work item SHALL receive HTML, with a child change document converted from Markdown to HTML, relationship lines in an escaped paragraph, and the escaped pre block marker. Equivalence for each work item SHALL use the comparison rule of that work item's format.
+An Azure DevOps published set content update SHALL choose the description format of each work item separately from that work item's own read, and SHALL NOT pre-convert the parent description before that choice. A Markdown work item SHALL receive its description, with its relation lines inside `## Change`, and a fenced `sai-backlog-slices@1` marker in Markdown, with no code fence around a child change document. Any other work item SHALL receive HTML, converted from the Markdown that already holds its relation lines inside `## Change`, and the escaped pre block marker. Equivalence for each work item SHALL use the comparison rule of that work item's format.
 
 #### Scenario: Mixed formats in one set
 

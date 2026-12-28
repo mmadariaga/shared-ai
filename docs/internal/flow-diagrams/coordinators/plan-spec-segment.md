@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 52.8k; with every on-demand file: 69.0k. |
+| Size | Always loaded: 53.8k; with every on-demand file: 70.0k. |
 | Card | `sai/commands/spec/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 1 |
 | Worker | [`sai-1-spec-proposal-worker`](../workers/sai-1-spec-proposal-worker.md) |
@@ -56,12 +56,12 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 52.8k; with every on-demand file: 69.0k.
+Root: `sai/commands/spec/coordinator.md`, installed as `sai/commands/spec/coordinator.md`. Always loaded: 53.8k; with every on-demand file: 70.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 69.0k chars
+graph: 1 entries, 13 nodes, 4 conditional, 3 skills, 0 unresolved, 69.9k chars
 sai/commands/spec/coordinator.md  (5.5k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -71,7 +71,7 @@ sai/commands/spec/coordinator.md  (5.5k)
     sai/policies/stage-machine.md  (5.9k)
       sai/policies/tool-call-notes.md  (2.7k)
   sai/policies/issue-format.md  (11.7k)
-  sai/policies/change-document-format.md  (8.6k)
+  sai/policies/change-document-format.md  (9.6k)
   sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
     sai/policies/subagent-coordinator.md  (10.2k)
     ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -92,7 +92,7 @@ flowchart LR
         N6["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/issue-format.md (11.7k)<br/>backlog issue format"]
-        N9["policies/change-document-format.md (8.6k)<br/>change document format"]
+        N9["policies/change-document-format.md (9.6k)<br/>change document format"]
         N10["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
         N11["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
     end

@@ -12,29 +12,31 @@ function bind(provider, adapter, same = (a, b) => a === b) {
   const correspondence = value => digest({ ...value, slices: [...identity.slicesOf(value, value.parent)].map(slice => ({ ...slice, depends_on: [...slice.depends_on].sort() })).sort((a, b) => a.change_name.localeCompare(b.change_name)) });
   // Each Azure work item is published in its own description format: a Markdown one in Markdown, any other in HTML.
   const markdownItem = current => provider === 'azuredevops' && current.format === 'markdown';
+  // The relations are written into the Markdown before an Azure HTML description is converted to HTML.
   function render(description, value, markdown) {
-    const own = value.role === 'child' && identity.slicesOf(value, value.parent).find(slice => slice.change_name === value.change_name);
-    const links = own ? [`Parent: ${value.parent}`, ...own.depends_on.map(name => `Depends on: ${value.slices.find(slice => slice.change_name === name).issue}`)]
-      : [...value.slices.map(slice => `Child: ${slice.change_name} — ${slice.issue}`), ...(value.child_of ? require('./backlog-set-origin').upperLinks(value.child_of) : [])];
-    if (markdown) return `${description}\n\n${links.join('\n')}\n${identity.encodeMarkdown(value)}`;
-    return provider === 'azuredevops' ? `${description}\n<p>${links.map(identity.escape).join('<br>')}</p>\n${identity.encodeHtml(value)}`
-      : `${description}\n\n${links.join('\n')}\n${identity.encode(value)}`;
+    const text = require('./backlog-set-origin').relate(description, { parent: value.parent, slices: value.slices, index: value.role === 'child' ? 1 : 0, upper: value.role === 'parent' ? value.child_of ?? null : null });
+    if (markdown) return `${text}\n\n${identity.encodeMarkdown(value)}`;
+    return provider === 'azuredevops' ? `${require('./azure-markdown').convert(text)}\n${identity.encodeHtml(value)}`
+      : `${text}\n\n${identity.encode(value)}`;
   }
   async function query(request, io) {
-    const validation = documents.readSet(Array.isArray(request.documents) ? request.documents : []);
+    const texts = Array.isArray(request.documents) ? request.documents : [];
+    let validation = documents.readSet(texts);
     if (!validation.ok) return { status: 'blocked', reason: 'invalid-dependencies', validation };
     const api = adapter();
     const parent = await api['read-update']({ reference: request.origin }, io);
     const marker = identity.decode(parent.baseline.description, parent.issue.url);
     if (!marker || marker.role !== 'parent' || marker.platform !== provider || marker.parent !== parent.issue.url) return { status: 'blocked', reason: 'unverifiable-correspondence' };
+    // The marker names each part's issue, so a URL of a part on Depends on counts as its name.
+    validation = documents.readSet(texts, { slices: identity.slicesOf(marker, parent.issue.url) });
+    if (!validation.ok) return { status: 'blocked', reason: 'invalid-dependencies', validation };
     const names = validation.documents.map(row => row.name), previous = identity.slicesOf(marker, parent.issue.url).map(slice => slice.change_name);
     const added = names.filter(name => !previous.includes(name)), removed = previous.filter(name => !names.includes(name));
     const dependencies = validation.documents.filter(row => digest([...row.dependencies].sort()) !== digest([...(marker.slices.find(slice => slice.change_name === row.name)?.depends_on || [])].sort())).map(row => row.name);
     if (added.length || removed.length || dependencies.length) return { status: 'blocked', reason: 'composition-changed', added, removed, dependencies };
     if (typeof request.title !== 'string' || !request.title.trim() || typeof request.description !== 'string') throw new Error('Complete parent title and description required');
     const items = [];
-    const parentDescription = provider !== 'azuredevops' || markdownItem(parent) ? request.description : require('./azure-markdown').convert(request.description);
-    const inputs = [{ current: parent, title: request.title, description: parentDescription, marker }];
+    const inputs = [{ current: parent, title: request.title, description: request.description, marker }];
     // Resolve the complete correspondence before preparing any write, independent of document order.
     for (const slice of identity.slicesOf(marker, parent.issue.url)) {
       const current = await api['read-update']({ reference: slice.issue }, io);
@@ -45,13 +47,15 @@ function bind(provider, adapter, same = (a, b) => a === b) {
       if (current.repository !== parent.repository) throw new Error('Child destination differs from the parent');
       const document = validation.documents.find(row => row.name === slice.change_name);
       if (document.backlog_origin && document.backlog_origin !== slice.issue) throw new Error('Document origin conflicts with the published child correspondence; no updates were written');
-      // A Markdown work item takes the document as written; an HTML one takes its conversion.
-      const description = provider !== 'azuredevops' || markdownItem(current) ? document.description : require('./azure-markdown').convert(document.description);
       // An adopted parent keeps its own descendants and child_of; upper verifies only its place in this set.
-      inputs.push({ current, title: document.title, description, marker: child });
+      inputs.push({ current, title: document.title, description: document.description, marker: child });
     }
+    for (const input of inputs) input.body = render(input.description, input.marker, markdownItem(input.current));
+    // Every body is checked as it will be written, before any update is queued.
+    const problems = require('./backlog-set-origin').bodyProblems(inputs.map(input => ({ title: input.title, description: input.body, issue: input.current.issue.url })));
+    if (problems.length) return { status: 'blocked', reason: 'invalid-body', problems };
     for (const input of inputs) {
-      const content = { reference: input.current.issue.url, baseline: input.current.baseline, title: input.title, description: render(input.description, input.marker, markdownItem(input.current)) };
+      const content = { reference: input.current.issue.url, baseline: input.current.baseline, title: input.title, description: input.body };
       const ready = await api['query-update'](content, io);
       if (!['ready', 'no_changes'].includes(ready.status)) return ready;
       const { baseline_digest, ...current } = input.current;
