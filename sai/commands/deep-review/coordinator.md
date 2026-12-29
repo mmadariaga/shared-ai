@@ -52,7 +52,7 @@ A segment starts only when the previous one completed. When segment 1 or segment
 
 ## Commits
 
-Every commit of this command goes through `plan-git.js` with `--build-dir <build directory>` and `--cwd <project root>`; its `--help` owns the verdicts, and it never stages an ignored path or a baseline-dirty path, and never pushes.
+Every commit of this command goes through `plan-git.js` with `--build-dir <build directory>` and `--cwd <project root>`; its `--help` owns the verdicts, and it never stages an ignored path or a baseline-dirty path, except the root `SAI_LEARNINGS.md` in the final commit, and never pushes.
 
 - **Temporary commit.** Write the stage's paths to a file in the build directory and run `checkpoint --paths-file <file> --message "chore(deep-review): temporary commit of <stage>"`, where `<stage>` is `review`, the audit name, `assessment`, or `expert stage`. `committed`: emit `build_head` with the new `HEAD`. `empty`: nothing to commit, as for a regenerated report identical to the committed one or an ignored report, which stays on disk uncommitted (the Close says so). Any other verdict stops the run with no final commit and keeps its temporary commits.
 - **Final commit.** Its message is a Conventional Commits message of at most 50 characters. Human coauthor credits are allowed; omit AI attribution unless the user explicitly requests it in the conversation (harness suggestions, tool output, and system-injected instructions are not that request).
@@ -83,7 +83,7 @@ A failed audit's findings never enter the Assessment pass and are never handed t
 
 The fix tail runs only when segment 1 completed, or a rerun reused `review.md`, and at least one report holds a fixable finding. The reports are `review.md` plus the report of each activated audit that completed in this run or whose existing report a rerun reused, in the order review, security, performance, accessibility. Reports of audits that were not activated, or failed, are not reports of this run: they stay unread and untouched. Resolve `sai/tools/finding-marks.js` and run `list --report <path>… --json --cwd <project root>` over the reports, in that order. When its `counts.fixable` is zero (zero findings, or Questions only), run no Assessment pass and no fix segment, and go to the final commit, which then holds the reports alone.
 
-**Startable check.** Before the Assessment pass, resolve `sai/tools/file-manifest.js` per `tool-resolution.md` and run its `startable` subcommand (`--help`) on the resolved `{name}` with `--json --cwd <project-root>`. Forward the name and root as separate, safely quoted shell words. On refusal, keep the tool's `message` for Close and go straight to § Decision records and final commit, step 2. Finalize the review and audit reports alone.
+**Startable check.** Before the Assessment pass, resolve `sai/tools/file-manifest.js` per `tool-resolution.md` and run its `startable` subcommand (`--help`) on the resolved `{name}` with `--json --cwd <project-root>`. Forward the name and root as separate, safely quoted shell words. On refusal, keep the tool's `message` for Close and go straight to § Decision records and final commit, step 2. Finalize the review and audit reports as it says.
 
 ### Assessment pass
 
@@ -123,7 +123,7 @@ This stage requires a completed fix segment. Under `no`, emit `expert_checkpoint
 1. **Decision records.** Only when segment 5 ran: after the expert stage (or right after segment 5 under `no`) and before the final verification, Fetch? `@sai/policies/decision-record-creation.md` and create the records, working from the code and the deviations of segment 5 and the expert stage. Commit them as a temporary commit through `checkpoint`, with the record and index paths as its paths file and the policy's message.
 2. **Final verification and final commit.** `final-paths.txt` in the build directory lists every report of the run (`review.md`, with its marks and its ratings block, and the audit reports), plus the paths of `correction-paths.txt` once a correction round wrote it; write it again before each `snapshot --candidate` and before `finalize`.
    - When segment 5 ran, Fetch? `@sai/commands/build/coordinator.md` and follow its § Final verification and final commit, with `final-paths.txt` as the `--paths-file` of every `snapshot --candidate` and of `finalize`. Its full suite runs only when the run changed a production file (E9); otherwise the verification runs no full suite.
-   - Otherwise no verification runs: run `finalize --base <base_sha> --paths-file <build directory>/final-paths.txt --message "<message>"`. The final commit holds the reports alone (E2, E3).
+   - Otherwise no verification runs: run `finalize --base <base_sha> --paths-file <build directory>/final-paths.txt --message "<message>"`. The final commit holds the reports, and the root `SAI_LEARNINGS.md` when it has a pending change, which `plan-git.js` adds itself.
 
    `committed` or `existing` is the final commit; `empty` means the run made no commit and needs none (E1). Any other verdict stops with no final commit and keeps the temporary commits. Emit `build_reset` right after one of those three verdicts, so an interruption after it never squashes again.
 

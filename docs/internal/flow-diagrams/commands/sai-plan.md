@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 56.7k; with every on-demand file: 194.3k. |
+| Size | Always loaded: 56.9k; with every on-demand file: 194.5k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -19,7 +19,7 @@ coordinator card and speaks to the user. Explore's **Plan** hand-off prints a
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 35.2k; with every on-demand file: 38.8k.
+**Prompts:** Always loaded: 35.3k; with every on-demand file: 38.9k.
 
 ```mermaid
 flowchart TD
@@ -27,7 +27,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name plan, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> PRE
-    PRE["🔗 <b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.8k) ·<br/>plan/cycle.md (10.6k) ·<br/>policies/chat-language.md (3.1k)"] --> S1
+    PRE["🔗 <b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.8k) ·<br/>plan/cycle.md (10.8k) ·<br/>policies/chat-language.md (3.1k)"] --> S1
     subgraph ST["plan/coordinator.md (8.5k) › § Start"]
         S1["<b>1. Separate the input</b><br/>pasted document (from # title to end) ·<br/>primary input · options · feedback (verbatim)"]
         S1 --> S2>"<b>2. Classify it</b><br/>invocation.js plan -- &lt;options + primary input&gt;"]
@@ -64,7 +64,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 19.1k; with every on-demand file: 33.0k.
+**Prompts:** Always loaded: 19.2k; with every on-demand file: 33.1k.
 
 All start-up questions come in one round after the spec segment's document
 validation and before the first worker (`start-round.md`). A new change asks the
@@ -73,7 +73,7 @@ The expert and publication questions appear only when no flag or setting answers
 
 ```mermaid
 flowchart TD
-    OPEN[["🔗 Start 5: plan-open<br/>plan/cycle.md (10.6k) § Run state"]]
+    OPEN[["🔗 Start 5: plan-open<br/>plan/cycle.md (10.8k) § Run state"]]
     OPEN -->|"cannot open safely"| STOP["Explain the cause and stop"]
     OPEN -->|"fresh / recovered"| FB["Replace or remove feedback.md for this invocation"]
     FB --> ESC["Resolve any pending escalation separately"] --> V[["🔗 spec/coordinator.md (5.5k) Start 1-3: validate the document before dispatch"]]
@@ -116,7 +116,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 140.0k; with every on-demand file: 140.0k.
+**Prompts:** Always loaded: 140.1k; with every on-demand file: 140.1k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -126,7 +126,7 @@ through the native picker.
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-plan<br/>plan/coordinator.md (8.5k)<br/>plan/cycle.md (10.6k)
+    participant C as /sai-plan<br/>plan/coordinator.md (8.5k)<br/>plan/cycle.md (10.8k)
     box rgba(37,99,235,0.12) Subagents
         participant S as sai-1-spec-proposal-worker<br/>spec/worker.md (6.4k)
         participant D as sai-2-design-worker<br/>design/worker.md (5.6k)
@@ -203,12 +203,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.7k; with every on-demand file: 194.3k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.9k; with every on-demand file: 194.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 194.1k chars
+graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 194.2k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (8.5k)
@@ -216,7 +216,7 @@ commands/sai-plan.md  (0.8k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
-    sai/commands/plan/cycle.md  (10.6k)
+    sai/commands/plan/cycle.md  (10.8k)
       sai/policies/obstacle-escalation.md  (6.4k)
       ? sai/commands/plan/validation.md  (6.0k)
     sai/policies/chat-language.md  (3.1k)
@@ -263,7 +263,7 @@ flowchart LR
         N4["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N6["policies/tool-source.md (1.6k)"]
-        N7["🔗 commands/plan/cycle.md (10.6k)<br/>segment cycle"]
+        N7["🔗 commands/plan/cycle.md (10.8k)<br/>segment cycle"]
         N8["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N10["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N11["policies/start-round.md (8.4k)<br/>one start-up question round"]

@@ -238,6 +238,7 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 
 - [0041 — Uniform three-option commit gate across apply.md and commit.md](./0041-uniform-three-option-gate.md)
 - [0042 — Reconcile the "ask every time" authorization principle atomically at the principle layer](./0042-reconcile-authorization-principle-atomically.md)
+- [0169 — The final commit of plan and build carries the root learnings file](./0169-learnings-file-travels-in-the-plan-and-build-final-commit.md) — Supersedes 0163, 0155
 
 ### Subagent dispatch & report contract
 
@@ -318,6 +319,8 @@ This index groups the DDRs in `docs/ddr/` by **command** and by **cross-cutting 
 
 | [0160](./0160-multi-dispatcher-phases-validate-at-the-worker.md) | refs | [adr:0048](../adr/0048-single-source-fast-track-parse-in-body-file.md) |
 | [0168](./0168-stubs-and-tests-are-the-only-interface-source-of-truth.md) | supersedes | [0117b](./0117b-target-state-relocates-into-design-md-as-the-persisted-authoritative-snapshot.md) |
+| [0169](./0169-learnings-file-travels-in-the-plan-and-build-final-commit.md) | supersedes in part | [0163](./0163-learnings-file-is-coordinator-owned-and-promoted-at-every-closing-report.md) |
+| [0169](./0169-learnings-file-travels-in-the-plan-and-build-final-commit.md) | supersedes in part | [0155](./0155-terminal-documentation-set-is-explicit-and-root-aware.md) |
 
 ## Superseded DDRs (historical)
 

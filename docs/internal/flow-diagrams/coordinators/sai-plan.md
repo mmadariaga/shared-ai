@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 55.9k; with every on-demand file: 193.5k. |
+| Size | Always loaded: 56.1k; with every on-demand file: 193.7k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -38,7 +38,7 @@ flowchart TD
 
 ## 2. Start and answers
 
-**Prompts:** Always loaded: 29.1k; with every on-demand file: 49.9k.
+**Prompts:** Always loaded: 29.2k; with every on-demand file: 50.0k.
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ flowchart TD
         S2 -.->|"form: url"| II[["3. issue-import.md (3.6k)<br/>imports a Ready-to-propose issue as a document"]]
         S2 -->|"pasted · reference · name"| S4
         II --> S4["4. The run's input<br/>change name + document? + feedback? + existing artifacts"]
-        S4 --> S5O[["🔗 5. Open the run<br/>plan-open via plan/cycle.md (10.6k)"]]
+        S4 --> S5O[["🔗 5. Open the run<br/>plan-open via plan/cycle.md (10.8k)"]]
         S5O -->|"opening fails"| OPENSTOP["Report the cause and stop"]
         S5O -->|"fresh / recovered"| FB["Replace or remove feedback.md"]
     end
@@ -112,7 +112,7 @@ flowchart TD
         RV -->|passes| FC
         RV -->|fails| SEND
         AQ -->|unanswered| SEND
-        FC>"5. Final commit: direct or consolidate owned temporaries"]
+        FC>"5. Final commit: direct or consolidate owned temporaries<br/>(finalize adds the root SAI_LEARNINGS.md when pending)"]
     end
     FC --> CL
     SEND --> CL
@@ -146,12 +146,12 @@ live in `plan/cycle.md` and `design/coordinator.md`.
 
 ## 4. Session ownership
 
-**Prompts:** Always loaded: 40.6k; with every on-demand file: 40.6k.
+**Prompts:** Always loaded: 40.7k; with every on-demand file: 40.7k.
 
 ```mermaid
 sequenceDiagram
     participant P as sai-plan (main session)<br/>plan/coordinator.md (8.5k)
-    participant R as Run opening<br/>plan/cycle.md (10.6k)
+    participant R as Run opening<br/>plan/cycle.md (10.8k)
     participant S as spec segment<br/>spec/coordinator.md (5.5k)
     participant D as design segment<br/>design/coordinator.md (16.0k)
     P->>R: plan-open plan-{name}
@@ -169,18 +169,18 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 55.9k; with every on-demand file: 193.5k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 56.1k; with every on-demand file: 193.7k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 193.3k chars
+graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 193.4k chars
 sai/commands/plan/coordinator.md  (8.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/tool-source.md  (1.6k)
-  sai/commands/plan/cycle.md  (10.6k)
+  sai/commands/plan/cycle.md  (10.8k)
     sai/policies/obstacle-escalation.md  (6.4k)
     ? sai/commands/plan/validation.md  (6.0k)
   sai/policies/chat-language.md  (3.1k)
@@ -225,7 +225,7 @@ flowchart LR
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N4["policies/tool-source.md (1.6k)"]
-        N5["🔗 commands/plan/cycle.md (10.6k)<br/>segment cycle"]
+        N5["🔗 commands/plan/cycle.md (10.8k)<br/>segment cycle"]
         N6["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N8["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N9["policies/start-round.md (8.4k)<br/>one start-up question round"]

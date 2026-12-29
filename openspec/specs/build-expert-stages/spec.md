@@ -91,7 +91,7 @@ The first pass of the expert stage SHALL read the whole build from the run base 
 
 ### Requirement: Stage changes are attributed by the shared Git proof tool
 
-Around every expert pass, every review-worker turn, every code-owner turn of the review stage, and every correction round of the final verification, the coordinator SHALL take a `snapshot` and classify the turn's delta with `scope` against the product, the report's claimed paths, and the dirty baseline, adopting unreported changes inside the product. A reported change inside the product SHALL be accepted; a reported change outside it SHALL go back to the code owner, which undoes it by editing the file; an unreported change inside the product SHALL be adopted and noted; an unreported change outside the product and the dirty baseline SHALL be neither undone nor committed and SHALL be named in the closing report, without stopping the run. A reported new file that did not exist at the snapshot, is not ignored, and lies in a directory other than the repository root that already holds a product file SHALL be classified in the same `scope` call (`--admit-new`) as in scope, appended to the product, and bound for the stage commit, except on a turn of the implementer as code owner, which writes only the product. Undelivered and invalid expert reports SHALL first go through the shared receiver recovery; only a confirmed failed report or exhausted recovery SHALL restore the stage, through `plan-git.js restore`, to the content preserved before its first pass, for the paths `scope` attributed to the expert, leaving the index, foreign, and baseline-dirty paths unchanged; when that attribution is uncertain, the run SHALL stop without overwriting and without marking the stage handled.
+Around every expert pass, every review-worker turn, every code-owner turn of the review stage, and every correction round of the final verification, the coordinator SHALL take a `snapshot` and classify the turn's delta with `scope` against the product, the report's claimed paths, and the dirty baseline, adopting unreported changes inside the product. A reported change inside the product SHALL be accepted; a reported change outside it SHALL go back to the code owner, which undoes it by editing the file; an unreported change inside the product SHALL be adopted and noted; an unreported change outside the product and the dirty baseline SHALL be neither undone nor committed and SHALL be named in the closing report, without stopping the run, except the root `SAI_LEARNINGS.md`, which SHALL be named too and whose change the final commit SHALL carry. A reported new file that did not exist at the snapshot, is not ignored, and lies in a directory other than the repository root that already holds a product file SHALL be classified in the same `scope` call (`--admit-new`) as in scope, appended to the product, and bound for the stage commit, except on a turn of the implementer as code owner, which writes only the product. Undelivered and invalid expert reports SHALL first go through the shared receiver recovery; only a confirmed failed report or exhausted recovery SHALL restore the stage, through `plan-git.js restore`, to the content preserved before its first pass, for the paths `scope` attributed to the expert, leaving the index, foreign, and baseline-dirty paths unchanged; when that attribution is uncertain, the run SHALL stop without overwriting and without marking the stage handled.
 
 #### Scenario: Review-worker patch outside the product
 
@@ -194,7 +194,7 @@ When the verification still fails after the code owner's last round, or its fix 
 
 ### Requirement: The final commit squashes the temporary commits into one commit
 
-When the final verification passes, the coordinator SHALL make the final commit with the shared Git proof tool's `finalize`, bound to the candidate snapshot of the passing verification run, which is refused when the working tree differs from the tree `finalize` would commit outside the dirty baseline, so the verified tree and the committed tree are the same: it squashes every temporary commit the build directory proves run-owned onto the run base `base_sha`, the commit the run started from and never the merge-base with the parent branch, keeping their committed content, adds the accepted correction paths, and makes one commit with a Conventional Commits message of at most 50 characters, without resetting the branch or pushing. Unrelated staged work SHALL stay staged; a tree changed after the verified snapshot SHALL be refused; an interrupted squash SHALL be completed from its pending record, never repeated; a run with nothing left to commit (`empty`, as on a rerun of an already built change) SHALL complete without a final commit and still reach telemetry, publication, and session close. On a same-run retry whose build directory was recreated, the commits from the run base SHALL be adopted as the run's temporary commits only when each one is the entry at its position in the run's commit ledger, kept in the worktree's Git directory under the run identity and base; a missing ledger or any foreign commit SHALL stop the recovery without rewriting history or touching the index. Each stage checkpoint SHALL refuse a path whose content changed after `scope` accepted it. The dirty-baseline paths and `SAI_LEARNINGS.md` SHALL stay out of it. `build_reset` SHALL follow the final record. The decision records SHALL be created before the final verification and committed through the same tool, so the final commit holds them; only the telemetry commit SHALL follow it.
+When the final verification passes, the coordinator SHALL make the final commit with the shared Git proof tool's `finalize`, bound to the candidate snapshot of the passing verification run, which is refused when the working tree differs from the tree `finalize` would commit outside the dirty baseline, so the verified tree and the committed tree are the same: it squashes every temporary commit the build directory proves run-owned onto the run base `base_sha`, the commit the run started from and never the merge-base with the parent branch, keeping their committed content, adds the accepted correction paths, and makes one commit with a Conventional Commits message of at most 50 characters, without resetting the branch or pushing. Unrelated staged work SHALL stay staged; a tree changed after the verified snapshot SHALL be refused; an interrupted squash SHALL be completed from its pending record, never repeated; a run with nothing left to commit (`empty`, as on a rerun of an already built change with no pending `SAI_LEARNINGS.md` change) SHALL complete without a final commit and still reach telemetry, publication, and session close. On a same-run retry whose build directory was recreated, the commits from the run base SHALL be adopted as the run's temporary commits only when each one is the entry at its position in the run's commit ledger, kept in the worktree's Git directory under the run identity and base; a missing ledger or any foreign commit SHALL stop the recovery without rewriting history or touching the index. Each stage checkpoint SHALL refuse a path whose content changed after `scope` accepted it. The dirty-baseline paths SHALL stay out of it, and the root `SAI_LEARNINGS.md` SHALL join it with its pending change (an edit, a creation, or a deletion), even when the dirty baseline protects it. That change alone SHALL be enough for a final commit. The candidate snapshot SHALL include it, so it never causes `candidate-mismatch`. A `SAI_LEARNINGS.md` the project ignores SHALL stay out without stopping the run, a staged version that differs from both `HEAD` and the working tree SHALL be refused as `staged-conflict`, and an edit made after the final commit SHALL stay uncommitted while a repeated `finalize` answers `existing`. `build_reset` SHALL follow the final record. The decision records SHALL be created before the final verification and committed through the same tool, so the final commit holds them; only the telemetry commit SHALL follow it.
 
 #### Scenario: Passing run leaves one final commit
 
@@ -205,6 +205,36 @@ When the final verification passes, the coordinator SHALL make the final commit 
 
 - **WHEN** the user staged an unrelated file before the final commit
 - **THEN** the final commit leaves it out and it stays staged with the same bytes
+
+#### Scenario: Learnings written by the build join the final commit
+
+- **WHEN** the build created the root `SAI_LEARNINGS.md`, or added, corrected, or deleted entries of it
+- **THEN** the candidate snapshot passes and the final commit holds the file's pending change
+
+#### Scenario: Learnings modified before the run join its final commit
+
+- **WHEN** the root `SAI_LEARNINGS.md` was already modified before the run started, so the dirty baseline lists it
+- **THEN** the final commit of that run holds the file's pending change, and every other dirty-baseline path stays uncommitted
+
+#### Scenario: A staged deletion of the learnings file is committed
+
+- **WHEN** the root `SAI_LEARNINGS.md` is deleted and the deletion is already staged
+- **THEN** the candidate snapshot passes and the final commit deletes the file
+
+#### Scenario: An ignored learnings file stays out
+
+- **WHEN** the project ignores `SAI_LEARNINGS.md` in git
+- **THEN** the final commit leaves the file out and the run ends normally
+
+#### Scenario: Learnings are the only pending change
+
+- **WHEN** a rerun of an already built change finds `SAI_LEARNINGS.md` as the only pending change
+- **THEN** the run makes its final commit with that file alone instead of answering `empty`
+
+#### Scenario: A stopped run leaves the learnings for the retry
+
+- **WHEN** the run stops before its final commit with `SAI_LEARNINGS.md` modified
+- **THEN** the file stays modified and uncommitted, and the final commit of the retry includes it
 
 ### Requirement: The stage product excludes bookkeeping and test paths
 

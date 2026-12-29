@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 83.1k; with every on-demand file: 273.0k. |
+| Size | Always loaded: 83.3k; with every on-demand file: 274.3k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -22,18 +22,18 @@ emitted, and the Close ended with `Deep review done.`.
 
 ## 1. Segments
 
-**Prompts:** Always loaded: 29.4k; with every on-demand file: 80.7k.
+**Prompts:** Always loaded: 29.5k; with every on-demand file: 81.6k.
 
 ```mermaid
 flowchart TD
-    subgraph SEG["coordinator.md (25.3k) › § Segments"]
+    subgraph SEG["coordinator.md (25.5k) › § Segments"]
         G1[["🔗 1. Review segment<br/>review/coordinator.md (4.1k): review.md"]]
         G1 -->|"outcome: no-changes"| CLOSE
         G1 --> G2[["🔗 2. Triage (section 2)"]]
         G2 --> G3[["🔗 3. Audits, in parallel (section 2)"]]
         G3 --> G4[["🔗 4. Assessment pass (section 3)"]]
         G4 -->|"no open fixable finding"| G7
-        G4 --> G5[["🔗 5. Implement segment as the fix segment<br/>implement/coordinator.md (51.3k), Composition reports"]]
+        G4 --> G5[["🔗 5. Implement segment as the fix segment<br/>implement/coordinator.md (52.1k), Composition reports"]]
         G5 --> G6[["🔗 6. Expert stage (section 4)"]]
         G6 --> G7[["🔗 7. Decision records and final verification (section 4)"]]
         G7 --> CLOSE["§ Close<br/>one report · Deep review done."]
@@ -54,11 +54,11 @@ temporary commits. Each segment's own closing line is replaced by the Close.
 
 ## 2. Triage and audits
 
-**Prompts:** Always loaded: 25.3k; with every on-demand file: 29.9k.
+**Prompts:** Always loaded: 25.5k; with every on-demand file: 30.1k.
 
 ```mermaid
 flowchart TD
-    subgraph TR["coordinator.md (25.3k) › § Triage"]
+    subgraph TR["coordinator.md (25.5k) › § Triage"]
         T1>"lint.js review-report review.md --json<br/>surface_touched: security, performance, accessibility"]
         T1 --> T2{"Yes / No / illegible"}
         T2 -->|"Yes and selected at Start"| ACT["Activated, fixed order:<br/>security → performance → accessibility"]
@@ -66,7 +66,7 @@ flowchart TD
         T1 -->|"review.md missing, none legible"| EC["¶ Error close (end, no closing line)"]
     end
     ACT --> URL
-    subgraph AU["coordinator.md (25.3k) › § Audits"]
+    subgraph AU["coordinator.md (25.5k) › § Audits"]
         URL(["¶ Accessibility URL<br/>url_pending, not --unattended"])
         URL --> PC["🔗 audit/coordinator.md (4.6k), loaded on demand<br/>§ Parallel cycles · one binding per audit ·<br/>all creations in one same-turn batch"]
         PC --> WK["🔗 sai-5-security-worker · sai-6-performance-worker ·<br/>sai-7-accessibility-worker run in parallel"]
@@ -88,7 +88,7 @@ flowchart TD
 
 ## 3. Assessment pass
 
-**Prompts:** Always loaded: 35.3k; with every on-demand file: 35.3k.
+**Prompts:** Always loaded: 35.4k; with every on-demand file: 35.4k.
 
 The reports of the run are `review.md` plus each audit that completed (or whose
 report a rerun reused). `finding-marks.js` reads their finding states and checks
@@ -96,13 +96,13 @@ the Assessment marks.
 
 ```mermaid
 flowchart TD
-    subgraph FX["coordinator.md (25.3k) › § Fixing"]
+    subgraph FX["coordinator.md (25.5k) › § Fixing"]
         LS>"finding-marks.js list --report … --json<br/>counts.fixable = 0 → final commit"]
         LS --> ST>"¶ Startable check<br/>file-manifest.js startable --json --cwd <project-root>"]
         ST -->|"ok: false"| CL["🔗 Final commit only (section 4)<br/>Close prints the tool's message"]
     end
     ST -->|"ok: true"| ANS
-    subgraph AP["coordinator.md (25.3k) › § Fixing › § Assessment pass"]
+    subgraph AP["coordinator.md (25.5k) › § Fixing › § Assessment pass"]
         ANS{"Applied expert answer"}
         ANS -->|no| SELF["¶ Under no<br/>coordinator judges each unmarked fixable finding"]
         ANS -->|"auto / ask"| E1>"1. plan-git.js snapshot --preserve-file assessment-reports.txt"]
@@ -139,28 +139,28 @@ to its own pass.
 
 ## 4. Fix, expert stage, and final commit
 
-**Prompts:** Always loaded: 59.7k; with every on-demand file: 116.1k.
+**Prompts:** Always loaded: 60.2k; with every on-demand file: 117.3k.
 
 ```mermaid
 flowchart TD
-    subgraph FS["coordinator.md (25.3k) › § Fixing › § Fix segment"]
-        F1["🔗 implement/coordinator.md (51.3k), loaded on demand<br/>build-open fix with held generation and scoped reports"]
+    subgraph FS["coordinator.md (25.5k) › § Fixing › § Fix segment"]
+        F1["🔗 implement/coordinator.md (52.1k), loaded on demand<br/>build-open fix with held generation and scoped reports"]
         F1 --> F2["Implement takes the opening verdict, Composition reports,<br/>and the resolved parent_branch · FIXED marks · ratings block ·<br/>step commits through plan-git.js --build-dir"]
     end
     F2 -->|fix completed| XS
-    subgraph EX["coordinator.md (25.3k) › § Expert stage"]
+    subgraph EX["coordinator.md (25.5k) › § Expert stage"]
         XS{"Applied answer"}
         XS -->|no| SK[("expert_checkpoint skipped")]
-        XS -->|"auto / ask"| XR["🔗 build/expert-checkpoint.md (17.3k), loaded on demand<br/>§ Diff and paths · § Workers · § Expert stage · § Expert procedures<br/>expert vs the kept sai-3-green-worker · no review stage"]
+        XS -->|"auto / ask"| XR["🔗 build/expert-checkpoint.md (17.4k), loaded on demand<br/>§ Diff and paths · § Workers · § Expert stage · § Expert procedures<br/>expert vs the kept sai-3-green-worker · no review stage"]
         XR --> XD[("checkpoint expert stage · expert_checkpoint done<br/>empty product → skipped")]
     end
     SK & XD --> D1
-    subgraph DF["coordinator.md (25.3k) › § Decision records and final commit"]
+    subgraph DF["coordinator.md (25.5k) › § Decision records and final commit"]
         D1["1. Decision records (only when segment 5 ran)<br/>decision-record-creation.md (5.1k), loaded on demand · checkpoint"]
-        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (17.1k), loaded on demand<br/>§ Final verification and final commit · final-paths.txt<br/>full suite only if production changed (E9)"]
+        D1 --> D2["🔗 2. Final verification and final commit<br/>build/coordinator.md (17.3k), loaded on demand<br/>§ Final verification and final commit · final-paths.txt<br/>full suite only if production changed (E9)"]
         D2 --> D3[("plan-git.js finalize · emit build_reset")]
     end
-    REJECT["No fix segment ran"] --> D4>"plan-git.js finalize --paths-file final-paths.txt<br/>(reports alone, no verification)"]
+    REJECT["No fix segment ran"] --> D4>"plan-git.js finalize --paths-file final-paths.txt<br/>(reports and the root SAI_LEARNINGS.md when pending, no verification)"]
     D4 --> D3
     classDef subagent stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5
     class XR,D2 subagent
@@ -178,11 +178,11 @@ snapshot and `finalize` see the same tree.
 
 ## 5. Re-entry
 
-**Prompts:** Always loaded: 25.3k; with every on-demand file: 25.3k.
+**Prompts:** Always loaded: 25.5k; with every on-demand file: 25.5k.
 
 ```mermaid
 flowchart TD
-    subgraph RE["coordinator.md (25.3k) › § Re-entry"]
+    subgraph RE["coordinator.md (25.5k) › § Re-entry"]
         R1["1. Answer and base<br/>reused (implement-inspect, build-open)"]
         R1 --> R2{"2. Review<br/>lint.js review-report: legible?"}
         R2 -->|yes| R3["reuse it, no review"]
@@ -199,13 +199,13 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.1k; with every on-demand file: 273.0k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.3k; with every on-demand file: 274.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 28 conditional, 4 skills, 0 unresolved, 272.9k chars
-sai/commands/deep-review/coordinator.md  (25.3k)
+graph: 1 entries, 40 nodes, 28 conditional, 4 skills, 0 unresolved, 274.1k chars
+sai/commands/deep-review/coordinator.md  (25.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
@@ -226,7 +226,7 @@ sai/commands/deep-review/coordinator.md  (25.3k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
   ? sai/commands/audit/coordinator.md  (4.6k)
-  ? sai/commands/implement/coordinator.md  (51.3k)
+  ? sai/commands/implement/coordinator.md  (52.1k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
     ? sai/policies/test-execution.md  (16.8k)
@@ -240,8 +240,8 @@ sai/commands/deep-review/coordinator.md  (25.3k)
     ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/sai-learnings-format.md  (6.9k)
     ? sai/policies/decision-record-creation.md  (5.1k)
-  ? sai/commands/build/expert-checkpoint.md  (17.3k)
-  ? sai/commands/build/coordinator.md  (17.1k)
+  ? sai/commands/build/expert-checkpoint.md  (17.4k)
+  ? sai/commands/build/coordinator.md  (17.3k)
     ? sai/policies/unattended-run.md  (2.4k)
     ? sai/policies/publication-answer.md  (3.4k)
     ? sai/policies/question-rounds.md  (2.4k)
@@ -253,7 +253,7 @@ sai/commands/deep-review/coordinator.md  (25.3k)
 
 ```mermaid
 flowchart LR
-    N0["commands/deep-review/coordinator.md (25.3k)<br/>deep-review card"]
+    N0["commands/deep-review/coordinator.md (25.5k)<br/>deep-review card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -277,7 +277,7 @@ flowchart LR
         N18["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N19["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N20["🔗 commands/audit/coordinator.md (4.6k)<br/>audit cycle"]
-        N21["🔗 commands/implement/coordinator.md (51.3k)<br/>implement segment"]
+        N21["🔗 commands/implement/coordinator.md (52.1k)<br/>implement segment"]
         N22["🔗 budget-executor skill"]
         N23["🔗 budget-explorer skill"]
         N24["policies/test-execution.md (16.8k)<br/>choose, run, classify tests"]
@@ -291,8 +291,8 @@ flowchart LR
         N32["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N33["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N34["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
-        N35["🔗 commands/build/expert-checkpoint.md (17.3k)<br/>expert and review stages"]
-        N36["🔗 commands/build/coordinator.md (17.1k)<br/>build card"]
+        N35["🔗 commands/build/expert-checkpoint.md (17.4k)<br/>expert and review stages"]
+        N36["🔗 commands/build/coordinator.md (17.3k)<br/>build card"]
         N37["policies/unattended-run.md (2.4k)"]
         N38["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
         N39["policies/question-rounds.md (2.4k)"]
