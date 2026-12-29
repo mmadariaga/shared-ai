@@ -42,7 +42,7 @@ The implement coordinator SHALL accept a caller-supplied accepted `change_name`,
 #### Scenario: Deep Review refuses before Assessment
 
 - **WHEN** `/sai-deep-review` has a fixable finding on a change that lacks `tasks.md` or has neither specs nor `skip_specs: true`
-- **THEN** it runs no Assessment pass and no fix segment, finalizes the review and audit reports alone, and prints the tool's message at Close
+- **THEN** it runs no Assessment pass and no fix segment, finalizes the review and audit reports with no code change, and the root `SAI_LEARNINGS.md` when it has a pending change, and prints the tool's message at Close
 
 #### Scenario: A closure-only plan is startable
 

@@ -848,3 +848,140 @@ test('Deep Review with no fix: the final squash of the reports alone needs no sn
     cleanup(root, dir);
   }
 });
+
+test('the final build commit carries a learnings file the build creates, and its verified candidate passes (E1, E2)', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'module.exports = 2;\n');
+    checkpoint(root, dir, ['src/cart.js'], 'feat(cart): two');
+    write(root, 'SAI_LEARNINGS.md', '## Test Command\n- npm test\n');
+    const verified = tool(['snapshot', '--build-dir', dir, '--candidate', '--json', '--cwd', root]);
+    assert.equal(verified.payload.verdict, 'recorded', verified.stdout);
+    const final = tool(['finalize', '--build-dir', dir, '--base', base, '--snapshot', verified.payload.snapshot,
+      '--message', 'feat(cart): two', '--json', '--cwd', root]);
+    assert.equal(final.payload.verdict, 'committed', final.stdout);
+    assert.equal(git(root, ['show', 'HEAD:SAI_LEARNINGS.md']), '## Test Command\n- npm test\n');
+    assert.equal(git(root, ['status', '--porcelain']).trim(), '');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a learnings edit made before the run is committed, and a later edit leaves the recorded commit existing (E3, E9)', () => {
+  const root = makeRepo();
+  write(root, 'SAI_LEARNINGS.md', 'manual entry\n');
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'module.exports = 3;\n');
+    checkpoint(root, dir, ['src/cart.js'], 'feat(cart): three');
+    const committed = tool(['finalize', '--build-dir', dir, '--base', base, '--message', 'feat(cart): three', '--json', '--cwd', root]);
+    assert.equal(committed.payload.verdict, 'committed', committed.stdout);
+    assert.equal(git(root, ['show', 'HEAD:SAI_LEARNINGS.md']), 'manual entry\n');
+    write(root, 'SAI_LEARNINGS.md', 'edited after the commit\n');
+    const again = tool(['finalize', '--build-dir', dir, '--base', base, '--message', 'feat(cart): three', '--json', '--cwd', root]);
+    assert.equal(again.payload.verdict, 'existing', again.stdout);
+    assert.equal(git(root, ['show', 'HEAD:SAI_LEARNINGS.md']), 'manual entry\n');
+    assert.equal(git(root, ['status', '--porcelain', '--', 'SAI_LEARNINGS.md']).trim(), 'M SAI_LEARNINGS.md');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a learnings file the project ignores stays out of the final commit (E4)', () => {
+  const root = makeRepo();
+  write(root, '.gitignore', '*.log\nSAI_LEARNINGS.md\n');
+  git(root, ['commit', '-q', '-am', 'ignore learnings']);
+  write(root, 'SAI_LEARNINGS.md', 'local only\n');
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'module.exports = 4;\n');
+    checkpoint(root, dir, ['src/cart.js'], 'feat(cart): four');
+    const final = tool(['finalize', '--build-dir', dir, '--base', base, '--message', 'feat(cart): four', '--json', '--cwd', root]);
+    assert.equal(final.payload.verdict, 'committed', final.stdout);
+    assert.equal(git(root, ['ls-tree', 'HEAD', '--', 'SAI_LEARNINGS.md']).trim(), '');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a learnings file deleted before the final commit is deleted by it (E8)', () => {
+  const root = makeRepo();
+  write(root, 'SAI_LEARNINGS.md', 'obsolete\n');
+  git(root, ['add', 'SAI_LEARNINGS.md']);
+  git(root, ['commit', '-q', '-m', 'learnings']);
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'src/cart.js', 'module.exports = 5;\n');
+    checkpoint(root, dir, ['src/cart.js'], 'feat(cart): five');
+    git(root, ['rm', '-q', 'SAI_LEARNINGS.md']);
+    const verified = tool(['snapshot', '--build-dir', dir, '--candidate', '--json', '--cwd', root]);
+    assert.equal(verified.payload.verdict, 'recorded', verified.stdout);
+    const final = tool(['finalize', '--build-dir', dir, '--base', base, '--snapshot', verified.payload.snapshot,
+      '--message', 'feat(cart): five', '--json', '--cwd', root]);
+    assert.equal(final.payload.verdict, 'committed', final.stdout);
+    assert.equal(git(root, ['ls-tree', 'HEAD', '--', 'SAI_LEARNINGS.md']).trim(), '');
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a learnings file that is the only pending change makes its own final commit (E10)', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    write(root, 'SAI_LEARNINGS.md', '## Stack\n- node 22\n');
+    const final = tool(['finalize', '--build-dir', dir, '--base', base, '--message', 'docs(learnings): add facts', '--json', '--cwd', root]);
+    assert.equal(final.payload.verdict, 'committed', final.stdout);
+    assert.deepEqual(final.payload.paths, ['SAI_LEARNINGS.md']);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('a staged learnings version that differs from both HEAD and the working tree still refuses (E6)', () => {
+  const root = makeRepo();
+  write(root, 'SAI_LEARNINGS.md', 'staged version\n');
+  git(root, ['add', 'SAI_LEARNINGS.md']);
+  write(root, 'SAI_LEARNINGS.md', 'working version\n');
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    const refused = tool(['finalize', '--build-dir', dir, '--base', base, '--message', 'docs(learnings): x', '--json', '--cwd', root]);
+    assert.equal(refused.payload.reason, 'staged-conflict', refused.stdout);
+    assert.equal(head(root), base);
+  } finally {
+    cleanup(root, dir);
+  }
+});
+
+test('the Deep Review report commit also carries a learnings edit (E7)', () => {
+  const root = makeRepo();
+  const dir = makeBuild(root);
+  try {
+    const base = head(root);
+    baseline(root, dir);
+    const review = 'openspec/changes/demo/review.md';
+    write(root, review, 'Summary: Critical=0 High=0 Medium=0 Low=0 Questions=0\n');
+    checkpoint(root, dir, [review], 'chore(deep-review): temporary commit of review');
+    write(root, 'SAI_LEARNINGS.md', '## Stack\n- node 22\n');
+    const final = tool(['finalize', '--build-dir', dir, '--base', base, '--paths-file', lines(dir, 'final-paths.txt', [review]),
+      '--message', 'docs(review): add the deep review', '--json', '--cwd', root]);
+    assert.equal(final.payload.verdict, 'committed', final.stdout);
+    assert.equal(git(root, ['show', 'HEAD:SAI_LEARNINGS.md']), '## Stack\n- node 22\n');
+    assert.equal(git(root, ['rev-parse', 'HEAD^']).trim(), base);
+  } finally {
+    cleanup(root, dir);
+  }
+});

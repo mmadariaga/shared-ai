@@ -49,6 +49,11 @@
  *   - a ref moves only through `git update-ref` with its expected old value;
  *   - the pending record identifies the exact commit before the ref moves, so
  *     recovery does not repeat the commit or adopt someone else's.
+ *   - the root SAI_LEARNINGS.md is the one exception to the dirty baseline, and
+ *     only in `finalize` and `snapshot --candidate`: its pending change (an edit,
+ *     a creation, or a deletion) joins the final commit even when the baseline
+ *     protects it, so a learning travels with the change that proved it. The
+ *     checkpoints, scope, and restore keep the protection.
  *
  * Sub-commands (`baseline`, `checkpoint`, `snapshot`, `scope`, `finalize`), their
  * verdicts and exit codes are declared once in `USAGE` below and printed by
@@ -68,6 +73,9 @@ const SP = 'node sai/tools/plan-git.js';
 const BASE_FILE = 'base.txt';
 const WORKTREE_FILE = 'worktree.txt';
 const BASELINE_FILE = 'plan-git-baseline.json';
+// The root learnings file: the final commits of Plan and Build carry its pending change even when the
+// dirty baseline protects it (see learningsCandidates). No other command or path gets this exception.
+const LEARNINGS_FILE = 'SAI_LEARNINGS.md';
 const SNAPSHOT_FILE = 'plan-git-snapshot.json';
 const CHECKPOINTS_FILE = 'plan-git-checkpoints.json';
 const PENDING_FILE = 'plan-git-pending.json';
@@ -756,15 +764,45 @@ function expandCandidate(root, candidate) {
   return gitOutput(['ls-files', '-z', '--', candidate], root, 'git ls-files').split('\0').filter(Boolean);
 }
 
+/** The `{ mode, oid }` entry of `relative` in `commit`, or null when the commit does not hold it. */
+function committedEntry(root, commit, relative) {
+  const result = git(['ls-tree', '-z', commit, '--', relative], root);
+  if (result.status !== 0) return null;
+  const field = result.stdout.split('\0').find(Boolean);
+  if (!field) return null;
+  const tab = field.indexOf('\t');
+  const [mode, , oid] = field.slice(0, tab).split(' ');
+  return { mode, oid };
+}
+
+/**
+ * The root learnings file as a candidate of `finalize` and of the build candidate
+ * tree: it counts only when its working-tree or index identity differs from HEAD.
+ * A file the project ignores never counts, even force-added or just untracked with
+ * its content kept on disk; only a tracked file, or its deletion, escapes the rule.
+ */
+function learningsCandidates(root) {
+  const head = headIdentity(root, [LEARNINGS_FILE]).get(LEARNINGS_FILE) ?? null;
+  const staged = stagedIdentity(root, [LEARNINGS_FILE]).get(LEARNINGS_FILE) ?? null;
+  const working = workingIdentity(root, [LEARNINGS_FILE]).get(LEARNINGS_FILE) ?? null;
+  if (staged === head && working === head) return [];
+  const untracked = head === null || (staged === null && working !== null);
+  // Called without git(): check-ignore rejects --literal-pathspecs, and this fixed name holds no magic.
+  if (untracked && spawnSync('git', ['check-ignore', '-q', '--no-index', '--', LEARNINGS_FILE], { cwd: root, windowsHide: true }).status === 0) return [];
+  return [LEARNINGS_FILE];
+}
+
 /**
  * The files of the given candidates that the run may stage: not protected by
- * the baseline, not ignored by the project, and present or tracked.
+ * the baseline (except the `exempt` paths), not ignored by the project, and
+ * present, tracked, or a staged deletion of a path HEAD holds.
  */
-function stageableFiles(root, candidates, record) {
+function stageableFiles(root, candidates, record, exempt = []) {
   const absent = [];
   const expanded = [];
   for (const candidate of candidates) {
-    const files = expandCandidate(root, candidate);
+    let files = expandCandidate(root, candidate);
+    if (files.length === 0 && exempt.includes(candidate) && headIdentity(root, [candidate]).has(candidate)) files = [candidate];
     if (files.length === 0) {
       absent.push(candidate);
       continue;
@@ -781,7 +819,7 @@ function stageableFiles(root, candidates, record) {
       ignoredPaths.push(relative);
       continue;
     }
-    if (isProtected(record, relative)) {
+    if (isProtected(record, relative) && !exempt.includes(relative)) {
       protectedPaths.push(relative);
       continue;
     }
@@ -881,8 +919,11 @@ function treeDelta(root, beforeTree, afterTree) {
  * in a private index under the run directory: the real index and the working
  * tree are never written by this call. The private index lives until the
  * callback ends, so a commit created inside it runs the repository's hooks.
+ * `pins` sets paths to a given index entry (`{ path, entry }`, entry null for
+ * an absent path) after the working-tree files, so a recorded tree can be
+ * rebuilt with a path held at its committed content.
  */
-function withPrivateIndex(run, parent, files, callback) {
+function withPrivateIndex(run, parent, files, callback, pins = []) {
   const root = run.worktree;
   const directory = fs.mkdtempSync(path.join(run.dir, 'index-'));
   try {
@@ -891,6 +932,10 @@ function withPrivateIndex(run, parent, files, callback) {
     for (const relative of files) {
       const present = fs.lstatSync(path.join(root, relative), { throwIfNoEntry: false });
       if (present) gitOutput(['add', '-A', '--', relative], root, 'git add', env);
+      else gitOutput(['update-index', '--force-remove', '--', relative], root, 'git update-index', env);
+    }
+    for (const { path: relative, entry } of pins) {
+      if (entry) gitOutput(['update-index', '--add', '--cacheinfo', entry.mode, entry.oid, relative], root, 'git update-index', env);
       else gitOutput(['update-index', '--force-remove', '--', relative], root, 'git update-index', env);
     }
     const tree = gitOutput(['write-tree'], root, 'git write-tree', env).trim();
@@ -1177,8 +1222,9 @@ function candidateTree(run, paths) {
   const last = owned.length > 0 ? owned[owned.length - 1].commit : run.base;
   const head = headOf(root);
   if (head !== last) throw new Refusal('head-moved', { base: run.base, head, expected: last, unproven: commitsBetween(root, last, head) });
-  const staged = stageableFiles(root, paths, record);
-  assertAccepted(run, staged.files);
+  const learnings = learningsCandidates(root);
+  const staged = stageableFiles(root, unique([...paths, ...learnings]), record, learnings);
+  assertAccepted(run, staged.files.filter((relative) => !learnings.includes(relative)));
   const tree = withPrivateIndex(run, last, staged.files, ({ tree: built }) => built);
   const inTree = new Set(gitOutput(['ls-tree', '-r', '--name-only', '-z', tree], root, 'git ls-tree').split('\0').filter(Boolean));
   // Tracked paths and the candidate's own files only: an untracked file the commit never
@@ -1186,7 +1232,7 @@ function candidateTree(run, paths) {
   const suspects = unique([
     ...gitOutput(['diff', '--name-only', '-z', '--no-renames', tree, '--'], root, 'git diff').split('\0').filter(Boolean),
     ...gitOutput(['ls-files', '-z', '--others', '--exclude-standard'], root, 'git ls-files --others').split('\0').filter((relative) => relative && inTree.has(relative)),
-  ]).filter((relative) => !isProtected(record, relative));
+  ]).filter((relative) => (relative === LEARNINGS_FILE ? learnings.includes(relative) : !isProtected(record, relative)));
   const committed = new Map();
   if (suspects.length > 0) {
     for (const field of gitOutput(['ls-tree', '-r', '-z', tree, '--', ...suspects], root, 'git ls-tree').split('\0')) {
@@ -1509,17 +1555,21 @@ function finalize({ run, planPaths, tests, message, token }) {
   // Build mode keeps the committed content of its temporary commits, as a soft
   // reset would, and applies the working-tree content of the given paths only.
   const ownedPaths = build ? unique((readCheckpoints(run).record.checkpoints || []).flatMap((entry) => (entry && entry.paths) || [])) : [];
-  const allowed = unique([...given, ...ownedPaths]);
-  const staged = stageableFiles(root, build ? given : allowed, record);
+  const learnings = learningsCandidates(root);
+  const allowed = unique([...given, ...ownedPaths, ...learnings]);
+  const staged = stageableFiles(root, build ? unique([...given, ...learnings]) : allowed, record, learnings);
   const parentTree = treeOf(root, run.base);
   const head = headOf(root);
 
   // A recorded final commit still in place, over the same tree, is the answer to a repeated call.
+  // The learnings file is held at its recorded content, so a later edit of it does not move the tree.
   const recorded = readFinal(run);
   if (recorded && recorded.commit && head === recorded.commit) {
+    const pins = [{ path: LEARNINGS_FILE, entry: committedEntry(root, recorded.commit, LEARNINGS_FILE) }];
+    const eligible = staged.files.filter((relative) => !learnings.includes(relative));
     const recordedTree = build
-      ? withPrivateIndex(run, recorded.commit, staged.files, ({ tree }) => tree)
-      : withPrivateIndex(run, run.base, unique([...staged.files, ...(recorded.paths || [])]), ({ tree }) => tree);
+      ? withPrivateIndex(run, recorded.commit, eligible, ({ tree }) => tree, pins)
+      : withPrivateIndex(run, run.base, unique([...eligible, ...(recorded.paths || []).filter((relative) => relative !== LEARNINGS_FILE)]), ({ tree }) => tree, pins);
     if (recordedTree !== recorded.tree) {
       throw new Refusal('head-moved', { head, recorded: recorded.commit, base: run.base, detail: 'the recorded final commit is in place and the eligible tree moved since' });
     }
@@ -1604,7 +1654,7 @@ function finalize({ run, planPaths, tests, message, token }) {
   const verified = token ? readSnapshot(run, token) : null;
   if (verified) assertVerifiedSnapshot(run, verified);
 
-  if (build) assertAccepted(run, staged.files);
+  if (build) assertAccepted(run, staged.files.filter((relative) => !learnings.includes(relative)));
   const inspected = inspectCandidates(root, staged.files, record);
   if (inspected.conflicts.length > 0) {
     throw new Refusal('staged-conflict', {
@@ -1710,7 +1760,7 @@ const USAGE = {
       ],
       notes: [
         'Plan: records the status and content of every dirty path once per run and reports recorded; a second call reports existing and writes nothing.',
-        'Plan: every path already dirty before the run, and every ignored path, becomes protected: no commit of the run may stage it, even when it becomes a candidate later in the run.',
+        'Plan: every path already dirty before the run, and every ignored path, becomes protected: no commit of the run may stage it, even when it becomes a candidate later in the run. The one exception, in every mode, is the root SAI_LEARNINGS.md in finalize and snapshot --candidate (see finalize --help).',
         'Plan: reads a legacy baseline-dirty.txt already present in the run directory, so a recovered run keeps its protection.',
         'Implement and Build: records --base as the commit the temporary commits chain from, and protects every path of the --dirty-baseline files (default: baseline-dirty.txt of the build directory). A later call, a retried build included, reports existing with the recorded base and ignores its own --base and --adopt-head.',
         '--adopt-head (Build) records the commits from --base to HEAD as owned temporary commits when the record is new (a same-run retry whose build directory was recreated). Each commit must be the entry at its position in the run\'s commit ledger, which checkpoint keeps in the worktree\'s Git directory under the run identity of the build directory; a missing ledger, a foreign or reordered commit, or a merge is refused and nothing is rewritten.',
@@ -1755,7 +1805,7 @@ const USAGE = {
         'Call it before every intervention, then pass the token to scope after it.',
         '--json reports modified_count and preserved_count, the number of paths each list holds, instead of the lists; the lists stay in the snapshot record on disk.',
         '--preserve-file (build mode) stores the current content and index entry of each listed path, so restore can bring it back; --keep-preserved keeps the entries of the previous snapshot, the earliest content winning, for a stage of several passes.',
-        '--candidate (build mode) builds the tree finalize would commit (the last owned temporary commit plus the --paths-file paths) and refuses with candidate-mismatch when a tracked or candidate path outside the dirty baseline differs from it in the working tree (an untracked file the commit never holds does not count); take it right before the verification run, and pass its token to finalize.',
+        '--candidate (build mode) builds the tree finalize would commit (the last owned temporary commit plus the --paths-file paths) and refuses with candidate-mismatch when a tracked or candidate path outside the dirty baseline differs from it in the working tree (an untracked file the commit never holds does not count), and the root SAI_LEARNINGS.md is part of that candidate with its pending change, so its edit never causes the mismatch; take it right before the verification run, and pass its token to finalize.',
       ],
       examples: [
         `${SP} snapshot --run-dir ${PLAN_RUN} --json --cwd /path/to/project`,
@@ -1840,6 +1890,7 @@ const USAGE = {
         'Plan: include checkpoint paths and any approved new tests. With proven temporary commits it consolidates them onto the recorded base; with none it commits directly.',
         'Implement and Build: squashes every proven temporary commit of the build directory onto the recorded base, keeping their committed content, and adds the working-tree content of the --paths-file paths (the correction paths left uncommitted). --base, when given, must equal the recorded base.',
         'Refuses with head-moved, provenance, staged-conflict or base-mismatch when a safety check fails, leaving the repository as it was. Unrelated staged work stays staged.',
+        'The root SAI_LEARNINGS.md joins the commit with its pending change (an edit, a creation or a deletion) even when the dirty baseline protects it, in Plan and Build alike; a learning travels with the change that proved it. Every other protected path stays out. A SAI_LEARNINGS.md the project ignores stays out too, and an edit made after the final commit waits for the next run: a repeated call still reports existing.',
         'Makes no empty commit. If the eligible final tree equals the base, any proven owned temporary chain is retired without a new commit.',
         'Reports existing when the recorded final commit is still in place over the same tree, and uncertain when a commit exists but its index synchronization did not finish; a repeated call answers from the recorded result.',
       ],

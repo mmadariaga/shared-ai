@@ -62,7 +62,7 @@ For a diff scope (no `--full`, and no `--path` without `--parent-branch`), `invo
 
 ### Requirement: A change that cannot start implement is reviewed but not fixed
 
-Before Assessment, `/sai-deep-review` SHALL run the shared read-only `file-manifest.js startable <change-name> --json --cwd <project-root>` check on the resolved change. On refusal it SHALL skip Assessment, fixing and the expert stage, commit the review and audit reports alone, and print the tool's saved `message` after the summary.
+Before Assessment, `/sai-deep-review` SHALL run the shared read-only `file-manifest.js startable <change-name> --json --cwd <project-root>` check on the resolved change. On refusal it SHALL skip Assessment, fixing and the expert stage, commit the review and audit reports with no code change, and the root `SAI_LEARNINGS.md` when it has a pending change, and print the tool's saved `message` after the summary.
 
 #### Scenario: Change without tasks.md
 
@@ -201,7 +201,7 @@ Before the review segment can commit, `/sai-deep-review` SHALL call `sai-state b
 
 ### Requirement: Temporary commits squash into one final commit
 
-`/sai-deep-review` SHALL record the squash base before its review segment commits anything. Every commit of the run before its close SHALL be a temporary commit with the subject `chore(deep-review): temporary commit of <review|security|performance|accessibility|assessment|expert stage>`. Every commit SHALL go through `plan-git.js` on the run's build directory: each temporary commit with `checkpoint`, the final commit with `finalize --base <recorded base>`. A completed run SHALL end with one local final commit that squashes the run from the recorded base and holds the reports, the marks, the inherent-risk ratings block of `review.md`, the decision records, and the product paths. A change the user had staged that the run did not make SHALL NOT stop the final commit: it stays staged and out of it. A rerun SHALL take the recorded base. A report that git ignores SHALL stay on disk uncommitted and out of the final commit. While the audit workers run in parallel, the coordinator SHALL issue every `sai-state` call and every commit one at a time, in the fixed order security, performance, accessibility. Nothing SHALL be pushed, and only the fix segment and the expert stage SHALL change code.
+`/sai-deep-review` SHALL record the squash base before its review segment commits anything. Every commit of the run before its close SHALL be a temporary commit with the subject `chore(deep-review): temporary commit of <review|security|performance|accessibility|assessment|expert stage>`. Every commit SHALL go through `plan-git.js` on the run's build directory: each temporary commit with `checkpoint`, the final commit with `finalize --base <recorded base>`. A completed run SHALL end with one local final commit that squashes the run from the recorded base and holds the reports, the marks, the inherent-risk ratings block of `review.md`, the decision records, the product paths, and the root `SAI_LEARNINGS.md` with its pending change even when the dirty baseline protects it, also when no fix segment ran and the commit otherwise holds only the reports. A change the user had staged that the run did not make SHALL NOT stop the final commit: it stays staged and out of it. A rerun SHALL take the recorded base. A report that git ignores SHALL stay on disk uncommitted and out of the final commit. While the audit workers run in parallel, the coordinator SHALL issue every `sai-state` call and every commit one at a time, in the fixed order security, performance, accessibility. Nothing SHALL be pushed, and only the fix segment and the expert stage SHALL change code.
 
 #### Scenario: One final commit after a full run
 
@@ -218,6 +218,11 @@ Before the review segment can commit, `/sai-deep-review` SHALL call `sai-state b
 - **WHEN** a report matches `git check-ignore`
 - **THEN** it stays on disk uncommitted and is not part of the final commit
 
+#### Scenario: Learnings join a commit of reports alone
+
+- **WHEN** no fix segment ran and the root `SAI_LEARNINGS.md` has a pending change
+- **THEN** the final commit holds the reports and that change
+
 ### Requirement: The fix segment shares Implement's Git and proof, the rest of the run shares Build's
 
 The fix segment SHALL commit its steps, attribute its workers' changes, and prove its workers' test runs through the shared Implement mechanisms (`plan-git.js --build-dir` on the run's build directory, whose baseline Deep Review recorded at Start, and `plan-proof.js`), with its handed-over reports entering the first step's commit. Deep Review's report, assessment, decision-record, and expert-stage commits SHALL be `plan-git.js checkpoint` temporary commits, its expert stage SHALL take the product, attribution, and empty-product rule of `sai/commands/build/expert-checkpoint.md`, and its final commit SHALL be `plan-git.js finalize`, with no review base.
@@ -229,7 +234,7 @@ The fix segment SHALL commit its steps, attribute its workers' changes, and prov
 
 ### Requirement: The expert stage reviews the build of the fixes
 
-Under `auto` or `ask`, after the fix segment, `/sai-deep-review` SHALL run the expert stage of `sai/commands/build/expert-checkpoint.md` § Expert stage against the build worker that the fix segment kept alive, with at most three feedback rounds, and SHALL NOT run the review stage of `/sai-build`. When the stage closes, it SHALL record `expert_checkpoint` as `done`. Under `no`, it SHALL record `skipped`. Each expert pass SHALL be bounded by a `plan-git.js snapshot` that preserves the product's pre-stage content and a `scope` call with the expert's claims, as `/sai-build` does: `out_of_scope` paths go back to the expert, and `unknown` paths are named in the closing report and left uncommitted; a failed pass SHALL restore only the expert's attributed product edits through `plan-git.js restore`, leaving the index and pre-stage work unchanged. An empty product SHALL run no stage and record `expert_checkpoint` as `skipped`. An expert obstacle, an uncertain restore, or a change the expert's findings do not explain, SHALL stop the run with no final commit and keep its temporary commits for a resume. The run SHALL never fall back silently to the coordinator Assessment.
+Under `auto` or `ask`, after the fix segment, `/sai-deep-review` SHALL run the expert stage of `sai/commands/build/expert-checkpoint.md` § Expert stage against the build worker that the fix segment kept alive, with at most three feedback rounds, and SHALL NOT run the review stage of `/sai-build`. When the stage closes, it SHALL record `expert_checkpoint` as `done`. Under `no`, it SHALL record `skipped`. Each expert pass SHALL be bounded by a `plan-git.js snapshot` that preserves the product's pre-stage content and a `scope` call with the expert's claims, as `/sai-build` does: `out_of_scope` paths go back to the expert, and `unknown` paths are named in the closing report and left uncommitted, except the root `SAI_LEARNINGS.md`, whose change the final commit carries; a failed pass SHALL restore only the expert's attributed product edits through `plan-git.js restore`, leaving the index and pre-stage work unchanged. An empty product SHALL run no stage and record `expert_checkpoint` as `skipped`. An expert obstacle, an uncertain restore, or a change the expert's findings do not explain, SHALL stop the run with no final commit and keep its temporary commits for a resume. The run SHALL never fall back silently to the coordinator Assessment.
 
 #### Scenario: Expert stage closes within three rounds
 

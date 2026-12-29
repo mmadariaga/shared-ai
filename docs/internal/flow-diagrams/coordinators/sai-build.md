@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 36.7k; with every on-demand file: 239.0k. |
+| Size | Always loaded: 36.9k; with every on-demand file: 240.1k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -21,7 +21,7 @@ step-by-step work and hands its GREEN worker over when the stages run.
 
 ## 1. Build state
 
-**Prompts:** Always loaded: 17.1k; with every on-demand file: 17.1k.
+**Prompts:** Always loaded: 17.3k; with every on-demand file: 17.3k.
 
 The build state lives in `implement-run@1` beside the segment's own run, and its
 fields survive a fresh start of that run: `build_base`, `build_head`,
@@ -37,7 +37,7 @@ ordinary mutation. A missing build directory alone does not invalidate a retry.
 
 ```mermaid
 flowchart TD
-    subgraph BS["coordinator.md (17.1k) › § Build state"]
+    subgraph BS["coordinator.md (17.3k) › § Build state"]
         IN[["§ Ownership and continuity<br/>Opening follows the answer round"]]
         IN --> OPEN>"build-open restores swaps, opens or recovers both baselines,<br/>and persists the answers with the run"]
         OPEN -->|"start-over"| NOTE["Keep unsquashed temporary commits for the report"]
@@ -55,22 +55,22 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 17.1k; with every on-demand file: 85.7k.
+**Prompts:** Always loaded: 17.3k; with every on-demand file: 86.8k.
 
 ```mermaid
 flowchart TD
-    subgraph SEGS["coordinator.md (17.1k) › § Segments"]
-        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (51.3k)<br/>conditional load · build-open before implementation"]]
+    subgraph SEGS["coordinator.md (17.3k) › § Segments"]
+        S1[["🔗 1. Implement segment<br/>implement/coordinator.md (52.1k)<br/>conditional load · build-open before implementation"]]
         S1 -->|"failed / stopped / blocked"| ENDB["status: stopped, cause, overrides and warnings · Next step: recovery"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>every answer; its skip rules decide the stages"}
     end
     S2 -.->|"auto / ask, checkpoint absent, review or expert"| XS
     S2 -.->|"every answer: review stage"| RS
-    subgraph EXP["build/expert-checkpoint.md (17.3k)"]
+    subgraph EXP["build/expert-checkpoint.md (17.4k)"]
         XS[["🔗 § Expert stage (section 3)"]] --> RS[["🔗 § Review stage (section 3)"]]
     end
     RS --> DR
-    subgraph DRS["coordinator.md (17.1k)"]
+    subgraph DRS["coordinator.md (17.3k)"]
         DR>"§ Decision records<br/>from the deviations of segment 1 and the stages ·<br/>plan-git.js checkpoint · emit build_head"]
     end
     DR --> FV[["🔗 § Final verification and final commit (section 4)"]]
@@ -91,7 +91,7 @@ worker directly, in patch mode, and runs under every answer.
 
 ## 3. Expert and review stages
 
-**Prompts:** Always loaded: 0.0k; with every on-demand file: 29.5k.
+**Prompts:** Always loaded: 0.0k; with every on-demand file: 29.6k.
 
 `expert-checkpoint.md` runs under every answer; its expert stage runs only under
 `auto` or `ask`, and its skip rules read the recorded `expert_checkpoint`
@@ -106,11 +106,12 @@ after an expert failure (`code_owner`).
 **¶ Attribution** wraps every pass in `plan-git.js snapshot` (preserving the
 product's pre-stage content) and `scope`: a declared new file beside a product
 file joins the product (never on a turn of the implementer), a claimed change
-outside the product goes back to the code owner, an unclaimed one is left in place, uncommitted, and reported.
+outside the product goes back to the code owner, an unclaimed one is left in place, uncommitted, and reported
+(the final commit still carries the root `SAI_LEARNINGS.md`).
 
 ```mermaid
 flowchart TD
-    subgraph DP["expert-checkpoint.md (17.3k) › § Diff and paths"]
+    subgraph DP["expert-checkpoint.md (17.4k) › § Diff and paths"]
         P0["¶ Product<br/>product.txt when absent"]
         P0 --> P1{"¶ Empty product?"}
     end
@@ -118,7 +119,7 @@ flowchart TD
     P1 -->|"answer auto / ask, no checkpoint or review"| X1
     P1 -->|"no without a checkpoint, or expert checkpoint"| V1
     P1 -->|"done, skipped, or review under no"| SKIP2["Go to the final verification"]
-    subgraph XS["expert-checkpoint.md (17.3k) › § Expert stage"]
+    subgraph XS["expert-checkpoint.md (17.4k) › § Expert stage"]
         X1["1. § Workers creates the expert on first need<br/>(Fetch? expert.md (10.0k) § Worker pass): mode mutations,<br/>Allowed write paths = product + eligible new siblings"]
         X1 --> X2["2. Receive its report (a first invalid one goes back once, expert.md (10.0k))<br/>(stays invalid / missing / failed = failed pass → scope,<br/>restore pre-stage content, no commit, emit code_owner implementer;<br/>restore-uncertain stops)"]
         X2 --> X3>"3. Run the attribution<br/>plan-git.js scope over product.txt"]
@@ -133,7 +134,7 @@ flowchart TD
         X8 & XN --> XE[("9. emit expert_checkpoint expert")]
     end
     XE --> V1
-    subgraph RS["expert-checkpoint.md (17.3k) › § Review stage"]
+    subgraph RS["expert-checkpoint.md (17.4k) › § Review stage"]
         V1["🔗 1. One task message, mode: patch, base base_sha (whole build)<br/>sai-4-review-worker (review-worker binding): its creation message when none is alive"]
         V1 --> V2{"2. Attribution · findings → pending-findings.md<br/>patches reported or edits attributed?"}
         V1 & V3 & V4 -->|"review worker, or implementer as owner, fails for good"| VX["Undo the stage's patches · stop:<br/>no final commit, no publication (E8, E13)"]
@@ -168,11 +169,11 @@ verification ends.
 
 ## 4. Final verification and close
 
-**Prompts:** Always loaded: 20.5k; with every on-demand file: 25.8k.
+**Prompts:** Always loaded: 20.7k; with every on-demand file: 26.0k.
 
 ```mermaid
 flowchart TD
-    subgraph FV["coordinator.md (17.1k) › § Final verification and final commit"]
+    subgraph FV["coordinator.md (17.3k) › § Final verification and final commit"]
         F1["1. Final verification (I4)<br/>plan-git.js snapshot --candidate (candidate-mismatch → 3) ·<br/>full suite once (skip on an equal token, E2) ·<br/>openspec validate · check-delta-headers"]
         F1 -->|"fails, code owner expert or implementer"| F2["🔗 2. Code-owner correction on failure<br/>sai-expert-worker or the build worker, ≤ 3 rounds<br/>(¶ Verification failure, failed tests with proof)"]
         F1 -->|"fails under /sai-deep-review with answer no"| F3
@@ -180,12 +181,12 @@ flowchart TD
         F1 -->|"candidate-mismatch"| F3
         F2 -->|passes| F4
         F2 -->|"still fails after the last round"| F3["3. Stop on failure (I5)<br/>no squash, temporary commits stay"]
-        F1 -->|passes| F4>"4. Final commit (I1)<br/>plan-git.js finalize --base base_sha --snapshot"]
+        F1 -->|passes| F4>"4. Final commit (I1)<br/>plan-git.js finalize --base base_sha --snapshot<br/>(adds the root SAI_LEARNINGS.md when pending)"]
         F4 -->|"refused or uncertain"| F3
         F4 -->|"committed, existing or empty"| F4C["emit build_reset"]
     end
     F4C --> CT
-    subgraph CL["coordinator.md (17.1k) › § Close"]
+    subgraph CL["coordinator.md (17.3k) › § Close"]
         CT["¶ Telemetry<br/>--command sai-build"] --> PB{"🔗 ¶ Publication<br/>publication-answer.md (3.4k) § Hold the authorization<br/>pending: pending-findings.md"}
         PB -.->|authorized| PUB[["🔗 build/publication.md (5.3k)<br/>publish_pr_as_draft false (yes) / true (draft)"]]
         PB -->|no| SS
@@ -210,13 +211,13 @@ step reports the branch pushed; otherwise `/sai-archive {name} --push no (--unat
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 36.7k; with every on-demand file: 239.0k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 36.9k; with every on-demand file: 240.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 35 conditional, 4 skills, 0 unresolved, 238.9k chars
-sai/commands/build/coordinator.md  (17.1k)
+graph: 1 entries, 37 nodes, 35 conditional, 4 skills, 0 unresolved, 240.0k chars
+sai/commands/build/coordinator.md  (17.3k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
@@ -237,7 +238,7 @@ sai/commands/build/coordinator.md  (17.1k)
   ? sai/policies/question-context.md  (2.0k)
   ? sai/policies/remember.md  (2.8k)
     ? [skill] token-efficient-languages
-  ? sai/commands/implement/coordinator.md  (51.3k)
+  ? sai/commands/implement/coordinator.md  (52.1k)
     ? [skill] budget-executor
     ? [skill] budget-explorer
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -252,7 +253,7 @@ sai/commands/build/coordinator.md  (17.1k)
     ? sai/policies/inherent-risk.md  (5.2k)
     ? sai/policies/sai-learnings-format.md  (6.9k)
     ? sai/policies/decision-record-creation.md  (5.1k)
-  ? sai/commands/build/expert-checkpoint.md  (17.3k)
+  ? sai/commands/build/expert-checkpoint.md  (17.4k)
     ? sai/orchestration/workers/bindings/review-worker.md  (1.8k)
   ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/build/publication.md  (5.3k)
@@ -261,7 +262,7 @@ sai/commands/build/coordinator.md  (17.1k)
 
 ```mermaid
 flowchart LR
-    N0["commands/build/coordinator.md (17.1k)<br/>build card"]
+    N0["commands/build/coordinator.md (17.3k)<br/>build card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
@@ -285,7 +286,7 @@ flowchart LR
         N18["policies/question-context.md (2.0k)<br/>question shape"]
         N19["policies/remember.md (2.8k)<br/>standing session rules"]
         N20["🔗 token-efficient-languages skill"]
-        N21["🔗 commands/implement/coordinator.md (51.3k)<br/>implement segment"]
+        N21["🔗 commands/implement/coordinator.md (52.1k)<br/>implement segment"]
         N22["🔗 budget-executor skill"]
         N23["🔗 budget-explorer skill"]
         N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -300,7 +301,7 @@ flowchart LR
         N33["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
         N34["policies/sai-learnings-format.md (6.9k)<br/>SAI_LEARNINGS.md format"]
         N35["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
-        N36["commands/build/expert-checkpoint.md (17.3k)<br/>expert and review stages"]
+        N36["commands/build/expert-checkpoint.md (17.4k)<br/>expert and review stages"]
         N37["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
         N38["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N39["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]

@@ -146,7 +146,7 @@ A segment SHALL NOT run a review round: the whole-plan review is the single expe
 
 The internal segments SHALL leave their paths on disk for the Plan coordinator, which owns the plan stage's local Git operations. Before the first dispatch, the coordinator SHALL record the run's dirty baseline with the `plan-git.js` tool and SHALL keep it across recovery. That tool SHALL own path eligibility and protection, the conditional temporary checkpoint, out-of-scope detection after every expert intervention, and final consolidation, and Plan SHALL consume its verdicts instead of assembling Git commands itself.
 
-The tool SHALL stage only eligible, non-ignored plan paths owned by the run, without force-adding, SHALL protect ignored, pre-dirty, unrelated staged, unstaged, and untracked work, SHALL include the run's eligible new test files, SHALL consolidate only proven run-owned temporary commits against the recorded base, and SHALL make no empty commit. Unrelated work SHALL stay unstaged. No segment SHALL push; publication requires the coordinator's separately authorized publication choice. The tool SHALL perform no remote operation.
+The tool SHALL stage only eligible, non-ignored plan paths owned by the run, without force-adding, SHALL protect ignored, pre-dirty, unrelated staged, unstaged, and untracked work, except that the root `SAI_LEARNINGS.md` with its pending change (an edit, a creation, or a deletion) SHALL join the consolidated commit even when the pre-dirty baseline protects it, SHALL include the run's eligible new test files, SHALL consolidate only proven run-owned temporary commits against the recorded base, and SHALL make no empty commit. Unrelated work SHALL stay unstaged. No segment SHALL push; publication requires the coordinator's separately authorized publication choice. The tool SHALL perform no remote operation.
 
 #### Scenario: an ignored change directory leaves no commit
 
@@ -162,6 +162,11 @@ The tool SHALL stage only eligible, non-ignored plan paths owned by the run, wit
 
 - **WHEN** the run holds a temporary commit that its own records do not establish as run-owned
 - **THEN** the final step does not consolidate that commit and reports why
+
+#### Scenario: pending learnings join the plan commit
+
+- **WHEN** the root `SAI_LEARNINGS.md` has a pending change and the dirty baseline protects it before the plan stage
+- **THEN** the plan commit includes that pending change and no other pre-dirty path
 
 ### Requirement: Obstacles spend a budget of three attempts and then escalate
 

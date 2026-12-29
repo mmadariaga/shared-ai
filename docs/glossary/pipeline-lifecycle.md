@@ -22,6 +22,9 @@ The lifecycle phases, command roles, segments, and routing vocabulary of the sai
 **Direct build**: "The explore crystallization-close selector lane with route id `direct-build`, visible label `Direct build`, and managed implementer `sai-direct-build-worker` (matrix phase/binding `direct-build`); code-first unattended implementation from a change document, followed by backfill and archive under `--direct-build-prepare` / `--direct-build-execute`. It is the only unattended route of `/sai-explore`, distinct from `/sai-build` / `meta-build`."
 *Avoid*: Auto, autofast, auto-fast, Direct Build - Unattended, direct-build-unattended, Build - Unattended, build-unattended, sai-build
 
+**Dirty baseline**: "The paths already modified before a run starts, which the run does not stage."
+*Avoid*: none
+
 **Chained Phase Composition**: "Retired with `sai/orchestration/composition.md` (ADR 0200): the **Orchestration Core** rule set that once let one supervising invocation run an ordered sequence of **Phase Adapter**s. No command chains phase adapters any more; `/sai-plan`, `/sai-build`, and `/sai-deep-review` follow coordinator cards as **Segment**s of one session."
 *Avoid*: pipeline supervisor, explore Auto chain, multi-command batch, phase pipeline (unqualified)
 
