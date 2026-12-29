@@ -7,7 +7,7 @@ TBD - created by archiving change explore-open-sections-chat-language. Update Pu
 
 ### Requirement: Explore displays list items in the conversation language
 
-`/sai-explore` SHALL display every item of an `E`/`I` list in the conversation language, which is the `explore.chatPublicLanguage` setting when it holds a value and otherwise the language the user writes in. An item whose starting text is in another language SHALL be translated for the display, on the first presentation and on every revision, which SHALL be displayed again in full. Identifiers, item order, paths, code, and technical literals MUST stay verbatim and untranslated. Confirming the displayed list SHALL agree the displayed version, and the language of the `Ready to Propose` block SHALL stay decided by the crystallization language gate.
+`/sai-explore` SHALL display every item of an `E`/`I` list in the conversation language, which is the `explore.chatPublicLanguage` setting when it holds a value and otherwise the language the user writes in. An item whose starting text is in another language SHALL be translated for the display, on the first presentation and on every revision, which SHALL be displayed again in full. Identifiers, item order, paths, code, and technical literals MUST stay verbatim and untranslated. Confirming the displayed list SHALL agree the displayed version, and the language of the `Ready to Propose` block SHALL stay decided by the crystallization language gate. A list is displayed only when the full text of every item, or `- None` for an empty list, stands in a chat message to the user; the path check file, tool inputs and results, a summary, an identifier range, and items condensed into the question do not display it.
 
 #### Scenario: Issue list in another language is translated for display
 - **WHEN** an `E` or `I` list whose starting text comes from an issue written in another language is displayed for discussion
@@ -36,6 +36,14 @@ TBD - created by archiving change explore-open-sections-chat-language. Update Pu
 #### Scenario: Confirmation does not decide the block language
 - **WHEN** the user confirms a list displayed in translation
 - **THEN** the displayed version is agreed and the crystallization language gate, with its current levels, decides the language of the `Ready to Propose` block
+
+#### Scenario: List outside a chat message is not displayed
+- **WHEN** the items of a list stand only in the path check file, in tool inputs or results, in a summary, in an identifier range, or condensed into the question
+- **THEN** the list is not displayed, and the full text of every item is written in a chat message to the user before the confirmation question is asked
+
+#### Scenario: Proposed empty implementation-details list
+- **WHEN** the proposed `I` list is empty
+- **THEN** `- None` stands in a chat message to the user before the confirmation question is asked
 
 ### Requirement: Issue intake displays an open What and Why in the conversation language
 
