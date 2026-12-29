@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 36.9k; with every on-demand file: 240.1k. |
+| Size | Always loaded: 38.0k; with every on-demand file: 266.1k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -21,7 +21,7 @@ step-by-step work and hands its GREEN worker over when the stages run.
 
 ## 1. Build state
 
-**Prompts:** Always loaded: 17.3k; with every on-demand file: 17.3k.
+**Prompts:** Always loaded: 18.4k; with every on-demand file: 18.4k.
 
 The build state lives in `implement-run@1` beside the segment's own run, and its
 fields survive a fresh start of that run: `build_base`, `build_head`,
@@ -37,7 +37,7 @@ ordinary mutation. A missing build directory alone does not invalidate a retry.
 
 ```mermaid
 flowchart TD
-    subgraph BS["coordinator.md (17.3k) › § Build state"]
+    subgraph BS["coordinator.md (18.4k) › § Build state"]
         IN[["§ Ownership and continuity<br/>Opening follows the answer round"]]
         IN --> OPEN>"build-open restores swaps, opens or recovers both baselines,<br/>and persists the answers with the run"]
         OPEN -->|"start-over"| NOTE["Keep unsquashed temporary commits for the report"]
@@ -55,11 +55,11 @@ flowchart TD
 
 ## 2. Segments and stages
 
-**Prompts:** Always loaded: 17.3k; with every on-demand file: 86.8k.
+**Prompts:** Always loaded: 18.4k; with every on-demand file: 87.9k.
 
 ```mermaid
 flowchart TD
-    subgraph SEGS["coordinator.md (17.3k) › § Segments"]
+    subgraph SEGS["coordinator.md (18.4k) › § Segments"]
         S1[["🔗 1. Implement segment<br/>implement/coordinator.md (52.1k)<br/>conditional load · build-open before implementation"]]
         S1 -->|"failed / stopped / blocked"| ENDB["status: stopped, cause, overrides and warnings · Next step: recovery"]
         S1 -->|completed| S2{"2. Expert stage and review stage<br/>every answer; its skip rules decide the stages"}
@@ -70,7 +70,7 @@ flowchart TD
         XS[["🔗 § Expert stage (section 3)"]] --> RS[["🔗 § Review stage (section 3)"]]
     end
     RS --> DR
-    subgraph DRS["coordinator.md (17.3k)"]
+    subgraph DRS["coordinator.md (18.4k)"]
         DR>"§ Decision records<br/>from the deviations of segment 1 and the stages ·<br/>plan-git.js checkpoint · emit build_head"]
     end
     DR --> FV[["🔗 § Final verification and final commit (section 4)"]]
@@ -169,11 +169,11 @@ verification ends.
 
 ## 4. Final verification and close
 
-**Prompts:** Always loaded: 20.7k; with every on-demand file: 26.0k.
+**Prompts:** Always loaded: 21.8k; with every on-demand file: 27.1k.
 
 ```mermaid
 flowchart TD
-    subgraph FV["coordinator.md (17.3k) › § Final verification and final commit"]
+    subgraph FV["coordinator.md (18.4k) › § Final verification and final commit"]
         F1["1. Final verification (I4)<br/>plan-git.js snapshot --candidate (candidate-mismatch → 3) ·<br/>full suite once (skip on an equal token, E2) ·<br/>openspec validate · check-delta-headers"]
         F1 -->|"fails, code owner expert or implementer"| F2["🔗 2. Code-owner correction on failure<br/>sai-expert-worker or the build worker, ≤ 3 rounds<br/>(¶ Verification failure, failed tests with proof)"]
         F1 -->|"fails under /sai-deep-review with answer no"| F3
@@ -186,7 +186,7 @@ flowchart TD
         F4 -->|"committed, existing or empty"| F4C["emit build_reset"]
     end
     F4C --> CT
-    subgraph CL["coordinator.md (17.3k) › § Close"]
+    subgraph CL["coordinator.md (18.4k) › § Close"]
         CT["¶ Telemetry<br/>--command sai-build"] --> PB{"🔗 ¶ Publication<br/>publication-answer.md (3.4k) § Hold the authorization<br/>pending: pending-findings.md"}
         PB -.->|authorized| PUB[["🔗 build/publication.md (5.3k)<br/>publish_pr_as_draft false (yes) / true (draft)"]]
         PB -->|no| SS
@@ -211,20 +211,20 @@ step reports the branch pushed; otherwise `/sai-archive {name} --push no (--unat
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 36.9k; with every on-demand file: 240.1k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 38.0k; with every on-demand file: 266.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 35 conditional, 4 skills, 0 unresolved, 240.0k chars
-sai/commands/build/coordinator.md  (17.3k)
+graph: 1 entries, 42 nodes, 40 conditional, 4 skills, 0 unresolved, 266.1k chars
+sai/commands/build/coordinator.md  (18.4k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
     sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/tool-source.md  (1.6k)
   sai/policies/chat-language.md  (3.1k)
   ? sai/policies/tool-results.md  (3.2k)
-  ? sai/policies/unattended-run.md  (2.4k)
+  ? sai/policies/unattended-run.md  (2.6k)
   ? sai/policies/implement-ownership.md  (1.1k)
     ? [skill] safe-operations
   ? sai/policies/publication-answer.md  (3.4k)
@@ -256,13 +256,18 @@ sai/commands/build/coordinator.md  (17.3k)
   ? sai/commands/build/expert-checkpoint.md  (17.4k)
     ? sai/orchestration/workers/bindings/review-worker.md  (1.8k)
   ? sai/policies/change-telemetry.md  (3.8k)
+  ? sai/commands/build/archive.md  (5.2k)
+    ? sai/policies/foreign-index-preservation.md  (2.9k)
+    ? sai/commands/archive/archive-commit-gate.instructions.md  (3.3k)
+    ? sai/policies/no-commit-guard.md  (11.0k)
+    ? sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
   ? sai/commands/build/publication.md  (5.3k)
-  ? sai/policies/implementation-closing-report.md  (4.8k)
+  ? sai/policies/implementation-closing-report.md  (5.3k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/build/coordinator.md (17.3k)<br/>build card"]
+    N0["commands/build/coordinator.md (18.4k)<br/>build card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
@@ -272,7 +277,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N7["policies/unattended-run.md (2.4k)"]
+        N7["policies/unattended-run.md (2.6k)"]
         N8["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N9["🔗 safe-operations skill"]
         N10["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
@@ -304,8 +309,13 @@ flowchart LR
         N36["commands/build/expert-checkpoint.md (17.4k)<br/>expert and review stages"]
         N37["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
         N38["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
-        N39["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N40["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
+        N39["commands/build/archive.md (5.2k)"]
+        N40["policies/foreign-index-preservation.md (2.9k)<br/>keep foreign staged entries"]
+        N41["commands/archive/archive-commit-gate.instructions.md (3.3k)<br/>post-archive commit gate"]
+        N42["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N43["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
+        N44["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
+        N45["policies/implementation-closing-report.md (5.3k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -345,10 +355,15 @@ flowchart LR
     N0 -.->|"every answer, stages not handled"| N36
     N36 -.->|"review stage"| N37
     N0 -.->|"after the final commit"| N38
-    N0 -.->|"answer yes or draft, build completed"| N39
-    N0 -.->|"on demand"| N40
+    N0 -.->|"on demand"| N39
+    N39 -.->|"on demand"| N40
+    N39 -.->|"on demand"| N41
+    N39 -.->|"on demand"| N42
+    N39 -.->|"on demand"| N43
+    N0 -.->|"answer yes or draft, build completed"| N44
+    N0 -.->|"on demand"| N45
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40 lazy
+    class N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41,N42,N43,N44,N45 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
@@ -363,6 +378,7 @@ flowchart LR
 > [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
 > [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
 > [sai-4-review-worker](../workers/sai-4-review-worker.md) ·
+> [sai-archive-worker](../workers/sai-archive-worker.md) ·
 > [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links

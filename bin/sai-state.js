@@ -1339,16 +1339,17 @@ function commandBlock(id, name, exportFile, harness) {
 }
 
 function implementInput(verb, args, readInput = file => loadInputReader().readInputFile(file)) {
-  const { caller, phase, expert, publication } = args;
+  const { caller, phase, expert, publication, archive } = args;
   const source = args['publication-source'];
   const token = args.inspection || args.generation;
   if (token && !/^[0-9a-f]{64}$/.test(token)) throw new Error('Expected the held inspection token or generation');
-  if (verb === 'implement-inspect' && args.generation && (expert || publication)) {
+  if (verb === 'implement-inspect' && args.generation && (expert || publication || archive)) {
     throw new Error('A generation check takes no answer flags');
   }
   if (args.unattended && expert === 'ask') throw new Error('--unattended takes no --expert ask');
   if (verb !== 'build-open') {
     if (caller === 'deep-review' && publication) throw new Error('Deep Review takes no publication answer');
+    if (caller === 'deep-review' && archive) throw new Error('Deep Review takes no archive answer');
     return {};
   }
   const build = caller === 'build';
@@ -1356,6 +1357,7 @@ function implementInput(verb, args, readInput = file => loadInputReader().readIn
   if (build !== (phase === 'build') || (fix ? !args.generation || args.inspection : !args.inspection || args.generation)) {
     throw new Error('Use Build or Deep Review prepare with the inspection token; use Deep Review fix with the prepared generation');
   }
+  if (!build && archive) throw new Error('Only Build opening takes an archive value');
   if (build ? !publication || !source : publication || source) {
     throw new Error('Only Build opening takes a publication value and source');
   }
@@ -1382,7 +1384,7 @@ function implementInput(verb, args, readInput = file => loadInputReader().readIn
       reports.some(report => !allowed.includes(report)) || new Set(reports).size !== reports.length) {
     throw new Error('Only Deep Review fix takes a JSON array of unique, scoped report paths');
   }
-  return { expert, publication, publicationSource: source, target, reports };
+  return { expert, publication, publicationSource: source, target, reports, archive: archive ?? null };
 }
 
 function commandImplement(verb, args) {
@@ -1843,6 +1845,7 @@ const IMPLEMENT_FLAGS = {
 };
 const IMPLEMENT_ANSWERS = {
   '--publication': { once: true, values: ['yes', 'no', 'draft'] }, '--expert': { once: true, values: ['no', 'auto', 'ask'] },
+  '--archive': { once: true, values: ['yes', 'no'] },
 };
 const EXAMPLE_INSPECTION = 'a'.repeat(64);
 const BUILD_AUTHORIZATION_EXAMPLE = `${SS} build-open --note "open with held publication target" --name my-change --harness claude --cwd . --caller build --id ${EXAMPLE_SESSION_ID} --phase build --inspection ${EXAMPLE_INSPECTION} --expert no --publication draft --publication-source fresh --input-file authorization.json`;
@@ -1861,10 +1864,10 @@ const USAGE = {
   ],
   subcommands: {
     'implement-inspect': {
-      usage: [`${SS} implement-inspect [--note <text>] ${IMPLEMENT_ARGS} [--publication <yes|no|draft>] [--expert <no|auto|ask>] [--unattended] [--generation <held-generation>]`],
+      usage: [`${SS} implement-inspect [--note <text>] ${IMPLEMENT_ARGS} [--publication <yes|no|draft>] [--expert <no|auto|ask>] [--archive <yes|no>] [--unattended] [--generation <held-generation>]`],
       notes: ['Read-only. Returns the stable implement-{name} id, inspection token, run, budgets, generation and continuity (new, retry, start-over or conflict). An absent session gives the initial view; invalid or foreign state is left in place, and the refusal detail names the preserved session file.',
-        'Forward parsed answer flags when present: Build takes --publication and --expert, Deep Review takes --expert only. For a non-conflict it returns answers with value and source (flag, recorded on a retry, or setting; setting includes key: pr.publishAfterRun and expert.build for Build, expert.deepReview for Deep Review), the questions still pending in order, differing flag replacements (previous and value), and settings warnings/notices. A recorded publication answer includes its matching authorized_target or null.',
-        'With --unattended (Build caller only) a publication or expert left unanswered by a flag, a recorded answer, or a yes/no setting resolves to its unattended default (publication yes, expert auto) with source unattended; an expert setting of ask counts as unanswered. A recorded expert ask keeps value ask and adds applied: auto: pass value to build-open, so the record stays, and run on applied. No question is left pending.',
+        'Forward parsed answer flags when present: Build takes --publication, --expert and --archive, Deep Review takes --expert only. --archive has no settings key: without a flag or a recorded answer Build asks, and under --unattended it resolves to no. For a non-conflict it returns answers with value and source (flag, recorded on a retry, or setting; setting includes key: pr.publishAfterRun and expert.build for Build, expert.deepReview for Deep Review), the questions still pending in order, differing flag replacements (previous and value), and settings warnings/notices. A recorded publication answer includes its matching authorized_target or null.',
+        'With --unattended (Build caller only) a publication, expert or archive left unanswered by a flag, a recorded answer, or a yes/no setting resolves to its unattended default (publication yes, expert auto, archive no) with source unattended; an expert setting of ask counts as unanswered. A recorded expert ask keeps value ask and adds applied: auto: pass value to build-open, so the record stays, and run on applied. No question is left pending.',
         'Use --generation without answer flags to verify the held run on resumption; this skips answer resolution.', NOTE_FLAG],
       examples: [`${SS} implement-inspect --note "inspect build ownership" --name my-change --harness claude --cwd . --caller build --publication no`,
         `${SS} implement-inspect --note "inspect the deep review run" --name my-change --harness opencode --cwd . --caller deep-review --expert ask`],
@@ -1880,8 +1883,8 @@ const USAGE = {
       required: [...IMPLEMENT_REQUIRED, '--id', '--inspection', '--confirm'], positionals: { max: 0 },
     },
     'build-open': {
-      usage: [`${SS} build-open [--note <text>] ${IMPLEMENT_ARGS} --id <held-id> --phase <build|prepare|fix> --expert <no|auto|ask> [--inspection <held-inspection>] [--generation <held-generation>] [--publication <yes|no|draft|skip> --publication-source <fresh|recorded>] [--input-file <path>]`],
-      notes: ['Build uses phase build and the held inspection, with its settled publication and expert choices. skip leaves publication unrecorded (unreadable or detached HEAD with publication pending). A recorded answer can only reuse saved evidence: --publication-source recorded only when implement-inspect\'s publication source is recorded; a flag, setting or question answer is fresh. For a fresh positive choice with evidence, the input file contains only {"authorized_target": <held object from to-pr.js authorization-target>}.',
+      usage: [`${SS} build-open [--note <text>] ${IMPLEMENT_ARGS} --id <held-id> --phase <build|prepare|fix> --expert <no|auto|ask> [--inspection <held-inspection>] [--generation <held-generation>] [--publication <yes|no|draft|skip> --publication-source <fresh|recorded>] [--archive <yes|no>] [--input-file <path>]`],
+      notes: ['Build uses phase build and the held inspection, with its settled publication, expert and archive choices (pass --archive on every opening: a fresh run keeps no earlier archive answer). skip leaves publication unrecorded (unreadable or detached HEAD with publication pending). A recorded answer can only reuse saved evidence: --publication-source recorded only when implement-inspect\'s publication source is recorded; a flag, setting or question answer is fresh. For a fresh positive choice with evidence, the input file contains only {"authorized_target": <held object from to-pr.js authorization-target>}.',
         'Deep Review uses phase prepare with the held inspection to bind its ownership and base before review commits; no input file. Phase fix takes that prepared generation and an input file like {"reports":["openspec/changes/my-change/review.md"]}; include the review and any other scoped report paths, relative to the project root. Neither phase takes publication.',
         'Success returns id, generation, run (including both directory references), budgets, continuity, mode (fresh or recovered), report_dir, authorized_target, unsquashed and, for Build, answers_file: answers.txt in the build directory, rewritten on every opening with one `field: previous → new (flag)` line per flag that replaced an answer the same run recorded, and empty when none did (null with a warning when it could not be written). Stop before dispatch on failure; no partial opening becomes ready.', NOTE_FLAG],
       examples: [`${SS} build-open --note "open build and implementation" --name my-change --harness claude --cwd . --caller build --id ${EXAMPLE_SESSION_ID} --phase build --inspection ${EXAMPLE_INSPECTION} --expert no --publication no --publication-source fresh`,

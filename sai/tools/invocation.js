@@ -40,6 +40,7 @@ const MARKER_NOTE = 'The word (--unattended), which ends a printed next-step com
 
 const PUBLISH = { plan: ['yes', 'no', 'draft'], build: ['yes', 'no', 'draft'], 'direct-build': ['yes', 'no'] };
 const EXPERT = ['no', 'auto', 'ask'];
+const ARCHIVE = ['yes', 'no'];
 
 const USAGE = {
   subcommands: {
@@ -74,13 +75,13 @@ const USAGE = {
       usage: [`${IM} build [--cwd <project-root>] -- [<arguments...>]`],
       notes: [
         'Takes --publish yes|no|draft (a bare --publish is yes, and leaves the next word as input while no change name was given), --expert no|auto|ask '
-          + '(bare: auto, at the end or before another option), and --parent-branch <branch> out of the /sai-build arguments. '
+          + '(bare: auto, at the end or before another option), --archive yes|no (bare: yes, with the same rule as --publish), and --parent-branch <branch> out of the /sai-build arguments. '
           + '--unattended asks no question and takes no --expert ask. Any other word that starts with -- is refused as an unknown option.',
         'Accepts at most one kebab-case change name. If omitted, selects the sole non-archive change directory with tasks.md. '
           + 'Checks that the selected plan is startable. --cwd defaults to the current directory.',
         MARKER_NOTE,
-        'Prints {ok:true, change_name, publish, expert, unattended, parent_branch} (exit 0) or {ok:false, message} (exit 1). '
-          + 'Absent flags return null. The result does not authorize publication or resolve an answer.',
+        'Prints {ok:true, change_name, publish, expert, archive, unattended, parent_branch} (exit 0) or {ok:false, message} (exit 1). '
+          + 'Absent flags return null. The result does not authorize publication or archive, or resolve an answer.',
       ],
       examples: [`${IM} build --cwd "/path/to/project root" -- add-dark-mode --publish draft --parent-branch main`],
       flags: { '--cwd': { once: true } },
@@ -190,8 +191,8 @@ function dropMarker(tokens, command) {
  * Walks the external arguments: takes the flags `spec` names out and returns their values with the remaining words.
  * `pending()` says whether the input is still missing, for the bare `--publish` rule.
  */
-function walk(tokens, { command, publish = null, expert = false, unattended = false, parentBranch = false, documentFlags = false, pending }) {
-  const found = { publish: null, expert: null, unattended: false, parentBranch: null, documentFile: [], documentHash: [], words: [] };
+function walk(tokens, { command, publish = null, expert = false, archive = false, unattended = false, parentBranch = false, documentFlags = false, pending }) {
+  const found = { publish: null, expert: null, archive: null, unattended: false, parentBranch: null, documentFile: [], documentHash: [], words: [] };
   const seen = new Set();
   const once = (flag, message) => {
     if (seen.has(flag)) refuse(message);
@@ -202,6 +203,7 @@ function walk(tokens, { command, publish = null, expert = false, unattended = fa
     : `Cannot start /sai-${command}: --publish takes yes, no or draft.`;
   const expertLine = `Cannot start /sai-${command}: --expert takes no, auto or ask.`;
   const branchLine = `Cannot start /sai-${command}: --parent-branch takes one branch name.`;
+  const archiveLine = `Cannot start /sai-${command}: --archive takes yes or no.`;
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i];
     const next = tokens[i + 1];
@@ -218,6 +220,22 @@ function walk(tokens, { command, publish = null, expert = false, unattended = fa
         found.publish = 'yes';
       } else {
         refuse(publishLine);
+      }
+      continue;
+    }
+    if (archive && (token === '--archive' || attached(token, '--archive') !== null)) {
+      once('--archive', archiveLine);
+      const value = attached(token, '--archive');
+      if (value !== null) {
+        if (!ARCHIVE.includes(value)) refuse(archiveLine);
+        found.archive = value;
+      } else if (ARCHIVE.includes(next)) {
+        found.archive = next;
+        i += 1;
+      } else if (next === undefined || isOption(next) || pending(found)) {
+        found.archive = 'yes';
+      } else {
+        refuse(archiveLine);
       }
       continue;
     }
@@ -353,14 +371,14 @@ function selectBuildChange(tokens, cwd) {
 }
 
 function parseBuild(tokens, cwd) {
-  const found = walk(tokens, { command: 'build', publish: PUBLISH.build, expert: true, unattended: true, parentBranch: true, pending: state => state.words.length === 0 });
+  const found = walk(tokens, { command: 'build', publish: PUBLISH.build, expert: true, archive: true, unattended: true, parentBranch: true, pending: state => state.words.length === 0 });
   if (found.unattended && found.expert === 'ask') refuse('Cannot start /sai-build: --unattended takes no --expert ask.');
   const unknown = found.words.find(word => word.startsWith('--'));
   if (unknown !== undefined) refuse(`Cannot start /sai-build: unknown option ${unknown}.`);
   const name = selectBuildChange(found.words, cwd);
   const entry = require('./file-manifest').checkStartable(name, cwd);
   if (!entry.ok) refuse(`${entry.named ? `Cannot start /sai-build for ${name}` : 'Cannot start /sai-build'}: ${entry.detail}`);
-  return { ok: true, change_name: name, publish: found.publish, expert: found.expert, unattended: found.unattended, parent_branch: found.parentBranch };
+  return { ok: true, change_name: name, publish: found.publish, expert: found.expert, archive: found.archive, unattended: found.unattended, parent_branch: found.parentBranch };
 }
 
 function parseDirectBuild(tokens, input) {

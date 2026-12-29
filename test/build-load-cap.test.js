@@ -14,7 +14,7 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 43876, opencode: 43876 }],
+  ['build/coordinator.md', null, { claude: 44976, opencode: 44976 }],
   ['implement/coordinator.md', null, { claude: 149779, opencode: 150400 }],
   ['deep-review/coordinator.md', null, { claude: 93173, opencode: 93705 }],
   ['direct-build/run.md', null, { claude: 85678, opencode: 86756 }],
@@ -23,7 +23,7 @@ const cards = [
   ['review/worker.md', 'sai-4-review-worker', { claude: 34241, opencode: 34276 }],
   ['direct-build/worker.md', 'sai-direct-build-worker', { claude: 43504, opencode: 43561 }],
   ['backfill/worker.md', 'sai-backfill-worker', { claude: 42272, opencode: 42307 }],
-  ['archive/worker.md', 'sai-archive-worker', { claude: 22822, opencode: 22879 }],
+  ['archive/worker.md', 'sai-archive-worker', { claude: 22857, opencode: 22914 }],
 ];
 
 // Cards whose dispatcher warming sections come with the worker bindings they
@@ -197,7 +197,7 @@ for (const harness of ['claude', 'opencode']) {
         return JSON.parse(result.stdout);
       };
       assert.deepEqual(run('invocation.js', ['build', '--cwd', cwd, '--', '--parent-branch', 'release/a']),
-        { ok: true, change_name: 'test-change', publish: null, expert: null, unattended: false, parent_branch: 'release/a' });
+        { ok: true, change_name: 'test-change', publish: null, expert: null, archive: null, unattended: false, parent_branch: 'release/a' });
       assert.deepEqual(run('file-manifest.js', ['startable', 'test-change', '--cwd', cwd, '--json']), { ok: true });
     });
     await t.test('Direct Build wrapper startup', () => {

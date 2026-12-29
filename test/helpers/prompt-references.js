@@ -53,6 +53,7 @@ const KNOWN_DEAD = [
   { file: 'sai/commands/archive/coordinator.md', reference: '@sai/orchestration/workers/bindings/archive-worker.md' },
   { file: 'sai/commands/archive/coordinator.md', reference: '@sai/orchestration/workers/bindings/backfill-worker.md' },
   { file: 'sai/commands/backfill/coordinator.md', reference: '@sai/orchestration/workers/bindings/backfill-worker.md' },
+  { file: 'sai/commands/build/archive.md', reference: '@sai/orchestration/workers/bindings/archive-worker.md' },
   { file: 'sai/commands/build/expert-checkpoint.md', reference: '@sai/orchestration/workers/bindings/green-worker.md' },
   { file: 'sai/commands/build/expert-checkpoint.md', reference: '@sai/orchestration/workers/bindings/review-worker.md' },
   { file: 'sai/commands/commit/coordinator.md', reference: '@sai/orchestration/workers/bindings/commit-worker.md' },

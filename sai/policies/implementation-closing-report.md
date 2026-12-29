@@ -48,7 +48,8 @@ The last line states the state and the action in one sentence:
 - **ok, or ok with warnings, with no PR published:** name the local branch and the local commit, and name `/to-pr` as the command that publishes them. When HEAD is detached or no new commit was made, say so instead of inventing a branch or commit.
 - **ok, or ok with warnings, with a PR:** link the PR and ask the user to review it, naming any decision.
 - **stopped:** give the recovery command in place of the publication action. For `/sai-direct-build`, separate a fresh restart from a manual command for the remaining work. For `/sai-build` with a failing final verification, name the temporary commits and the retry instruction.
-- **On completion only:** give the Plan or Build continuation hint before the final sentence. Without a PR, end on the optional `/to-pr` action with the local facts above; with a PR, end on the review action.
+- **Completed `/sai-build`:** say whether the change was archived. An archived change is a result, not a warning: give no `/sai-archive` hint and repeat that `/sai-deep-review` can no longer review it. With the archive answer `yes`, an archive that was skipped or failed is a warning with its reason: the hint stays while the change is active, and once it has moved the uncommitted archive paths and the instruction to commit them take the place of the hint.
+- **On completion only:** give the Plan or Build continuation hint before the final sentence, except a Build whose change has moved to the archive. Without a PR, end on the optional `/to-pr` action with the local facts above; with a PR, end on the review action.
 
 ## Report content that never appears
 

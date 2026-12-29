@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 118.6k; with every on-demand file: 205.5k. |
+| Size | Always loaded: 118.6k; with every on-demand file: 206.2k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -24,7 +24,7 @@ a caller can tell a completed run from an escalated one.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 14.4k; with every on-demand file: 25.2k.
+**Prompts:** Always loaded: 14.4k; with every on-demand file: 25.4k.
 
 ```mermaid
 flowchart TD
@@ -41,7 +41,7 @@ flowchart TD
         S4 --> GATE{"Depends on / Blocked by:<br/>undelivered prerequisites?"}
         GATE -->|"unattended, stop or dismissal"| HALT["Report blockers; no branch, repository write or worker"]
         GATE -->|"none or Continue"| S5
-        S5("5. Start round<br/>start-round.md (8.4k): branch, base, type, assignment (url only), expert, publication<br/>one question round, before any write; --unattended: no round, unattended-run.md (2.4k) defaults")
+        S5("5. Start round<br/>start-round.md (8.4k): branch, base, type, assignment (url only), expert, publication<br/>one question round, before any write; --unattended: no round, unattended-run.md (2.6k) defaults")
         S5 -->|"no question tool for the expert question"| E3["Cannot start … no expert agent answer (end)"]
         S5 --> AP["after the round: branch create, publication authorization held, assignment apply"]
         AP --> S6["6. Expert agent answer held, passed to prepare --expert"]
@@ -132,12 +132,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 118.6k; with every on-demand file: 205.5k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 118.6k; with every on-demand file: 206.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 21 conditional, 3 skills, 0 unresolved, 205.4k chars
+graph: 1 entries, 40 nodes, 21 conditional, 3 skills, 0 unresolved, 206.1k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (10.0k)
@@ -175,12 +175,12 @@ commands/sai-direct-build.md  (0.8k)
       ? sai/policies/stage-machine-documents.md  (4.5k)
         ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/blocked-by.md  (3.4k)
-    ? sai/policies/unattended-run.md  (2.4k)
+    ? sai/policies/unattended-run.md  (2.6k)
     ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
     ? sai/commands/build/publication.md  (5.3k)
-    ? sai/policies/implementation-closing-report.md  (4.8k)
+    ? sai/policies/implementation-closing-report.md  (5.3k)
 ```
 
 ```mermaid
@@ -225,12 +225,12 @@ flowchart LR
         N34["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N35["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N36["policies/blocked-by.md (3.4k)"]
-        N37["policies/unattended-run.md (2.4k)"]
+        N37["policies/unattended-run.md (2.6k)"]
         N38["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N39["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N40["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
         N41["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N42["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
+        N42["policies/implementation-closing-report.md (5.3k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2

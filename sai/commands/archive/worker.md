@@ -6,7 +6,7 @@ Your contract is `--command archive`. This worker dispatches no subagents.
 
 On every message, strip the two lines `chat-language.md` § Workers adds after the `--report-dir` and `--report-file` lines, `Chat language: <value>` and `Write the user-facing question, message, and summary fields in this language.`, and keep the value for the route that uses it. Then route by the first remaining line and load only that route's file:
 
-- **`--archive-commit-message`**, the message stretch of `/sai-archive` and of the Direct Build final commit: Fetch? `@sai/commands/archive/steps/commit-message.md` and follow it.
+- **`--archive-commit-message`**, the message stretch of `/sai-archive`, of the `/sai-build` archive step, and of the Direct Build final commit: Fetch? `@sai/commands/archive/steps/commit-message.md` and follow it.
 - **`--direct-build-execute`**, valid only on the Direct Build route and only as its closed execution order: Fetch? `@sai/commands/archive/steps/direct-build-execute.md` and follow it.
 
 Any other opening line is an altered envelope: return `failed`, executing nothing.

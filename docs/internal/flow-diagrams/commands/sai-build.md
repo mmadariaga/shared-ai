@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 37.6k; with every on-demand file: 240.8k. |
+| Size | Always loaded: 38.8k; with every on-demand file: 266.9k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,16 +24,16 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 33.3k; with every on-demand file: 55.4k.
+**Prompts:** Always loaded: 34.5k; with every on-demand file: 56.6k.
 
 ```mermaid
 flowchart TD
-    subgraph WR["commands/{harness}/sai-build.md (0.7k)"]
+    subgraph WR["commands/{harness}/sai-build.md (0.8k)"]
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name build, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> PRE
     PRE["<b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.8k) ·<br/>policies/chat-language.md (3.1k)"] --> S
-    subgraph ST["build/coordinator.md (17.3k) › § Start"]
+    subgraph ST["build/coordinator.md (18.4k) › § Start"]
         S>"invocation.js build --cwd <project-root><br/>parse flags · refuse unknown options · resolve one change · startable check"]
         S --> TR["policies/tool-results.md (3.2k)<br/>before reading the result"]
         TR --> BAD{"ok?"}
@@ -63,7 +63,7 @@ inputs to its answers, `change_name` as the one identity downstream, and
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 17.3k; with every on-demand file: 91.0k.
+**Prompts:** Always loaded: 18.4k; with every on-demand file: 92.1k.
 
 After acceptance and warming Begin, one read-only inspection verifies ownership
 and classifies continuity. It resolves both answer sources unless a conflict
@@ -72,7 +72,7 @@ opening, after the answers and before any implementation work.
 
 ```mermaid
 flowchart TD
-    subgraph BS["build/coordinator.md (17.3k) › § Ownership and continuity"]
+    subgraph BS["build/coordinator.md (18.4k) › § Ownership and continuity"]
         R>"sai-state implement-inspect"]
         R --> OWN{"Verified ownership?"}
         OWN -->|unsafe| END["Stop"]
@@ -83,7 +83,7 @@ flowchart TD
     end
     OWN -->|clear| A
     RET --> A
-    subgraph ANS["build/coordinator.md (17.3k) › § Answers"]
+    subgraph ANS["build/coordinator.md (18.4k) › § Answers"]
         A{"Fresh positive, publication pending,<br/>or matching saved evidence?"}
         A -.->|yes| PA[["🔗 ¶ Publication answer<br/>publication-answer.md (3.4k)<br/>to-pr.js authorization-target for fresh positives and pending questions"]]
         A -->|no| Q
@@ -117,14 +117,14 @@ unanswered escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 59.9k; with every on-demand file: 59.9k.
+**Prompts:** Always loaded: 61.0k; with every on-demand file: 61.0k.
 
 Starts at the successful `build-open` of section 2; the start-up questions are drawn there.
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant C as /sai-build<br/>build/coordinator.md (17.3k)<br/>build/expert-checkpoint.md (17.4k)<br/>implement/proof.md (3.5k)
+    participant C as /sai-build<br/>build/coordinator.md (18.4k)<br/>build/expert-checkpoint.md (17.4k)<br/>implement/proof.md (3.5k)
     participant T as plan-git.js · plan-proof.js
     box rgba(37,99,235,0.12) Subagents
         participant G as sai-3-green-worker<br/>implement/green-worker.md (3.8k)
@@ -214,22 +214,22 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 37.6k; with every on-demand file: 240.8k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 38.8k; with every on-demand file: 266.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 35 conditional, 5 skills, 0 unresolved, 240.7k chars
-commands/sai-build.md  (0.7k)
+graph: 1 entries, 43 nodes, 40 conditional, 5 skills, 0 unresolved, 266.9k chars
+commands/sai-build.md  (0.8k)
   [skill] fetch
-  sai/commands/build/coordinator.md  (17.3k)
+  sai/commands/build/coordinator.md  (18.4k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/tool-resolution.md  (7.8k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/tool-results.md  (3.2k)
-    ? sai/policies/unattended-run.md  (2.4k)
+    ? sai/policies/unattended-run.md  (2.6k)
     ? sai/policies/implement-ownership.md  (1.1k)
       ? [skill] safe-operations
     ? sai/policies/publication-answer.md  (3.4k)
@@ -261,16 +261,21 @@ commands/sai-build.md  (0.7k)
     ? sai/commands/build/expert-checkpoint.md  (17.4k)
       ? sai/orchestration/workers/bindings/review-worker.md  (1.8k)
     ? sai/policies/change-telemetry.md  (3.8k)
+    ? sai/commands/build/archive.md  (5.2k)
+      ? sai/policies/foreign-index-preservation.md  (2.9k)
+      ? sai/commands/archive/archive-commit-gate.instructions.md  (3.3k)
+      ? sai/policies/no-commit-guard.md  (11.0k)
+      ? sai/orchestration/workers/bindings/archive-worker.md  (1.8k)
     ? sai/commands/build/publication.md  (5.3k)
-    ? sai/policies/implementation-closing-report.md  (4.8k)
+    ? sai/policies/implementation-closing-report.md  (5.3k)
 ```
 
 ```mermaid
 flowchart LR
-    N0["commands/sai-build.md (0.7k)"]
+    N0["commands/sai-build.md (0.8k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
-        N2["🔗 commands/build/coordinator.md (17.3k)<br/>build card"]
+        N2["🔗 commands/build/coordinator.md (18.4k)<br/>build card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
@@ -279,7 +284,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N9["policies/unattended-run.md (2.4k)"]
+        N9["policies/unattended-run.md (2.6k)"]
         N10["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N11["🔗 safe-operations skill"]
         N12["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
@@ -311,8 +316,13 @@ flowchart LR
         N38["🔗 commands/build/expert-checkpoint.md (17.4k)<br/>expert and review stages"]
         N39["🔗 orchestration/workers/bindings/review-worker.md (1.8k)<br/>binding: creates sai-4-review-worker"]
         N40["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
-        N41["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
-        N42["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
+        N41["commands/build/archive.md (5.2k)"]
+        N42["policies/foreign-index-preservation.md (2.9k)<br/>keep foreign staged entries"]
+        N43["commands/archive/archive-commit-gate.instructions.md (3.3k)<br/>post-archive commit gate"]
+        N44["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
+        N45["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]
+        N46["🔗 commands/build/publication.md (5.3k)<br/>PR publication"]
+        N47["policies/implementation-closing-report.md (5.3k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
@@ -354,10 +364,15 @@ flowchart LR
     N2 -.->|"every answer, stages not handled"| N38
     N38 -.->|"review stage"| N39
     N2 -.->|"after the final commit"| N40
-    N2 -.->|"answer yes or draft, build completed"| N41
-    N2 -.->|"on demand"| N42
+    N2 -.->|"on demand"| N41
+    N41 -.->|"on demand"| N42
+    N41 -.->|"on demand"| N43
+    N41 -.->|"on demand"| N44
+    N41 -.->|"on demand"| N45
+    N2 -.->|"answer yes or draft, build completed"| N46
+    N2 -.->|"on demand"| N47
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41,N42 lazy
+    class N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23,N24,N25,N26,N27,N28,N29,N30,N31,N32,N33,N34,N35,N36,N37,N38,N39,N40,N41,N42,N43,N44,N45,N46,N47 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 
@@ -374,6 +389,7 @@ flowchart LR
 > [sai-3-green-worker](../workers/sai-3-green-worker.md) ·
 > [sai-3-red-worker](../workers/sai-3-red-worker.md) ·
 > [sai-4-review-worker](../workers/sai-4-review-worker.md) ·
+> [sai-archive-worker](../workers/sai-archive-worker.md) ·
 > [sai-expert-worker](../workers/sai-expert-worker.md)
 
 ## Links
