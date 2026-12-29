@@ -8,7 +8,7 @@ Define native selectors that supplement `sai-explore`'s existing maturity, edge-
 
 ### Requirement: Native selectors supplement the existing text questions
 
-After the existing maturity question, `sai-explore` SHALL present a maturity selector, and after the existing edge-case and implementation-detail questions have run in their established order, a later stage selector, each through the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` (`AskUserQuestion` on Claude Code, `question` on opencode). Both selectors SHALL be defined in `sai/commands/explore/steps/stage-selectors.md`, with no capability or response contract of their own. The existing maturity, edge-case, and implementation-detail questions SHALL remain text questions, SHALL be emitted with their existing context and wording rules, and SHALL remain authoritative; a selector SHALL NOT replace, shorten, or convert any of those questions into a native agreement picker.
+After the existing maturity question, `sai-explore` SHALL present a maturity selector, through the harness-native picker per the "Closed-choice prompts" rule in `sai/policies/remember.md` (`AskUserQuestion` on Claude Code, `question` on opencode). The selector SHALL be defined in `sai/commands/explore/steps/stage-selectors.md`, with no capability or response contract of its own. The existing maturity, edge-case, and implementation-detail questions SHALL remain text questions, SHALL be emitted with their existing context and wording rules, and SHALL remain authoritative; a selector SHALL NOT replace, shorten, or convert any of those questions into a native agreement picker. The edge-case and implementation-detail questions SHALL NOT be followed by any native selector.
 
 #### Scenario: maturity selector follows the existing question
 
@@ -19,8 +19,8 @@ After the existing maturity question, `sai-explore` SHALL present a maturity sel
 #### Scenario: later selector follows both existing list questions
 
 - **WHEN** the existing edge-case and implementation-detail questions have been processed in order
-- **THEN** the later stage selector is presented after those text questions
-- **AND** neither text question is replaced by the selector
+- **THEN** no native selector is presented after those text questions
+- **AND** both text questions remain the only prompts that advance their list stages
 
 ### Requirement: The maturity selector offers localized review or iteration choices
 
@@ -71,30 +71,9 @@ Selecting the maturity choice equivalent to `Revisar edge cases` SHALL exit ask 
 - **THEN** `sai-explore` remains in ask mode
 - **AND** the current stage, edge-case agreement, and implementation-detail agreement remain unchanged
 
-### Requirement: The later selector preserves discussion or performs exact next-step advancement
-
-The later selector SHALL offer, in this order, a choice equivalent to `Ir al siguiente step`, a choice equivalent to `Discutir ideas / dar feedback`, and a free-text path. In a Spanish conversation, the labels SHALL be `Ir al siguiente step` and `Discutir ideas / dar feedback`; in every other conversation, the labels and selector prose SHALL follow the conversation language while retaining the same meanings and order. The `Ir al siguiente step` choice SHALL be exactly equivalent to the existing literal `next-step` token, including its intent recognition, stage transition, empty-list behavior, and crystallization behavior when entering `Crystallize`. The discussion choice and free text SHALL stay in ask mode and SHALL not advance automatically.
-
-#### Scenario: Spanish later selector has the required options
-
-- **WHEN** the conversation language is Spanish and the later selector is shown
-- **THEN** it offers `Ir al siguiente step`, `Discutir ideas / dar feedback`, and free text in that order
-
-#### Scenario: next-step choice matches the literal token
-
-- **WHEN** the user selects `Ir al siguiente step`
-- **THEN** `sai-explore` performs exactly the same progression transition as a bare literal `next-step`
-- **AND** it applies the same explicit-intent, empty-list, edge-case, implementation-detail, and crystallization rules
-
-#### Scenario: discussion and free text remain non-advancing
-
-- **WHEN** the user selects `Discutir ideas / dar feedback` or submits free text through the later selector
-- **THEN** `sai-explore` remains in ask mode
-- **AND** it does not advance the stage, agree a list, or crystallize without a later explicit advancement
-
 ### Requirement: Material idea changes reset selector progression and agreed lists
 
-When the explored idea materially changes into a new stable idea, `sai-explore` SHALL reset the selector and staged-progression state to `Explore change`, mark the previously agreed edge-case and implementation-detail sections `open`, clear any pending selector response, and begin a new active-uncrystallized lifecycle. The reset SHALL record it in `explore-idea@1` as one `sections` event that marks every later `agreed` section `open`, followed by a `goto` to `explore-change` with reason `correction` unless the stage is already there, and SHALL render no panel entry, and SHALL not start an edge-case review, show a later selector, or advance the new idea without explicit user intent.
+When the explored idea materially changes into a new stable idea, `sai-explore` SHALL reset the selector and staged-progression state to `Explore change`, mark the previously agreed edge-case and implementation-detail sections `open`, clear any pending selector response, and begin a new active-uncrystallized lifecycle. The reset SHALL record it in `explore-idea@1` as one `sections` event that marks every later `agreed` section `open`, followed by a `goto` to `explore-change` with reason `correction` unless the stage is already there, and SHALL render no panel entry, and SHALL not start an edge-case review or advance the new idea without explicit user intent.
 
 #### Scenario: material change clears prior selector state
 
@@ -106,7 +85,7 @@ When the explored idea materially changes into a new stable idea, `sai-explore` 
 #### Scenario: reset does not auto-run review
 
 - **WHEN** a material idea change resets progression
-- **THEN** no edge-case question or later selector is shown solely because of the reset
+- **THEN** no edge-case question is shown solely because of the reset
 - **AND** the new idea waits for an explicit `next-step`
 
 ### Requirement: Selector localization follows the conversation language
@@ -122,5 +101,5 @@ The selector question, option labels, and selector-adjacent prose SHALL follow t
 #### Scenario: selector flow carries no language decision
 
 - **WHEN** the selector flow eventually emits a `Ready to Propose` block
-- **THEN** the block carries no language decision taken from either selector
-- **AND** no generation authorization is inferred from either selector
+- **THEN** the block carries no language decision taken from the maturity selector
+- **AND** no generation authorization is inferred from the maturity selector

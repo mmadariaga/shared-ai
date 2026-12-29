@@ -636,7 +636,6 @@ const CONDITIONAL_DIRECTIVES = {
   'sai/commands/direct-build/run.md': ['sai/policies/implementation-closing-report.md', 'sai/orchestration/workers/bindings/backfill-worker.md', 'sai/policies/decision-record-creation.md', 'sai/policies/obstacle-escalation.md', 'sai/policies/backfill-draft-validation.md', 'sai/policies/issue-origin-preservation.md', 'sai/commands/direct-build/expert-stage.md'],
   'sai/commands/explore/steps/common.md': ['sai/commands/explore/steps/issue-intake.md', 'sai/commands/explore/steps/poc-entry.md', 'sai/commands/explore/steps/resume.md', 'sai/commands/explore/steps/stage-selectors.md', 'sai/policies/code-quality-priority-stack.md'],
   'sai/commands/explore/steps/crystallization-protocol.md': ['sai/commands/explore/steps/open-decisions.md', 'sai/policies/block-hygiene-judgment.md', 'sai/policies/tool-results.md'],
-  'sai/commands/explore/steps/implementation-details.md': ['sai/commands/explore/steps/stage-selectors.md'],
   'sai/commands/explore/steps/issue-intake.md': ['sai/policies/tool-results.md'],
   'sai/commands/explore/steps/route-selector.md': ['sai/policies/backlog-origin-transport.md', 'sai/policies/tool-results.md'],
   'sai/commands/implement/coordinator.md': ['sai/orchestration/workers/bindings/red-worker.md', 'sai/policies/inherent-risk.md', 'sai/policies/sai-learnings-format.md', 'sai/policies/decision-record-creation.md', 'sai/policies/tool-results.md'],
@@ -670,7 +669,7 @@ test('the required directives stay unmarked and the conditional ones keep the ma
   const read = file => fs.readFileSync(path.join(repoRoot, file), 'utf8');
   const required = Object.values(REQUIRED_DIRECTIVES).flat().length;
   assert.equal(required, 20, 'the required classification pins 20 directives');
-  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 95, 'the conditional classification pins 95 directives');
+  assert.equal(Object.values(CONDITIONAL_DIRECTIVES).flat().length, 94, 'the conditional classification pins 94 directives');
   for (const [file, paths] of Object.entries(REQUIRED_DIRECTIVES)) {
     const text = read(file);
     for (const subpath of paths) {

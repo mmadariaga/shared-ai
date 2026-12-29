@@ -35,7 +35,7 @@ When a closed option set is larger than the picker capacity, Explore SHALL fall 
 
 ### Requirement: Explore stage-navigation questions keep their plain text form
 
-Stage-navigation questions — the maturity question that offers moving to `Review edge cases`, and the `List stages` agreement questions — SHALL keep their plain text form and SHALL NOT be converted by the closed-choice rule into native pickers. The optional native stage selectors SHALL remain governed by their own existing rule in `sai/commands/explore/steps/common.md`, as optional supplements presented after the unchanged text questions.
+Stage-navigation questions — the maturity question that offers moving to `Review edge cases`, and the `List stages` agreement questions of both `Review edge cases` and `Implementation details` — SHALL keep their plain text form and SHALL NOT be converted by the closed-choice rule into native pickers. The maturity question is the only stage-navigation question with an optional native stage selector, governed by `sai/commands/explore/steps/stage-selectors.md` as a supplement presented after the unchanged text question. Every other closed-choice question keeps its picker.
 
 #### Scenario: maturity question stays text
 
