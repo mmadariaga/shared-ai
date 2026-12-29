@@ -37,9 +37,14 @@
  * missing paths from matches or context before asking; the unattended `/sai-plan` import
  * (`issue-import.js plan`) refuses on either, because no drift check follows it. Commands, options, URLs, placeholders, globs, and plain prose
  * words are not references and are not checked; a dotted or underscored or
- * mixed-case identifier is. A path that leads outside `--cwd` (absolute, or
- * climbing with `..`) is not read: the issue text is untrusted, so such a path
- * is reported missing from the project. When `git` cannot search the tree, the
+ * mixed-case identifier is. A token that starts with a slash is a reference only
+ * when its first segment exists at the filesystem root of the `--cwd` volume:
+ * a web route such as /zone/pantry is not checked, a machine path such as /tmp/x
+ * is. A bare slash and a slash word (one segment of letters, digits, and hyphens,
+ * such as /sai-plan or /tmp) are never checked. A reference that leads outside
+ * `--cwd` (absolute, or climbing with `..`) is not read: the issue text is
+ * untrusted, so it is reported missing from the project, and only the existence of
+ * the first segment of a slash-leading token is looked up outside `--cwd`. When `git` cannot search the tree, the
  * symbols, bare filenames and abbreviated paths it could not examine are counted in `unchecked`,
  * never in `checked` or `missing`, so an absent symbol check is never read as "every reference
  * was found".
@@ -86,8 +91,25 @@ function extractReferences(text) {
   return references;
 }
 
+/** The first segment of a slash-leading path: `/zone` in `/zone/pantry`, the whole token when it has no second slash. */
+function firstSegment(base) {
+  const next = base.indexOf('/', 1);
+  return next === -1 ? base : base.slice(0, next);
+}
+
+/**
+ * Whether a slash-leading path is a reference: its first segment must exist at
+ * the filesystem root of the volume that holds `cwd`. An empty first segment
+ * (a bare slash, or `//`) is never a reference.
+ */
+function isRootedReference(base, cwd) {
+  const name = firstSegment(base).slice(1);
+  if (name === '') return false;
+  return fs.existsSync(path.join(path.parse(path.resolve(cwd)).root, name));
+}
+
 /** The kind and shape of one backticked token, or null when it is not a reference. */
-function classifyReference(token) {
+function classifyReference(token, cwd) {
   if (token === '' || /\s/.test(token)) return null;
   if (/^(?:https?|ftp):\/\//i.test(token)) return null;
   if (/[<>*{}]/.test(token)) return null;
@@ -95,6 +117,7 @@ function classifyReference(token) {
   if (SESSION_ID.test(token)) return null;
   const line = PATH_LINE.exec(token);
   const base = line ? line[1] : token;
+  if (base.startsWith('/') && !isRootedReference(base, cwd)) return null;
   if (base.includes('/') || FILE_EXTENSION.test(base)) {
     if (SLASH_COMMAND.test(base)) return null;
     return { kind: line ? 'path-line' : 'path', ref: token, file: base, line: line ? Number(line[2]) : null, endLine: line && line[3] ? Number(line[3]) : null };
@@ -328,7 +351,7 @@ function checkIssue(text, { cwd }) {
   let symbolsCheckable = true;
   const declared = declaredCreations(text);
   for (const reference of extractReferences(text)) {
-    const entry = classifyReference(reference.token);
+    const entry = classifyReference(reference.token, cwd);
     if (!entry || declared(entry)) continue;
     const key = `${entry.kind}\0${entry.ref}`;
     if (!verdicts.has(key)) {
@@ -370,7 +393,9 @@ const USAGE = {
         '  could not search (never counted as missing); each missing entry is {kind: path|path-line|symbol, ref, section}, once per reference and section.',
         '  An abbreviated path (a slash, not found from the root) matched by whole-segment suffix adds resolved (one match) or candidates (several), and stays missing.',
         '  A path:line gets resolved only if the line exists. Candidates retain the citation for validation after the path is chosen.',
-        '  A path outside --cwd is reported missing and never read.',
+        '  A token that starts with a slash is checked only when its first segment exists at the filesystem root of the --cwd volume:',
+        '  a web route such as /zone/pantry is not checked, a machine path such as /tmp/x is, and a bare slash or a slash word (one segment of letters, digits, and hyphens, such as /sai-plan or /tmp) is never checked.',
+        '  A path outside --cwd (climbing with .., or slash-leading and checked by this rule) is reported missing and never read; only the first segment of a slash-leading token is looked up outside --cwd.',
         'Creates: the references the "Creates:" line of "## Change" declares (comma-separated backticked references, such as `src/banner.js`, `BannerView`)',
         '  are skipped, because the change creates them: a declared path also covers its path:line references, its ./ form, and its bare filename; a',
         '  declared symbol covers its dotted members (`BannerView` covers `BannerView.render`); a declared reference is skipped even after it comes to',

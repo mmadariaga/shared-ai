@@ -470,3 +470,104 @@ test('an abbreviated path git cannot list is counted as unchecked, never as miss
     fs.rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+function rootSegmentOf(directory) {
+  const resolved = path.resolve(directory);
+  return resolved.slice(path.parse(resolved).root.length).split(path.sep)[0];
+}
+
+/** Makes the filesystem root hold exactly `names` for the tool, whatever the machine has there. */
+function stubFilesystemRoot(t, names) {
+  const exists = fs.existsSync;
+  t.mock.method(fs, 'existsSync', (target) => {
+    const resolved = path.resolve(target);
+    const { root: base } = path.parse(resolved);
+    if (resolved === base || path.dirname(resolved) !== base) return exists(target);
+    return names.includes(path.basename(resolved));
+  });
+}
+
+test('a slash-leading route whose first segment is absent at the filesystem root is not a reference', () => {
+  const cwd = makeRepository();
+  try {
+    const absent = `sai-route-absent-${Date.now().toString(36)}`;
+    assert.equal(fs.existsSync(path.join(path.parse(cwd).root, absent)), false);
+    const text = [
+      '# Routes', '', '## Problem',
+      `\`/${absent}/pantry\`, \`/${absent}/recipes/:id\`, \`/${absent}/[id]\`, \`/${absent}?q=x\`, and \`/${absent}/app.ts:3\`.`,
+      '',
+    ].join('\n');
+    assert.deepEqual(precheck.checkIssue(text, { cwd }), { checked: 0, unchecked: 0, missing: [] });
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a bare slash, an empty first segment, and a slash word are never checked, even when the word exists at the root', (t) => {
+  const cwd = makeRepository();
+  try {
+    stubFilesystemRoot(t, ['tmp']);
+    const text = ['# Bare', '', '## Problem', '`/`, `//x`, `/:12`, `/tmp`, `/tmp:12`, and `/sai-plan`.', ''].join('\n');
+    assert.deepEqual(precheck.checkIssue(text, { cwd }), { checked: 0, unchecked: 0, missing: [] });
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a slash-leading path whose first segment exists at the filesystem root is checked and reported when missing', () => {
+  const cwd = makeRepository();
+  try {
+    const rootSegment = rootSegmentOf(cwd);
+    const text = ['# Machine path', '', '## Problem', `\`/${rootSegment}/sai-precheck-missing.js\`.`, ''].join('\n');
+    assert.deepEqual(precheck.checkIssue(text, { cwd }), {
+      checked: 1,
+      unchecked: 0,
+      missing: [{ kind: 'path', ref: `/${rootSegment}/sai-precheck-missing.js`, section: 'Problem' }],
+    });
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('the file extension plays no part: the first segment alone decides, with or without a second segment', (t) => {
+  const cwd = makeRepository();
+  try {
+    stubFilesystemRoot(t, ['srv', 'swap.img']);
+    const text = [
+      '# Extensions', '', '## Problem',
+      '`/api/data.json`, `/src/widget.js`, `/robots.txt`, `/srv/data.json`, `/srv/pantry:3`, and `/swap.img`.',
+      '',
+    ].join('\n');
+    const result = precheck.checkIssue(text, { cwd });
+    assert.deepEqual(result.missing.map((entry) => entry.ref), ['/srv/data.json', '/srv/pantry:3', '/swap.img']);
+    assert.equal(result.checked, 3);
+    assert.equal(result.unchecked, 0);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('a relative --cwd looks the first segment up at the filesystem root, never in the project', () => {
+  const cwd = makeRepository();
+  try {
+    const projectOnly = `sai-project-only-${path.basename(cwd)}`;
+    fs.mkdirSync(path.join(cwd, projectOnly));
+    const machinePath = `/${rootSegmentOf(cwd)}/sai-precheck-missing.js`;
+    fs.writeFileSync(path.join(cwd, 'issue.md'), `# Relative\n\n## Problem\n\`/${projectOnly}/tools\` and \`${machinePath}\`.\n`);
+    const run = spawnSync(process.execPath, [toolPath, 'check', '--input-file', 'issue.md', '--cwd', '.'], { cwd, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(JSON.parse(run.stdout), {
+      checked: 1,
+      unchecked: 0,
+      missing: [{ kind: 'path', ref: machinePath, section: 'Problem' }],
+    });
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('the --help text states which slash-leading tokens are checked', () => {
+  const help = spawnSync(process.execPath, [toolPath, 'check', '--help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /first segment exists at the filesystem root of the --cwd volume/);
+});

@@ -28,7 +28,7 @@ An abbreviated repository path that matches several tracked locations, or none, 
 
 ### Requirement: Abbreviated paths match by whole path segments
 
-For a path containing a slash and absent from the root, the precheck SHALL ignore a leading `./` and trailing slash and match whole-segment suffixes of tracked files and their directories that exist in the working tree. A path that exists as written from the root SHALL be kept unchanged. A path outside the project SHALL stay missing without expansion.
+For a path containing a slash and absent from the root, the precheck SHALL ignore a leading `./` and trailing slash and match whole-segment suffixes of tracked files and their directories that exist in the working tree. A path that exists as written from the root SHALL be kept unchanged. A path reference outside the project SHALL stay missing without expansion. A slash-leading token is a path reference only under the root rule of `issue-precheck-slash-routes`; any other slash-leading token is neither matched nor listed as missing.
 
 #### Scenario: An existing tracked directory matches
 - **WHEN** `./orders/application/` is absent at the root and only `web/orders/application` contains a tracked file among existing matching directories
@@ -39,7 +39,7 @@ For a path containing a slash and absent from the root, the precheck SHALL ignor
 - **THEN** the reference remains missing without a suggestion
 
 #### Scenario: A path escapes the project
-- **WHEN** the path points outside the project even though a tracked suffix looks similar
+- **WHEN** a path reference points outside the project even though a tracked suffix looks similar
 - **THEN** it stays missing without suggestions even if git cannot list files
 
 #### Scenario: A partial segment does not match
@@ -49,6 +49,10 @@ For a path containing a slash and absent from the root, the precheck SHALL ignor
 #### Scenario: A path that exists from the root is kept
 - **WHEN** a path with a slash exists as written from the root
 - **THEN** the precheck reports it as found and does not look for abbreviated matches
+
+#### Scenario: A web route is not matched as an abbreviated path
+- **WHEN** an issue cites `/orders/application`, `/orders` does not exist at the filesystem root, and a tracked location ends with `/orders/application`
+- **THEN** the precheck lists no missing entry, `resolved`, or `candidates` for the token
 
 ### Requirement: A path-and-line reference validates the line against the resolved file
 
