@@ -157,7 +157,7 @@ forward only when every earlier section is `agreed` (`MISSING_PRECONDITIONS` →
 
 ### 3.2 Decisions per stage
 
-**Prompts:** Always loaded: 27.7k; with every on-demand file: 39.8k.
+**Prompts:** Always loaded: 28.0k; with every on-demand file: 40.0k.
 
 ```mermaid
 flowchart TD
@@ -200,7 +200,7 @@ flowchart TD
     end
     MQ -->|next-step| E2
     DQ -->|Continue| E2
-    subgraph RE["steps/review-edge-cases.md (2.6k) + list-writing.md (6.2k)"]
+    subgraph RE["steps/review-edge-cases.md (2.6k) + list-writing.md (6.4k)"]
         E2["<b>¶ Edge-case review gate</b><br/>terminology, E list, lightweight probe"] --> PCK["<b>¶ Path check</b><br/>expand abbreviated paths before display"] --> E2Q(["<b>¶ Display and question</b><br/>confirm E1..En"])
     end
     E2 -->|empty| LST
@@ -208,7 +208,7 @@ flowchart TD
     PCC -->|no| E2
     PCC -->|yes| LST["<b>¶ List stages</b><br/>emit next-step (empty E: no question)"]
     LST --> I3
-    subgraph ID["steps/implementation-details.md (1.1k) + list-writing.md (6.2k)"]
+    subgraph ID["steps/implementation-details.md (1.1k) + list-writing.md (6.4k)"]
         I3["<b>¶ Implementation details stage</b><br/>I list, or proposed '- None'"] --> PCK2["<b>¶ Path check</b><br/>expand abbreviated paths before display"] --> I3Q(["<b>¶ Display and question</b><br/>confirm I1..In"])
         I3 -->|empty| I3Q
         I3Q -->|revision| I3
