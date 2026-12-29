@@ -24,7 +24,7 @@
       "design-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-2-design-worker", "sai-2-red-worker"] },
       "plan-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations", "new-change-branch"], "delegate": ["executor", "explorer", "sai-1-spec-proposal-worker", "sai-2-design-worker", "sai-2-red-worker", "sai-expert-worker"] },
       "review-command": { "extends": "implement-command", "delegate": ["sai-4-review-worker"] },
-      "build-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-expert-worker"] },
+      "build-command": { "extends": "implement-command", "skills": ["fetch", "to-pr", "safe-operations"], "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-expert-worker", "sai-archive-worker"] },
       "deep-review-command": { "extends": "implement-command", "delegate": ["executor", "explorer", "sai-3-red-worker", "sai-3-green-worker", "sai-4-review-worker", "sai-5-security-worker", "sai-6-performance-worker", "sai-7-accessibility-worker", "sai-expert-worker"] },
       "mutation-coordinator": { "extends": "coordinator", "write": true, "shell": ["*"] },
       "commit-command": { "extends": "mutation-coordinator", "write": "temp", "skills": ["safe-operations", "fetch"], "delegate": ["sai-commit-worker"] },
@@ -221,12 +221,12 @@
         "bindingStem": "archive",
         "claudeAgent": {
           "agentName": "sai-archive-worker",
-          "description": "Archive worker for /sai-archive, /sai-direct-build, and /sai-explore, dispatched only by their coordinators. Runs the read-only archive pre-flight and, under Direct Build, the authorized sync, move, staging, and commit.",
+          "description": "Archive worker for /sai-archive, /sai-build, /sai-direct-build, and /sai-explore, dispatched only by their coordinators. Runs the read-only archive pre-flight and, under Direct Build, the authorized sync, move, staging, and commit.",
           "model": "haiku",
           "effort": "medium"
         },
         "opencodeAgent": {
-          "description": "Archive worker for /sai-archive, /sai-direct-build, and /sai-explore, dispatched only by their coordinators. Runs the read-only archive pre-flight and, under Direct Build, the authorized sync, move, staging, and commit.",
+          "description": "Archive worker for /sai-archive, /sai-build, /sai-direct-build, and /sai-explore, dispatched only by their coordinators. Runs the read-only archive pre-flight and, under Direct Build, the authorized sync, move, staging, and commit.",
           "model": "opencode-go/deepseek-v4.1-flash",
           "variant": "high"
         }

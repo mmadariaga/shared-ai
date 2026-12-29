@@ -19,6 +19,9 @@ Read-only reviews, review findings, diagnoses, and the manual review loop of the
 **Finding Identifier**: "The severity-prefixed label that identifies a **Review Finding** within a single review — the severity's initial followed by the finding's sequence within that severity (`H1`, `H2`, `M1`, `L1`) — derived from the finding's `Severity` field, which remains the source of truth."
 *Avoid*: finding ID, issue number, pass-local identifier, finding label
 
+**Pending Finding**: "An entry of the build's `pending-findings.md` list, which holds the step review findings left open after the fix rounds, the earlier audit findings left open with a deviation, the review stage findings that need a test change, and the stage disagreements left open; a pre-existing finding is not a pending finding."
+*Avoid*: open finding, left-over finding, deferred finding
+
 **Phase Review Pass**: "Retired term. No live worker-owned review surface uses this concept; use **Artifact Review** for the manual **Explore Review Engine** and the plan coordinators' incremental review rounds."
 *Avoid*: review round, review iteration, review cycle, reviewer call
 

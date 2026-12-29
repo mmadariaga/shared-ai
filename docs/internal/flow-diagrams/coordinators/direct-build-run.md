@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 83.3k; with every on-demand file: 142.1k. |
+| Size | Always loaded: 83.3k; with every on-demand file: 142.6k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -185,12 +185,12 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 83.3k; with every on-demand file: 142.1k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 83.3k; with every on-demand file: 142.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 15 conditional, 1 skills, 0 unresolved, 142.1k chars
+graph: 1 entries, 26 nodes, 15 conditional, 1 skills, 0 unresolved, 142.6k chars
 sai/commands/direct-build/run.md  (21.6k)
   [skill] safe-operations
   sai/policies/test-execution.md  (16.8k)
@@ -216,7 +216,7 @@ sai/commands/direct-build/run.md  (21.6k)
   ? sai/commands/direct-build/expert-stage.md  (6.4k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
   ? sai/policies/obstacle-escalation.md  (6.4k)
-  ? sai/policies/implementation-closing-report.md  (4.8k)
+  ? sai/policies/implementation-closing-report.md  (5.3k)
   ? sai/policies/autonomy-audit-log.md  (0.9k)
 ```
 
@@ -250,7 +250,7 @@ flowchart LR
         N22["commands/direct-build/expert-stage.md (6.4k)<br/>Step 6c expert stage"]
         N23["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N24["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
-        N25["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
+        N25["policies/implementation-closing-report.md (5.3k)<br/>closing report format"]
         N26["policies/autonomy-audit-log.md (0.9k)"]
     end
     N0 --> N1

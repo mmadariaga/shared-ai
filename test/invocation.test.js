@@ -99,7 +99,7 @@ test('the usage declaration lints clean and every help example runs through the 
   assert.match(outcomes[referenceExample].json.message, /^Cannot start \/sai-plan: the document file does not verify against --document-hash/);
   const buildExample = outcomes[invocation.USAGE.subcommands.build.examples[0]];
   assert.equal(buildExample.code, 0);
-  assert.deepEqual(buildExample.json, { ok: true, change_name: 'add-dark-mode', publish: 'draft', expert: null, unattended: false, parent_branch: 'main' });
+  assert.deepEqual(buildExample.json, { ok: true, change_name: 'add-dark-mode', publish: 'draft', expert: null, archive: null, unattended: false, parent_branch: 'main' });
   const deepExample = outcomes[invocation.USAGE.subcommands['deep-review'].examples[0]];
   assert.equal(deepExample.code, 0);
   assert.deepEqual(deepExample.json, {
@@ -267,8 +267,13 @@ test('unattended: plan and build take the flag, refuse --expert ask with it, and
 test('build preserves flag values, positions, bare forms and refusals', t => {
   const { ready, build } = buildProject(t);
   ready('add-dark-mode');
-  const expected = { ok: true, change_name: 'add-dark-mode', publish: null, expert: null, unattended: false, parent_branch: null };
+  const expected = { ok: true, change_name: 'add-dark-mode', publish: null, expert: null, archive: null, unattended: false, parent_branch: null };
   assert.deepEqual(build(), expected);
+  assert.deepEqual(build('--archive', 'add-dark-mode'), { ...expected, archive: 'yes' });
+  assert.deepEqual(build('--archive=no', 'add-dark-mode', '--publish', 'no'), { ...expected, archive: 'no', publish: 'no' });
+  assert.deepEqual(build('add-dark-mode', '--archive', 'no'), { ...expected, archive: 'no' });
+  assert.deepEqual(build('add-dark-mode', '--archive=maybe'), { ok: false, message: 'Cannot start /sai-build: --archive takes yes or no.' });
+  assert.deepEqual(build('add-dark-mode', '--archive', 'yes', '--archive', 'no'), { ok: false, message: 'Cannot start /sai-build: --archive takes yes or no.' });
   assert.deepEqual(build('--publish=draft', '--parent-branch', 'feature/x', 'add-dark-mode', '--expert', 'ask'),
     { ...expected, publish: 'draft', parent_branch: 'feature/x', expert: 'ask' });
   assert.deepEqual(build('--publish', 'add-dark-mode', '--expert'), { ...expected, publish: 'yes', expert: 'auto' });

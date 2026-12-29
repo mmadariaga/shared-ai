@@ -143,7 +143,7 @@ test('inspection does not create even the temp root, quarantine corrupt state, o
   const absent = f.inspect();
   assert.equal(absent.run.status, 'idle');
   assert.equal(absent.continuity, 'new');
-  assert.deepEqual(absent.questions, ['publication', 'expert']);
+  assert.deepEqual(absent.questions, ['publication', 'expert', 'archive']);
   assert.equal(fs.existsSync(path.dirname(f.root)), false);
   assert.equal(f.run(['spawn', '--key', `implement-${f.name}`]).id, absent.id);
   f.emit(absent.id, 'expert_answer', ['--set', 'value=auto']);
@@ -173,15 +173,16 @@ test('one settings read applies local precedence, ordered pending questions and 
   fs.writeFileSync(path.join(settings, 'settings.jsonc'), '{"expert":{"build":"auto"},"pr":{"publishAfterRun":"yes"}}');
   fs.writeFileSync(path.join(settings, 'settings.local.jsonc'), '{"expert":{"build":"invalid"},"pr":{"publishAfterRun":"ask"}}');
   const pending = f.inspect('build', [], opts);
-  assert.deepEqual(pending.questions, ['publication', 'expert']);
+  assert.deepEqual(pending.questions, ['publication', 'expert', 'archive']);
   assert.equal(pending.warnings.length, 1);
   assert.equal(fs.readFileSync(log, 'utf8'), 'read\n');
   fs.writeFileSync(path.join(settings, 'settings.local.jsonc'), '{"expert":{"build":"ask"},"pr":{"publishAfterRun":"ask"}}');
-  const resolved = f.inspect('build', ['--publication', 'draft'], opts);
+  const resolved = f.inspect('build', ['--publication', 'draft', '--archive', 'no'], opts);
   assert.deepEqual(resolved.answers.expert, { value: 'ask', source: 'setting', key: 'expert.build' });
   assert.deepEqual(resolved.questions, []);
   f.open(resolved);
   const retry = f.inspect('build', ['--publication', 'yes', '--expert', 'auto'], opts);
+  assert.deepEqual(retry.questions, ['archive'], 'the archive question has no setting, so it alone reads none');
   assert.deepEqual(retry.replacements, { publication: { previous: 'no', value: 'yes' }, expert: { previous: 'no', value: 'auto' } });
   assert.equal(fs.readFileSync(log, 'utf8'), 'read\nread\n');
   f.inspect('deep-review', [], opts);
@@ -315,7 +316,7 @@ test('a missing build directory preserves continuity; a changed handled checkpoi
   f.git('commit', '--allow-empty', '-qm', 'new head');
   const startOver = f.inspect();
   assert.equal(startOver.continuity, 'start-over');
-  assert.deepEqual(startOver.questions, ['publication', 'expert']);
+  assert.deepEqual(startOver.questions, ['publication', 'expert', 'archive']);
   const fresh = f.open(startOver);
   assert.equal(fresh.mode, 'fresh');
   assert.equal(fresh.run.expert_checkpoint, '');
@@ -388,7 +389,7 @@ test('a checkout change invalidates a held inspection; a new root commit cannot 
   f.git('switch', '-qc', 'unrelated', unrelated);
   const next = f.inspect();
   assert.equal(next.continuity, 'start-over');
-  assert.deepEqual(next.questions, ['publication', 'expert']);
+  assert.deepEqual(next.questions, ['publication', 'expert', 'archive']);
   assert.equal(f.open(next).run.build_base, unrelated);
   assert.equal(f.git('rev-parse', 'renamed'), f.base);
 });

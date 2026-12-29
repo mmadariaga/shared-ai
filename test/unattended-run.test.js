@@ -70,7 +70,7 @@ test('E1 E2: an unattended build resolves flags, then yes/no settings, then the 
     assert.deepEqual(verdict.questions, []);
     return verdict.answers;
   };
-  const defaults = { publication: { value: 'yes', source: 'unattended' }, expert: { value: 'auto', source: 'unattended' } };
+  const defaults = { publication: { value: 'yes', source: 'unattended' }, expert: { value: 'auto', source: 'unattended' }, archive: { value: 'no', source: 'unattended' } };
   assert.deepEqual(resolve(), defaults);
   for (const value of ['ask', 'later']) {
     settings(f.cwd, { pr: { publishAfterRun: value }, expert: { build: value } });
@@ -80,16 +80,29 @@ test('E1 E2: an unattended build resolves flags, then yes/no settings, then the 
   assert.deepEqual(resolve(), {
     publication: { value: 'no', source: 'setting', key: 'pr.publishAfterRun' },
     expert: { value: 'no', source: 'setting', key: 'expert.build' },
+    archive: { value: 'no', source: 'unattended' },
   });
-  assert.deepEqual(resolve('--publication', 'draft', '--expert', 'auto'),
-    { publication: { value: 'draft', source: 'flag' }, expert: { value: 'auto', source: 'flag' } });
+  assert.deepEqual(resolve('--publication', 'draft', '--expert', 'auto', '--archive', 'yes'),
+    { publication: { value: 'draft', source: 'flag' }, expert: { value: 'auto', source: 'flag' }, archive: { value: 'yes', source: 'flag' } });
 });
 
 test('E4: without --unattended an absent answer stays a question and an ask setting stays ask', t => {
   const f = build(t);
-  assert.deepEqual(f.inspect().questions, ['publication', 'expert']);
+  assert.deepEqual(f.inspect().questions, ['publication', 'expert', 'archive']);
   settings(f.cwd, { expert: { build: 'ask' } });
   assert.equal(f.inspect().answers.expert.value, 'ask');
+});
+
+test('archive: a recorded yes resumes under --unattended, and a flag replaces it with a notice', t => {
+  const f = build(t);
+  const held = verdict => ['--id', verdict.id, '--inspection', verdict.inspection];
+  f.open(...held(f.inspect('--archive', 'yes')), '--expert', 'no', '--publication', 'no', '--publication-source', 'fresh', '--archive', 'yes');
+  const retry = f.inspect('--unattended');
+  assert.deepEqual(retry.answers.archive, { value: 'yes', source: 'recorded' });
+  assert.deepEqual(retry.questions, []);
+  const replaced = f.inspect('--unattended', '--archive', 'no');
+  assert.deepEqual(replaced.answers.archive, { value: 'no', source: 'flag' });
+  assert.deepEqual(replaced.replacements.archive, { previous: 'yes', value: 'no' });
 });
 
 test('E5: recorded answers win over settings, and a recorded ask applies as auto without being replaced', t => {
@@ -101,6 +114,7 @@ test('E5: recorded answers win over settings, and a recorded ask applies as auto
   assert.deepEqual(retry.answers, {
     publication: { value: 'no', source: 'recorded' },
     expert: { value: 'ask', applied: 'auto', source: 'recorded' },
+    archive: { value: 'no', source: 'unattended' },
   });
   const opened = f.open(...held(retry), '--expert', retry.answers.expert.value, '--publication', 'no', '--publication-source', 'recorded');
   assert.equal(opened.run.expert_answer, 'ask');

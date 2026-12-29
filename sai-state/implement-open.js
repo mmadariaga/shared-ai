@@ -13,6 +13,7 @@ const TARGET_FILE = 'publication-target.json';
 const ANSWERS_FILE = 'answers.txt';
 const PUBLICATION = ['yes', 'no', 'draft'];
 const EXPERT = ['no', 'auto', 'ask'];
+const ARCHIVE = ['yes', 'no'];
 const TARGET_KEYS = ['provider', 'host', 'repository_id', 'source', 'base', 'remote', 'push_url'];
 const active = run => ['running', 'escalated'].includes(run.status);
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -97,7 +98,7 @@ const REPORTS = ['review', 'security', 'performance', 'accessibility'];
 
 // The answers each caller resolves at inspection, and the project setting each falls back to.
 const ANSWER_FIELDS = {
-  build: { publication: PUBLICATION, expert: EXPERT },
+  build: { publication: PUBLICATION, expert: EXPERT, archive: ARCHIVE },
   'deep-review': { expert: EXPERT },
 };
 const SETTING_KEYS = {
@@ -105,8 +106,9 @@ const SETTING_KEYS = {
   'deep-review': { expert: 'expert.deepReview' },
 };
 // Unattended defaults (Build only, with --unattended): a publication left unanswered publishes a PR ready for review,
-// and an expert left unset, or set to `ask` by the project, runs `auto`. A recorded `ask` stays recorded, with `applied: 'auto'`.
-const UNATTENDED_DEFAULTS = { build: { publication: 'yes', expert: 'auto' } };
+// an expert left unset, or set to `ask` by the project, runs `auto`, and an archive left unanswered does not archive.
+// A recorded `ask` stays recorded, with `applied: 'auto'`.
+const UNATTENDED_DEFAULTS = { build: { publication: 'yes', expert: 'auto', archive: 'no' } };
 
 function resolveAnswers(args, recorded, readSettings, cwd) {
   const questions = [];
@@ -128,8 +130,9 @@ function resolveAnswers(args, recorded, readSettings, cwd) {
       questions.push(field);
     }
   }
-  const settings = questions.length ? readSettings({ cwd }) : { values: {}, warnings: [] };
-  for (const field of questions) {
+  // The archive answer has no settings key, so its question alone reads no settings.
+  const settings = questions.some(field => keys[field]) ? readSettings({ cwd }) : { values: {}, warnings: [] };
+  for (const field of questions.filter(name => keys[name])) {
     const key = keys[field];
     const value = settings.values[key];
     if ((field === 'expert' ? EXPERT : ['yes', 'no']).includes(value) && !(unattended && value === 'ask')) {
@@ -286,6 +289,9 @@ function replacementLines(recorded, input) {
   if (EXPERT.includes(recorded.expert_answer) && input.expert !== recorded.expert_answer) {
     lines.push(`expert: ${recorded.expert_answer} → ${input.expert} (--expert)`);
   }
+  if (ARCHIVE.includes(recorded.archive) && ARCHIVE.includes(input.archive) && input.archive !== recorded.archive) {
+    lines.push(`archive: ${recorded.archive} → ${input.archive} (--archive)`);
+  }
   return lines.map(line => `${line}\n`).join('');
 }
 
@@ -380,6 +386,8 @@ function openImplement(context) {
       }
     }
     send({ kind: 'expert_answer', value: input.expert });
+    // The archive answer is recorded only by Build; a null answer (no --archive) leaves the field as the start cleared it.
+    if (!review && input.archive) send({ kind: 'archive', value: input.archive });
     let target = null;
     if (!review) {
       if (input.publicationSource === 'recorded') {

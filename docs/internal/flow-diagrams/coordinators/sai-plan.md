@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 56.1k; with every on-demand file: 193.7k. |
+| Size | Always loaded: 56.1k; with every on-demand file: 194.4k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -169,12 +169,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 56.1k; with every on-demand file: 193.7k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 56.1k; with every on-demand file: 194.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 193.4k chars
+graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 194.1k chars
 sai/commands/plan/coordinator.md  (8.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -186,7 +186,7 @@ sai/commands/plan/coordinator.md  (8.5k)
   sai/policies/chat-language.md  (3.1k)
   sai/policies/start-round.md  (8.4k)
     sai/policies/question-rounds.md  (2.4k)
-  ? sai/policies/unattended-run.md  (2.4k)
+  ? sai/policies/unattended-run.md  (2.6k)
   ? sai/commands/plan/issue-import.md  (3.6k)
     ? [skill] safe-operations
   ? sai/policies/blocked-by.md  (3.4k)
@@ -214,7 +214,7 @@ sai/commands/plan/coordinator.md  (8.5k)
   ? sai/commands/plan/stage.md  (4.6k)
   ? sai/policies/change-telemetry.md  (3.8k)
   ? sai/commands/plan/publication.md  (3.0k)
-  ? sai/policies/implementation-closing-report.md  (4.8k)
+  ? sai/policies/implementation-closing-report.md  (5.3k)
 ```
 
 ```mermaid
@@ -233,7 +233,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N7["commands/plan/validation.md (6.0k)<br/>validation ownership and proof"]
-        N11["policies/unattended-run.md (2.4k)"]
+        N11["policies/unattended-run.md (2.6k)"]
         N12["commands/plan/issue-import.md (3.6k)<br/>issue URL import"]
         N13["🔗 safe-operations skill"]
         N14["policies/blocked-by.md (3.4k)"]
@@ -261,7 +261,7 @@ flowchart LR
         N36["commands/plan/stage.md (4.6k)<br/>expert and final Plan commit"]
         N37["policies/change-telemetry.md (3.8k)<br/>telemetry.md"]
         N38["commands/plan/publication.md (3.0k)<br/>draft PR publication"]
-        N39["policies/implementation-closing-report.md (4.8k)<br/>closing report format"]
+        N39["policies/implementation-closing-report.md (5.3k)<br/>closing report format"]
     end
     N0 --> N1
     N0 --> N2
