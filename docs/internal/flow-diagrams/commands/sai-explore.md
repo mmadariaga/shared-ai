@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 54.6k; with every on-demand file: 90.0k. |
+| Size | Always loaded: 54.7k; with every on-demand file: 89.8k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -83,7 +83,7 @@ the latest `/sai-explore` invocation. The full load is drawn in
 
 ## 2. Turn check
 
-**Prompts:** Always loaded: 23.6k; with every on-demand file: 24.3k.
+**Prompts:** Always loaded: 23.7k; with every on-demand file: 24.5k.
 
 ```mermaid
 flowchart TD
@@ -109,7 +109,7 @@ flowchart TD
     LV -->|no| CL
     IDEA --> CL
     STAY --> CL
-    subgraph COM["steps/common.md (11.3k)"]
+    subgraph COM["steps/common.md (11.4k)"]
         CL["<b>¶ Pre-crystallization closure</b><br/>one genuine question, or the stage-aware next-step reminder"]
     end
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -128,7 +128,7 @@ write exception of rule 1. The `resume-explore` token is recognized by
 
 ### 3.1 State machine
 
-**Prompts:** Always loaded: 11.3k; with every on-demand file: 11.3k.
+**Prompts:** Always loaded: 11.4k; with every on-demand file: 11.4k.
 
 ```mermaid
 stateDiagram-v2
@@ -148,7 +148,7 @@ stateDiagram-v2
     review_edge_cases: review-edge-cases (E1..En)
     implementation_details: implementation-details (I1..In)
     crystallize: crystallize
-    note right of explore_change: sai-state --help explore-idea@1 · steps/common.md (11.3k)
+    note right of explore_change: sai-state --help explore-idea@1 · steps/common.md (11.4k)
 ```
 
 `goto target=<stage> reason=<user-request|correction>` moves anywhere backward;
@@ -170,7 +170,7 @@ flowchart TD
         SEED["<b>¶ Seed</b> → <b>¶ Drift</b> → <b>¶ Resume</b><br/>goto crystallize; fast path when Ready to propose + all agreed + clean"]
     end
     WQ -->|work| SEED
-    subgraph COM["steps/common.md (11.3k) — stage 1"]
+    subgraph COM["steps/common.md (11.4k) — stage 1"]
         EC["<b>¶ Explore change stage</b><br/>open discovery"] --> AC{"<b>¶ Approach comparison</b><br/>several defensible approaches?"}
         EC -.->|"problem with a cause to correct"| RF["policies/code-quality-priority-stack.md (2.3k)<br/>recommend the root fix, name a workaround"]
         RF --> AC
@@ -208,15 +208,14 @@ flowchart TD
     PCC -->|no| E2
     PCC -->|yes| LST["<b>¶ List stages</b><br/>emit next-step (empty E: no question)"]
     LST --> I3
-    subgraph ID["steps/implementation-details.md (1.3k) + list-writing.md (6.2k)"]
+    subgraph ID["steps/implementation-details.md (1.1k) + list-writing.md (6.2k)"]
         I3["<b>¶ Implementation details stage</b><br/>I list, or proposed '- None'"] --> PCK2["<b>¶ Path check</b><br/>expand abbreviated paths before display"] --> I3Q(["<b>¶ Display and question</b><br/>confirm I1..In"])
         I3 -->|empty| I3Q
         I3Q -->|revision| I3
-        I3Q --> LSS["<b>¶ Later native stage selector</b> (optional)"]
     end
-    LSS -->|next-step| CR[["🔗 Crystallize (section 4)"]]
+    I3Q -->|next-step| CR[["🔗 Crystallize (section 4)"]]
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class LSS,RF lazy
+    class RF lazy
     style INTAKE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style WORK stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
     style POCE stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
@@ -397,24 +396,24 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 54.6k; with every on-demand file: 90.0k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 54.7k; with every on-demand file: 89.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 24 nodes, 13 conditional, 4 skills, 0 unresolved, 89.9k chars
+graph: 1 entries, 24 nodes, 13 conditional, 4 skills, 0 unresolved, 89.7k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.2k)
     sai/policies/public-chat.md  (4.4k)
     [skill] budget-explorer
     sai/commands/explore/instructions.md  (8.1k)
-      sai/commands/explore/steps/common.md  (11.3k)
+      sai/commands/explore/steps/common.md  (11.4k)
         ? sai/commands/explore/steps/issue-intake.md  (4.6k)
           ? sai/policies/tool-results.md  (3.2k)
           ? sai/commands/explore/steps/issue-intake-work.md  (3.4k)
         ? sai/commands/explore/steps/resume.md  (0.7k)
-        ? sai/commands/explore/steps/stage-selectors.md  (1.1k)
+        ? sai/commands/explore/steps/stage-selectors.md  (0.8k)
         ? sai/policies/code-quality-priority-stack.md  (2.3k)
         ? sai/commands/explore/steps/poc-entry.md  (1.8k)
         ? sai/commands/explore/steps/artifact-review-language-gate.md  (5.0k)
@@ -442,7 +441,7 @@ flowchart LR
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["🔗 budget-explorer skill"]
         N5["commands/explore/instructions.md (8.1k)<br/>explore contract, step loading"]
-        N6["commands/explore/steps/common.md (11.3k)<br/>stage rules"]
+        N6["commands/explore/steps/common.md (11.4k)<br/>stage rules"]
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N16["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N17["policies/remember.md (2.8k)<br/>standing session rules"]
@@ -457,7 +456,7 @@ flowchart LR
         N8["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N9["commands/explore/steps/issue-intake-work.md (3.4k)"]
         N10["commands/explore/steps/resume.md (0.7k)<br/>resume-explore"]
-        N11["commands/explore/steps/stage-selectors.md (1.1k)<br/>native stage selectors"]
+        N11["commands/explore/steps/stage-selectors.md (0.8k)<br/>native stage selectors"]
         N12["policies/code-quality-priority-stack.md (2.3k)<br/>quality rule priority"]
         N13["commands/explore/steps/poc-entry.md (1.8k)<br/>POC go/no-go"]
         N14["commands/explore/steps/artifact-review-language-gate.md (5.0k)"]

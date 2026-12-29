@@ -64,6 +64,15 @@ The lifecycle phases, command roles, segments, and routing vocabulary of the sai
 **Readiness Statement**: "The one-line maturity judgment that an explored idea is solid enough to crystallize on request — emitted at most once per stable idea, folded into the **Closure Reminder** line rather than emitted separately, and never satisfying the actionable closure on its own."
 *Avoid*: readiness signal, solidity line, maturity notice
 
+**Later Selector**: "Retired: the native picker that once followed the implementation-details question with `next-step` and `discuss-ideas-feedback`. The implementation-details question is answered in text only, and a bare `next-step` in text advances the stage."
+*Avoid*: later native stage selector, implementation-details selector
+
+**List Stage**: "An explore stage that agrees a numbered list with the user in text: the edge-case review (`Review edge cases`) or the implementation-details stage (`Implementation details`), each closed only by confirming its displayed list."
+*Avoid*: list step, agreement stage, list question
+
+**Maturity Selector**: "The optional native picker that follows the maturity question offering to move to `Review edge cases`, with `review-edge-cases` and `keep-iterating`; the only stage-navigation selector left after the **Later Selector** was retired."
+*Avoid*: maturity picker, review-edge-cases picker, maturity native selector
+
 **Ready**: "The trivial first worker return reporting availability to receive the task, carrying no expensive work."
 *Avoid*: handshake, acknowledgement, progress event
 
