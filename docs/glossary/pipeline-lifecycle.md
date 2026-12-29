@@ -43,6 +43,9 @@ The lifecycle phases, command roles, segments, and routing vocabulary of the sai
 **First Filed Step**: "The first step of a linear step machine whose `follow` is a file — the second step in every current machine — whose **Next Pointer** `sai-state reset` returns and the coordinator sends as the first line of the post-ready task disclosure."
 *Avoid*: first step, first real step, startup step
 
+**First Segment**: "The part of a slash-leading reference token before its second slash, or the whole token when it has no second slash, without a trailing line suffix such as `:12`; `/zone` in `/zone/pantry`, `/search?q=x` in `/search?q=x`."
+*Avoid*: root segment, leading segment, path prefix
+
 **Machine Registry**: "The code registry of hosted state machines backing the stage machine platform, where each entry defines `initialState`, `transition`, and `project` and adding a machine is a module plus one registration line."
 *Avoid*: machine list, model registry, machine catalog
 
