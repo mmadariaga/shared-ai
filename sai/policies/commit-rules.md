@@ -29,7 +29,6 @@ Pick exactly one Conventional Commits type, in this priority order:
 - **≤ 50 characters** (hard limit; breaks GitHub UI past 72)
 - Imperative mood (`add`, not `added`/`adds`)
 - No trailing period
-- No emoji unless the user explicitly asks
 - Lowercase after the colon (unless an identifier or proper noun)
 
 ## Body
@@ -132,8 +131,7 @@ or body style.
   type/scope, `--no-body` suppresses a body even when the detected style uses
   bodies, and `--amend` keeps its current semantics.
 - The hard limits hold under adoption exactly as under fallback: subject ≤ 50
-   characters, body wrapped at 72, no emoji unless explicitly requested, and
-   AI credits only under § Attribution. If a mirrored body/subject would exceed a hard limit or add a
+   characters, body wrapped at 72, and AI credits only under § Attribution. If a mirrored body/subject would exceed a hard limit or add a
   forbidden trailer, enforce the limit and omit the trailer, adjusting the
   mirrored style to comply.
 
@@ -146,7 +144,7 @@ or body style.
 - **No speculation.** Every claim must map to a change the commit contains.
 - **Match the repo's commit style** per the Repo Commit-Style Detection Rubric above — apply the adoption branch (match rate ≥ 70%) or the fallback branch (match rate < 70%) rather than treating this as advisory only.
 
-The format limits (subject ≤ 50, body wrap 72, imperative mood, no emoji) and attribution rule are defined in § Subject Format, § Body, § Footer, and § Attribution.
+The format limits (subject ≤ 50, body wrap 72, imperative mood) and attribution rule are defined in § Subject Format, § Body, § Footer, and § Attribution.
 
 ## Authorization gate
 

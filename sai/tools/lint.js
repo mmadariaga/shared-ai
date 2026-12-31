@@ -906,7 +906,6 @@ function checkSaiLearningsFormat(content) {
  * Validates per sai/policies/commit-rules.md (adapted for PR titles):
  *   - Title ≤ 70 characters
  *   - Starts with Conventional Commits type (feat, fix, docs, etc.)
- *   - No emoji
  *   - No trailing period
  */
 function checkPrTitleRules(title) {
@@ -934,18 +933,7 @@ function checkPrTitleRules(title) {
     });
   }
 
-  // Check 3: No emoji
-  const emojiPattern = /[\p{Emoji}]/u;
-  if (emojiPattern.test(trimmedTitle)) {
-    violations.push({
-      file: 'pull request',
-      line: 1,
-      problem: 'CONTAINS_EMOJI',
-      detail: 'title must not contain emoji',
-    });
-  }
-
-  // Check 4: No trailing period
+  // Check 3: No trailing period
   if (trimmedTitle.endsWith('.')) {
     violations.push({
       file: 'pull request',

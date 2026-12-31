@@ -15,6 +15,6 @@ Prepares a commit message from changes that are already staged and creates the c
 
 The command reviews which files are staged and studies the project's last 20 commits to recognize its usual style. It looks at whether they use types, scopes, titles, explanatory bodies, or specific conventions.
 
-Using that information, it drafts a message that accurately describes what will be saved. Before executing anything, it shows a summary of the staged files and changes so the user can confirm that the set is correct.
+Using that information, it drafts a message that accurately describes what will be saved. The message may contain emojis, which the command may add on its own. Before executing anything, it shows a summary of the staged files and changes so the user can confirm that the set is correct.
 
 The user decides whether to authorize the commit. `yes` creates it with the proposed message. `Allow on this session` authorizes this commit the same way: the grant ends with the invocation, so the next `/sai-commit` asks again. If the user rejects it or requests changes, no commit is created until new authorization is received. When sensitive-looking files are staged, it asks for confirmation before continuing. The command does not invent changes or stage files that were not already ready.

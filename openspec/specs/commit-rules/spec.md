@@ -13,7 +13,7 @@ TBD - created by archiving change extract-commit-rules-shared-instruction. Updat
 - **THEN** the agent receives only format constraints (subject, body, footer, hard rules, self-critique) with no workflow directives mixed in
 
 ### Requirement: Subject line format
-The subject line SHALL follow Conventional Commits format: `type(scope): description` or `type: description`. The subject MUST be ≤ 50 characters (hard limit), use imperative mood, have no trailing period, no emoji (unless explicitly requested), and use lowercase after the colon except for identifiers or proper nouns.
+The subject line SHALL follow Conventional Commits format: `type(scope): description` or `type: description`. The subject MUST be ≤ 50 characters (hard limit), use imperative mood, have no trailing period, and use lowercase after the colon except for identifiers or proper nouns.
 
 #### Scenario: Subject exceeds 50 characters
 - **WHEN** a generated subject line is longer than 50 characters
@@ -95,7 +95,7 @@ When the measured match rate is **below 70%**, the rubric SHALL direct Steps 2�
 
 ### Requirement: Flags and hard limits override detected style
 
-Explicit user flags SHALL always win over detected style: `--type` and `--scope` override any detected type/scope, `--no-body` suppresses a body even when the detected style uses bodies, and `--amend` retains its current semantics. The hard limits SHALL hold under adoption exactly as under fallback: subject ≤ 50 characters, body wrapped at 72, no emoji unless explicitly requested, and human coauthor credits allowed and AI credits only on an explicit user request in the conversation.
+Explicit user flags SHALL always win over detected style: `--type` and `--scope` override any detected type/scope, `--no-body` suppresses a body even when the detected style uses bodies, and `--amend` retains its current semantics. The hard limits SHALL hold under adoption exactly as under fallback: subject ≤ 50 characters, body wrapped at 72, and human coauthor credits allowed and AI credits only on an explicit user request in the conversation.
 
 #### Scenario: Flag overrides detected vocabulary
 - **WHEN** the match rate is ≥ 70% and would select a detected type/scope AND the user passes `--type` or `--scope`

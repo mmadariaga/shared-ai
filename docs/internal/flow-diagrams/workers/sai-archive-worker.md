@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 1.5k; with every on-demand file: 27.3k. |
+| Size | Always loaded: 1.5k; with every on-demand file: 27.2k. |
 | Card | `sai/commands/archive/worker.md` (router) + `steps/commit-message.md` or `steps/direct-build-execute.md`, one per marker |
 | Binding | `sai/orchestration/workers/bindings/archive-worker.md` |
 | Dispatched by | [Direct Build coordinator](../coordinators/direct-build-run.md) Step 8 (execute order) and Final commit (message); [`/sai-archive`](../commands/sai-archive.md) post-archive commit gate (message stretch); [`/sai-build`](../commands/sai-build.md) archive step (message, `build/archive.md`) |
@@ -66,15 +66,15 @@ summary in the chat language; its declaration and origin check run through
 
 ## Load tree
 
-Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 1.5k; with every on-demand file: 27.3k.
+Root: `sai/commands/archive/worker.md`, installed as `sai/commands/archive/worker.md`. Always loaded: 1.5k; with every on-demand file: 27.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 6 conditional, 1 skills, 0 unresolved, 27.3k chars
+graph: 1 entries, 6 nodes, 6 conditional, 1 skills, 0 unresolved, 27.2k chars
 sai/commands/archive/worker.md  (1.5k)
   ? sai/commands/archive/steps/commit-message.md  (1.2k)
-    ? sai/policies/commit-rules.md  (9.9k)
+    ? sai/policies/commit-rules.md  (9.8k)
   ? sai/commands/archive/steps/direct-build-execute.md  (7.7k)
     ? sai/policies/command-execution.md  (4.1k)
     ? [skill] safe-operations
@@ -86,7 +86,7 @@ flowchart LR
     N0["commands/archive/worker.md (1.5k)"]
     subgraph ONDEMAND["On demand (Fetch?)"]
         N1["commands/archive/steps/commit-message.md (1.2k)<br/>archive commit message"]
-        N2["policies/commit-rules.md (9.9k)<br/>commit message rules"]
+        N2["policies/commit-rules.md (9.8k)<br/>commit message rules"]
         N3["commands/archive/steps/direct-build-execute.md (7.7k)<br/>Direct Build archive order"]
         N4["policies/command-execution.md (4.1k)<br/>command mutation points"]
         N5["🔗 safe-operations skill"]
