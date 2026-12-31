@@ -10,6 +10,20 @@ The Plan producers (`spec`, `design`, plan RED as `implement`, and `expert`) use
 2. **Run.** The producer calls `run` for the supplied check IDs and copies the tool's receipts, unchanged, to `verification_receipts` of its completed report.
 3. **Verify.** Use `plan-proof.js verify` with the held approval and broker key, expected checks, current root, and the accepted report reference. Review plan tests as below before `--accept`. Reuse receipts only while their bindings still match. When execution or inputs cannot reliably be established, independently run the check with the current inputs and inspect its evidence. Missing, stale, failed or insufficient proof never passes a gate. Report a genuinely unavailable check as skipped under the existing skip rule; a tool that ran and failed is not skipped.
 
+**Missing receipts.** `subagent-reports.js receive` answers `receipts: "absent"` for an accepted `completed` report that carries no receipts. A step has checks when **Gate inputs** below lists any for its current gate, or when its report introduces commands. Handle each marked report by its case:
+
+- **Its step has checks:** open the proof channel if it is not open, as Approve does, then send the same producer one request, spending no attempt, with the proof tool path, directory, approval, role, stage and check IDs. Note the request beside the recorded approval, so a compaction does not repeat it.
+- **It is a Plan RED or expert report that introduces commands,** in any step turn: approve those commands from its `plan_tests` facts first, as the hand-off below says, then request.
+- **Its step has no checks** (an intermediate step, a hand-off, or the design contrast of the expert): continue, with no request and no reason.
+
+An unmarked report can carry only some receipts: request those that Verify lists as missing, in the same way and with the same limit of one request per report. Then:
+
+- **The receipts arrive:** go to Verify, whose rules for a receipt that fails stay the same.
+- **The reply lacks all or part of them, whatever its status, or the producer is gone:** run each check still without a receipt yourself and record the reason. The reply belongs to the report it answers, so its own mark starts no request.
+- **The proof channel cannot be opened:** skip the request, run the checks yourself and record the reason.
+
+Your own run is the evidence that passes the gate, and a check that fails in it is a failed check like any other. Record each reason, with its check and producer, as one line appended to `receipt-gaps.md` in the run directory as soon as you know it. At close, read that file before `plan-close` removes the run directory, and list each reason as a warning of the closing report. A missing receipt never aborts the run and, under `--unattended`, asks nothing and stops nothing.
+
 On compaction, keep the recorded proof channel and accepted evidence. Stop each coordinator-owned broker at its last use (including on stop); Plan close handles its directory as part of the run. A changed recipe needs a new approval; never accept a worker-supplied broker key or approval.
 
 **Expert brief template.** At the Plan stage with an expert, fill this after the report envelope. Include the validation procedure in the message.

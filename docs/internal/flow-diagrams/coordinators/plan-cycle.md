@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Shared coordinator procedure (not a command, not a subagent) |
-| Size | Always loaded: 17.2k; with every on-demand file: 23.2k. |
+| Size | Always loaded: 17.2k; with every on-demand file: 25.2k. |
 | Card | `sai/commands/plan/cycle.md` |
 | Used by | [spec segment](plan-spec-segment.md), [design segment](plan-design-segment.md), and through them the [`/sai-plan` coordinator](sai-plan.md) |
 | State machine | `plan-run@1` (identifiers and paths only), plus the segment's step machine (`spec-steps@1`, `design-steps@1`, `red-steps@1`) |
@@ -39,7 +39,7 @@ directory. An unavailable research directory is reported at close.
 
 ## 2. The worker
 
-**Prompts:** Always loaded: 21.0k; with every on-demand file: 21.0k.
+**Prompts:** Always loaded: 21.0k; with every on-demand file: 29.0k.
 
 ```mermaid
 flowchart TD
@@ -59,8 +59,15 @@ flowchart TD
         ST -->|"failed / cancelled"| OBS[["🔗 § Obstacles (section 3)"]]
     end
     CHK>"§ Mechanical checks: verify current producer proof<br/>Plan RED: build from report + gate inputs → review → approve → run → verify"]
+    CHK -.->|"receipts missing, step has checks"| REQ["validation.md (8.0k) ¶ Missing receipts<br/>open the proof channel if needed,<br/>request once from the same producer"]
+    REQ -->|"receipts arrive"| CHK
+    REQ -->|"all or part missing, producer gone,<br/>or channel cannot open (no request)"| OWN["validation.md (8.0k) ¶ Missing receipts<br/>coordinator runs each check without a receipt<br/>and records the reason in receipt-gaps.md"]
+    OWN -->|fail| FIX
+    OWN -->|pass| CL
     CHK -->|fail| FIX["Fix message with the failing lines<br/>(an attempt of obstacle 'checks')"] --> CHK
     CHK -->|pass| CL["§ Closing a segment<br/>evidence to Plan → segment-done"]
+    classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
+    class REQ,OWN lazy
 ```
 
 - **¶ Warm and dispose:** the cycle keeps only Plan's timings: Spec closes
@@ -106,15 +113,15 @@ Its `segment-start` clears stale completion and the expert checkpoint in
 
 ## Load tree
 
-Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 17.2k; with every on-demand file: 23.2k.
+Root: `sai/commands/plan/cycle.md`, installed as `sai/commands/plan/cycle.md`. Always loaded: 17.2k; with every on-demand file: 25.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 3 nodes, 1 conditional, 0 skills, 0 unresolved, 23.2k chars
+graph: 1 entries, 3 nodes, 1 conditional, 0 skills, 0 unresolved, 25.2k chars
 sai/commands/plan/cycle.md  (10.8k)
   sai/policies/obstacle-escalation.md  (6.4k)
-  ? sai/commands/plan/validation.md  (6.0k)
+  ? sai/commands/plan/validation.md  (8.0k)
 ```
 
 ```mermaid
@@ -124,7 +131,7 @@ flowchart LR
         N1["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N2["commands/plan/validation.md (6.0k)<br/>validation ownership and proof"]
+        N2["commands/plan/validation.md (8.0k)<br/>validation ownership and proof"]
     end
     N0 --> N1
     N0 -.->|"prepare or accept Plan proof"| N2

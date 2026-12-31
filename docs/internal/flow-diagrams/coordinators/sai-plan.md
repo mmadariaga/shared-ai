@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 56.1k; with every on-demand file: 196.2k. |
+| Size | Always loaded: 56.1k; with every on-demand file: 198.2k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -169,12 +169,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 56.1k; with every on-demand file: 196.2k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 56.1k; with every on-demand file: 198.2k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 196.0k chars
+graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 198.0k chars
 sai/commands/plan/coordinator.md  (8.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -182,7 +182,7 @@ sai/commands/plan/coordinator.md  (8.5k)
     sai/policies/tool-source.md  (1.6k)
   sai/commands/plan/cycle.md  (10.8k)
     sai/policies/obstacle-escalation.md  (6.4k)
-    ? sai/commands/plan/validation.md  (6.0k)
+    ? sai/commands/plan/validation.md  (8.0k)
   sai/policies/chat-language.md  (3.1k)
   sai/policies/start-round.md  (8.4k)
     sai/policies/question-rounds.md  (2.4k)
@@ -232,7 +232,7 @@ flowchart LR
         N10["policies/question-rounds.md (2.4k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N7["commands/plan/validation.md (6.0k)<br/>validation ownership and proof"]
+        N7["commands/plan/validation.md (8.0k)<br/>validation ownership and proof"]
         N11["policies/unattended-run.md (4.3k)"]
         N12["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N13["🔗 safe-operations skill"]

@@ -458,7 +458,22 @@ function summarizeAccepted(received, dir, command) {
  */
 function receive(dir, target, { command, io = fs } = {}) {
   const received = validateReport(dir, target, { command, io });
-  return withoutRepeats(received.ok ? summarizeAccepted(received, checkTransferDir(dir, { io }), command) : received);
+  if (!received.ok) return withoutRepeats(received);
+  const answer = summarizeAccepted(received, checkTransferDir(dir, { io }), command);
+  return withoutRepeats(receiptsAbsent(received, command) ? { ...answer, receipts: 'absent' } : answer);
+}
+
+/** The Plan producers whose completed reports carry proof receipts (`plan/validation.md`). */
+const RECEIPT_PRODUCERS = ['spec', 'design', 'implement', 'expert'];
+
+/**
+ * True when an accepted report of a Plan producer completed without any receipt. It reads the full payload, before
+ * `summarizeAccepted` drops a field above the threshold, so a long report with receipts is never marked.
+ */
+function receiptsAbsent(received, command) {
+  const payload = received.validation.payload;
+  if (!RECEIPT_PRODUCERS.includes(command) || payload.status !== 'completed') return false;
+  return !Array.isArray(payload.verification_receipts) || payload.verification_receipts.length === 0;
 }
 
 /**
@@ -752,6 +767,7 @@ const USAGE = {
         'Reads the file the coordinator named for the message (relative to --dir, or absolute inside it) once, reads its kind from its content, and validates it as worker-report-validator.js does (--command names the command of a terminal report).',
         'Answers ok, path, kind (terminal, progress, or null), outcome (accepted or report-invalid), and validation with the parsed payload of an accepted report (its ok, kind, and outcome are the top-level ones). A missing file is report-invalid. Exit 1 when the report is not usable.',
         'An accepted report whose serialized payload exceeds 8,000 characters answers with validation.payload holding only status, summary, event, question, and options, and validation.summarized listing each other field with its size and its read call (field). Read those fields with that call, never with receive again.',
+        'An accepted completed report of spec, design, implement, or expert that carries no verification_receipts (missing or empty) also answers receipts: "absent". The key is absent otherwise; it marks the omission and never rejects the report.',
       ],
       examples: [`${TR} receive --note "receive the worker report" --dir /path/to/report-dir --path implement-1.json --command implement`],
       flags: { '--note': NOTE, '--dir': ONCE, '--path': ONCE, '--command': ONCE },
