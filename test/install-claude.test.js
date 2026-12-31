@@ -14,6 +14,7 @@ const {
   CLAUDE_REVIEW_WORKER_AGENT,
 } = require('../bin/install-flow.js');
 const { loadInstallManifest, expandInstallManifest } = require('../bin/install-manifest.js');
+const { bodyOf, bootstrapPrecedesFetches } = require('./helpers/agent-bootstrap.js');
 
 const STEP_2_SCRATCH_DIR = path.join(__dirname, '..', '.tmp', 'collapse-sai-worker-matrix', 'deterministic-worker-contract-delivery');
 const WORKER_BINDINGS = [
@@ -269,8 +270,8 @@ test('Claude installer projects the three budget-agent destinations with role-ma
       const frontmatterEnd = text.indexOf('\n---\n');
       assert.notEqual(frontmatterEnd, -1, `${agent} should contain a frontmatter terminator`);
       assert.equal(
-        text.slice(frontmatterEnd + '\n---\n'.length).trim().split('\n')[0],
-        'Fetch `@skills/fetch/SKILL.md`',
+        bootstrapPrecedesFetches(bodyOf(text)),
+        true,
         `${agent} should bootstrap Claude fetch resolution before its policy Fetch`
       );
       assert.equal(

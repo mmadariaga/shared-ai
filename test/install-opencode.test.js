@@ -20,6 +20,7 @@ const {
 } = require('../bin/install-flow.js');
 const jsonc = require('jsonc-parser');
 const { loadInstallManifest, expandInstallManifest } = require('../bin/install-manifest.js');
+const { bodyOf, bootstrapPrecedesFetches } = require('./helpers/agent-bootstrap.js');
 
 const AGENT_PLACEHOLDER = { mode: 'subagent', model: 'opencode-go/deepseek-v4-flash' };
 const AGENT_KEYS = ['explore', 'executor', 'budget'];
@@ -1096,8 +1097,8 @@ test('Step 2 fresh install seeds the generic opencode agent files from their sou
       assert.notEqual(frontmatterEnd, -1,
         `specs/opencode-generic-agent-files/spec.md: ${name} should contain a frontmatter terminator`);
       assert.equal(
-        text.slice(frontmatterEnd + '\n---\n'.length).trim().split('\n')[0],
-        'Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.',
+        bootstrapPrecedesFetches(bodyOf(text)),
+        true,
         `specs/opencode-generic-agent-files/spec.md: ${name} should bootstrap opencode fetch resolution before its policy Fetch`
       );
       assert.equal(fs.readFileSync(agentPath, 'utf8'), require('./helpers/capability-source').readProjected(`agents/opencode/${name}.md`, tmpDir),

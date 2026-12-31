@@ -57,7 +57,7 @@ function initialLoad(harness, cwd, installed, card, agent) {
       skills.add(dependency.subpath.split('/')[1]);
     }
     if (harness === 'opencode') {
-      assert.match(body, /Fetch @~\/\.config\/opencode\/skills\/fetch\/SKILL\.md/);
+      assert.match(body, /Fetch `@skills\/fetch\/SKILL\.md`/);
       skills.add('fetch');
     }
   } else if (harness === 'opencode') {

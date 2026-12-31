@@ -7,7 +7,7 @@ Ship the three Claude budget generic agents as managed sources whose `model` and
 
 ### Requirement: Managed Claude generic agent sources
 
-The repository SHALL provide managed Claude generic agent sources at `agents/claude/budget-explorer.md`, `agents/claude/budget-executor.md`, and `agents/claude/budget-subagent.md`, mirroring the three opencode roles. Each file SHALL declare a `name` matching its basename, a role description that front-loads the agent's role for automatic subagent selection and matches the corresponding opencode agent's description, and a tunable `model` frontmatter line; `effort` is tunable when declared. The source files' frontmatter is the sole authority for shipped seed values. The `budget-explorer` source SHALL additionally declare a capability that reproduces the read-only profile — no file-writing tools; read, search, and web research tools, the codegraph MCP tool, a `Bash` tool the explore policy restricts to research commands, plus `Skill` to execute its fetch bootstrap — so the harness enforces the explorer's read-only guarantee instead of prose. The body of each source SHALL begin with `Fetch @skills/fetch/SKILL.md` followed by exactly one established Fetch directive targeting the corresponding neutral behavior policy: `budget-explorer.md` SHALL fetch `@sai/policies/explore-agent.md`, `budget-executor.md` SHALL fetch `@sai/policies/executor-agent.md`, and `budget-subagent.md` SHALL fetch `@sai/policies/budget-agent.md`. The bodies SHALL NOT contain hardcoded model tiers, per-spawn model parameters, or harness-specific registration.
+The repository SHALL provide managed Claude generic agent sources at `agents/claude/budget-explorer.md`, `agents/claude/budget-executor.md`, and `agents/claude/budget-subagent.md`, mirroring the three opencode roles. Each file SHALL declare a `name` matching its basename, a role description that front-loads the agent's role for automatic subagent selection and matches the corresponding opencode agent's description, and a tunable `model` frontmatter line; `effort` is tunable when declared. The source files' frontmatter is the sole authority for shipped seed values. The `budget-explorer` source SHALL additionally declare a capability that reproduces the read-only profile — no file-writing tools; read, search, and web research tools, the codegraph MCP tool, a `Bash` tool the explore policy restricts to research commands, plus `Skill` to execute its fetch bootstrap — so the harness enforces the explorer's read-only guarantee instead of prose. The body of each source SHALL begin with the Claude Code fetch bootstrap preamble of `agent-file-fetch-bootstrap` and ``Fetch `@skills/fetch/SKILL.md` ``, followed by exactly one established Fetch directive targeting the corresponding neutral behavior policy: `budget-explorer.md` SHALL fetch `@sai/policies/explore-agent.md`, `budget-executor.md` SHALL fetch `@sai/policies/executor-agent.md`, and `budget-subagent.md` SHALL fetch `@sai/policies/budget-agent.md`. The bodies SHALL NOT contain hardcoded model tiers, per-spawn model parameters, or harness-specific registration.
 
 #### Scenario: three Claude generic agent sources exist
 
@@ -23,11 +23,11 @@ The repository SHALL provide managed Claude generic agent sources at `agents/cla
 #### Scenario: each Claude source fetches its matching policy
 
 - **WHEN** the bodies of `agents/claude/budget-explorer.md`, `agents/claude/budget-executor.md`, and `agents/claude/budget-subagent.md` are read
-- **THEN** each body begins with `Fetch @skills/fetch/SKILL.md` and then contains one Fetch line targeting the policy of the corresponding role (`explore-agent`, `executor-agent`, or `budget-agent`)
+- **THEN** each body begins with the fetch bootstrap preamble and ``Fetch `@skills/fetch/SKILL.md` ``, and then contains one Fetch line targeting the policy of the corresponding role (`explore-agent`, `executor-agent`, or `budget-agent`)
 - **AND** no body duplicates the policy content
 
 #### Scenario: budget explorer loads the fetch skill
-- **WHEN** the Claude Code `budget-explorer` agent starts and processes its first body directive
+- **WHEN** the Claude Code `budget-explorer` agent starts and follows its bootstrap preamble
 - **THEN** its declared tool set includes `Skill` and it can load the fetch skill before its explorer policy
 
 ### Requirement: Claude generic agent projections are tunable-seed managed
