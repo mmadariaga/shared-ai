@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 56.9k; with every on-demand file: 195.2k. |
+| Size | Always loaded: 56.9k; with every on-demand file: 197.0k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -19,7 +19,7 @@ coordinator card and speaks to the user. Explore's **Plan** hand-off prints a
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 35.3k; with every on-demand file: 38.9k.
+**Prompts:** Always loaded: 35.3k; with every on-demand file: 39.0k.
 
 ```mermaid
 flowchart TD
@@ -38,7 +38,7 @@ flowchart TD
         IN -->|url| IMP
     end
     IMP --> D1
-    subgraph II["plan/issue-import.md (3.6k)"]
+    subgraph II["plan/issue-import.md (3.7k)"]
         D1>"§ Import<br/>issue-import.js plan --reference &lt;url&gt;<br/>detect · read · check · compose · verify"] --> D2["print display_lines"]
         D2 -->|"status: composed"| RES["§ Result<br/>change_name · document_file · hash"]
         D2 -->|"any other status"| REF["end before any worker"]
@@ -64,7 +64,7 @@ refused with a hint to run `/sai-explore {url}` first.
 
 ## 2. Questions before the first worker
 
-**Prompts:** Always loaded: 19.2k; with every on-demand file: 33.1k.
+**Prompts:** Always loaded: 23.6k; with every on-demand file: 37.4k.
 
 All start-up questions come in one round after the spec segment's document
 validation and before the first worker (`start-round.md`). A new change asks the
@@ -99,9 +99,26 @@ flowchart TD
 
 Under `--unattended`, `unattended-run.md` loads right after the verdict of
 `invocation.js` and no Start round runs. A fresh issue URL run follows
-`issue-import.md` § Unattended (keep or create the change branch, never assign),
+`issue-import.md` § Unattended (keep or create the change branch, never assign);
+any other fresh input keeps the current branch. Both then run the Start check below,
 the expert and publication answers resolve to their defaults, and a pending
 escalation stops the run.
+
+**Start check** (`unattended-run.md` § Start check), before any worker:
+
+```mermaid
+flowchart TD
+    subgraph UR["unattended-run.md (4.3k) › § Start check"]
+        CK>"🔗 1. new-change-branch.js upstream<br/>create or keep: fetch the upstream remote, compare, move nothing"]
+        CK --> SV[("2. Save the result, notices and pending update<br/>in start-round.json (/sai-plan only)")]
+        SV -->|"new branch"| NB["3. create from the returned base<br/>only behind: upstream commit · otherwise: local HEAD"]
+        SV -->|"kept branch, pending: true"| FF>"4. upstream fast-forward<br/>refused: stay on the local HEAD"]
+        SV -->|"kept branch, nothing pending"| RP
+        NB --> RP["5. base.txt holds the new base (/sai-plan only) ·<br/>notices go to the closing report"]
+        FF --> RP
+    end
+    RS["Resumed /sai-plan run"] -.->|"only an update recorded as pending"| FF
+```
 
 **¶ No answer is a no:** a run that fails, stops, or ends on an unanswered
 escalation publishes nothing.
@@ -203,12 +220,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.9k; with every on-demand file: 195.2k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.9k; with every on-demand file: 197.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 194.9k chars
+graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 196.8k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (8.5k)
@@ -222,8 +239,8 @@ commands/sai-plan.md  (0.8k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/start-round.md  (8.4k)
       sai/policies/question-rounds.md  (2.4k)
-    ? sai/policies/unattended-run.md  (2.6k)
-    ? sai/commands/plan/issue-import.md  (3.6k)
+    ? sai/policies/unattended-run.md  (4.3k)
+    ? sai/commands/plan/issue-import.md  (3.7k)
       ? [skill] safe-operations
     ? sai/policies/blocked-by.md  (3.4k)
     ? sai/policies/expert.md  (10.0k)
@@ -271,8 +288,8 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N9["commands/plan/validation.md (6.0k)<br/>validation ownership and proof"]
-        N13["policies/unattended-run.md (2.6k)"]
-        N14["commands/plan/issue-import.md (3.6k)<br/>issue URL import"]
+        N13["policies/unattended-run.md (4.3k)"]
+        N14["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N15["🔗 safe-operations skill"]
         N16["policies/blocked-by.md (3.4k)"]
         N17["policies/expert.md (10.0k)<br/>expert checkpoint"]

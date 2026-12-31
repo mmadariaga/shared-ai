@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 84.3k; with every on-demand file: 301.3k. |
+| Size | Always loaded: 84.3k; with every on-demand file: 303.0k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 84.3k; with every on-demand file: 301.3k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 84.3k; with every on-demand file: 303.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 46 nodes, 33 conditional, 5 skills, 0 unresolved, 301.2k chars
+graph: 1 entries, 46 nodes, 33 conditional, 5 skills, 0 unresolved, 302.9k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.5k)
@@ -198,7 +198,7 @@ commands/sai-deep-review.md  (1.0k)
       ? sai/policies/decision-record-creation.md  (5.1k)
     ? sai/commands/build/expert-checkpoint.md  (17.4k)
     ? sai/commands/build/coordinator.md  (18.4k)
-      ? sai/policies/unattended-run.md  (2.6k)
+      ? sai/policies/unattended-run.md  (4.3k)
       ? sai/policies/publication-answer.md  (3.4k)
       ? sai/policies/question-rounds.md  (2.4k)
       ? sai/policies/question-context.md  (2.0k)
@@ -256,7 +256,7 @@ flowchart LR
         N36["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N37["🔗 commands/build/expert-checkpoint.md (17.4k)<br/>expert and review stages"]
         N38["🔗 commands/build/coordinator.md (18.4k)<br/>build card"]
-        N39["policies/unattended-run.md (2.6k)"]
+        N39["policies/unattended-run.md (4.3k)"]
         N40["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
         N41["policies/question-rounds.md (2.4k)"]
         N42["policies/question-context.md (2.0k)<br/>question shape"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-deep-review` |
-| Size | Always loaded: 83.3k; with every on-demand file: 300.3k. |
+| Size | Always loaded: 83.3k; with every on-demand file: 302.0k. |
 | Card | `sai/commands/deep-review/coordinator.md` |
 | Segments | [review segment](review-segment.md) · [audit cycle](audit-cycle.md) × the activated audits · [implement segment](implement-segment.md) as the fix segment |
 | Borrowed from `/sai-build` | [`/sai-build` coordinator](sai-build.md): `expert-checkpoint.md` § Expert stage with its product and attribution (no review stage), § Final verification and final commit |
@@ -199,12 +199,12 @@ A rerun trusts a legible `review.md`; deleting it forces a fresh review.
 
 ## Load tree
 
-Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.3k; with every on-demand file: 300.3k.
+Root: `sai/commands/deep-review/coordinator.md`, installed as `sai/commands/deep-review/coordinator.md`. Always loaded: 83.3k; with every on-demand file: 302.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 45 nodes, 33 conditional, 4 skills, 0 unresolved, 300.2k chars
+graph: 1 entries, 45 nodes, 33 conditional, 4 skills, 0 unresolved, 302.0k chars
 sai/commands/deep-review/coordinator.md  (25.5k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/remember.md  (2.8k)
@@ -242,7 +242,7 @@ sai/commands/deep-review/coordinator.md  (25.5k)
     ? sai/policies/decision-record-creation.md  (5.1k)
   ? sai/commands/build/expert-checkpoint.md  (17.4k)
   ? sai/commands/build/coordinator.md  (18.4k)
-    ? sai/policies/unattended-run.md  (2.6k)
+    ? sai/policies/unattended-run.md  (4.3k)
     ? sai/policies/publication-answer.md  (3.4k)
     ? sai/policies/question-rounds.md  (2.4k)
     ? sai/policies/question-context.md  (2.0k)
@@ -298,7 +298,7 @@ flowchart LR
         N34["policies/decision-record-creation.md (5.1k)<br/>write ADR and DDR"]
         N35["🔗 commands/build/expert-checkpoint.md (17.4k)<br/>expert and review stages"]
         N36["🔗 commands/build/coordinator.md (18.4k)<br/>build card"]
-        N37["policies/unattended-run.md (2.6k)"]
+        N37["policies/unattended-run.md (4.3k)"]
         N38["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
         N39["policies/question-rounds.md (2.4k)"]
         N40["policies/question-context.md (2.0k)<br/>question shape"]

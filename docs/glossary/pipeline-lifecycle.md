@@ -16,6 +16,9 @@ The lifecycle phases, command roles, segments, and routing vocabulary of the sai
 **Segment**: "One phase run inside a composition, such as the spec or design segment of `/sai-plan`, whose coordinator card is followed in the composing session and whose artifacts on disk are its only interface to the next segment."
 *Avoid*: sub-command, stage, step
 
+**Start check**: "The step of an unattended `/sai-plan` or `/sai-direct-build` start that compares the current branch with its freshly fetched upstream before any agent starts, so that a branch that is only behind gives the change the upstream commits, and that reports a base it could not update or confirm (`unattended-run.md` § Start check)."
+*Avoid*: upstream check, base check, pre-start sync
+
 **Assumption**: "An answer the coordinator of a plan **Segment** gives to a worker question, recorded with its source in the run directory and the closing report only."
 *Avoid*: auto-answer, decision record, persisted note
 

@@ -477,3 +477,231 @@ test('classify: a change branch is one whose name starts with a type prefix, and
   }
   assert.equal(execute('classify', {}, repo).status, 'failed');
 });
+
+function tracked(t) {
+  const cwd = fixture(t);
+  const { bare } = remote(t);
+  connect(cwd, 'origin', bare);
+  git(cwd, 'branch', '--set-upstream-to=origin/main', 'main');
+  return { cwd, bare };
+}
+
+test('upstream E2: keep reports a pending update and moves nothing, and fast-forward applies it and can be repeated', (t) => {
+  const { cwd, bare } = tracked(t);
+  const local = git(cwd, 'rev-parse', 'HEAD');
+  const remoteHead = advance(t, bare);
+  const check = execute('upstream', { action: 'keep' }, cwd);
+  assert.equal(check.status, 'ready');
+  assert.equal(check.relation, 'behind');
+  assert.equal(check.pending, true);
+  assert.equal(check.base, local);
+  assert.equal(check.blocked, null);
+  assert.deepEqual(check.notices, []);
+  assert.equal(git(cwd, 'rev-parse', 'HEAD'), local, 'the check itself moves no branch');
+  for (const attempt of ['first', 'repeated after an interruption']) {
+    const update = execute('upstream', { action: 'fast-forward', branch: check.current, sha: check.upstream_sha }, cwd);
+    assert.equal(update.updated, true, attempt);
+    assert.equal(update.base, remoteHead, attempt);
+    assert.match(update.notices[0], /fast-forwarded/);
+  }
+  assert.equal(git(cwd, 'rev-parse', 'HEAD'), remoteHead);
+  assert.equal(git(cwd, 'symbolic-ref', '--short', 'HEAD'), 'main');
+});
+
+test('upstream E7: fast-forward keeps the local HEAD on another branch, a dirty tree, or local commits', (t) => {
+  const { cwd, bare } = tracked(t);
+  advance(t, bare);
+  const { current, upstream_sha: sha } = execute('upstream', { action: 'keep' }, cwd);
+  const refused = (reason) => {
+    const head = git(cwd, 'rev-parse', 'HEAD');
+    const update = execute('upstream', { action: 'fast-forward', branch: current, sha }, cwd);
+    assert.equal(update.status, 'ready');
+    assert.equal(update.updated, false);
+    assert.equal(update.base, head);
+    assert.match(update.blocked, reason);
+    assert.match(update.notices[0], /continues from the local HEAD/);
+    assert.equal(git(cwd, 'rev-parse', 'HEAD'), head);
+  };
+  git(cwd, 'switch', '-c', 'other');
+  refused(/active branch/);
+  git(cwd, 'switch', 'main');
+  fs.writeFileSync(path.join(cwd, 'untracked.txt'), 'work');
+  refused(/uncommitted or untracked/);
+  fs.rmSync(path.join(cwd, 'untracked.txt'));
+  git(cwd, 'commit', '--allow-empty', '-m', 'local');
+  refused(/Git refusal/);
+});
+
+test('upstream E1: a behind new branch starts at the upstream commit and the local base branch stays', (t) => {
+  const { cwd, bare } = tracked(t);
+  const local = git(cwd, 'rev-parse', 'HEAD');
+  const remoteHead = advance(t, bare);
+  const check = execute('upstream', { action: 'create' }, cwd);
+  assert.equal(check.relation, 'behind');
+  assert.equal(check.pending, false);
+  assert.equal(check.base, remoteHead);
+  assert.equal(git(cwd, 'rev-parse', 'HEAD'), local);
+  const created = execute('create', { type: 'feat', name: 'New Change', base: check.base, sha: check.base }, cwd);
+  assert.equal(created.status, 'completed');
+  assert.equal(git(cwd, 'rev-parse', 'feat/new_change'), remoteHead);
+  assert.equal(git(cwd, 'rev-parse', 'main'), local);
+});
+
+test('upstream E7: a dirty tree, untracked files included, blocks the update and keeps the local HEAD', (t) => {
+  const { cwd, bare } = tracked(t);
+  const local = git(cwd, 'rev-parse', 'HEAD');
+  advance(t, bare);
+  fs.writeFileSync(path.join(cwd, 'untracked.txt'), 'work');
+  const kept = execute('upstream', { action: 'keep' }, cwd);
+  assert.equal(kept.blocked, 'uncommitted or untracked changes');
+  assert.equal(kept.pending, false);
+  assert.equal(kept.base, local);
+  assert.equal(git(cwd, 'rev-parse', 'HEAD'), local);
+  assert.match(kept.notices[0], /update is blocked by uncommitted/);
+  const created = execute('upstream', { action: 'create' }, cwd);
+  assert.equal(created.base, local);
+  assert.equal(created.blocked, 'uncommitted or untracked changes');
+  git(cwd, 'config', 'status.showUntrackedFiles', 'no');
+  assert.equal(execute('upstream', { action: 'keep' }, cwd).blocked, 'uncommitted or untracked changes', 'the user setting hides no untracked file');
+});
+
+test('upstream E7: an ignored file the upstream adds, a hidden local edit, and an unfinished merge block both actions', (t) => {
+  const { cwd, bare } = tracked(t);
+  const local = git(cwd, 'rev-parse', 'HEAD');
+  fs.writeFileSync(path.join(cwd, 'file'), 'upstream');
+  fs.writeFileSync(path.join(cwd, 'local.env'), 'upstream');
+  git(cwd, 'add', '.');
+  git(cwd, 'commit', '-m', 'upstream');
+  git(cwd, 'push', bare, 'HEAD:main');
+  git(cwd, 'reset', '--hard', local);
+  const blocked = (reason) => {
+    for (const action of ['create', 'keep']) {
+      const check = execute('upstream', { action }, cwd);
+      assert.equal(check.relation, 'behind');
+      assert.match(check.blocked, reason);
+      assert.equal(check.base, local);
+      assert.equal(check.pending, false);
+      assert.equal(check.notices.length, 1);
+    }
+  };
+  fs.writeFileSync(path.join(cwd, '.git', 'info', 'exclude'), 'local.env\n');
+  fs.writeFileSync(path.join(cwd, 'local.env'), 'mine');
+  blocked(/ignored file local\.env/);
+  assert.equal(fs.readFileSync(path.join(cwd, 'local.env'), 'utf8'), 'mine');
+  fs.rmSync(path.join(cwd, 'local.env'));
+
+  // An edit with the size and time of the committed file: Git sees it only while the index is not newer than the file,
+  // so a check that rewrites the index would hide it. The times are set here, because a real clock makes this a race.
+  const time = new Date(1700000000000);
+  git(cwd, 'config', 'core.trustctime', 'false');
+  fs.utimesSync(path.join(cwd, 'file'), time, time);
+  git(cwd, 'update-index', '--refresh');
+  git(cwd, 'update-index', '--assume-unchanged', 'file');
+  fs.writeFileSync(path.join(cwd, 'file'), 'mine');
+  fs.utimesSync(path.join(cwd, 'file'), time, time);
+  fs.utimesSync(path.join(cwd, '.git', 'index'), time, time);
+  blocked(/Git refusal/);
+  git(cwd, 'update-index', '--no-assume-unchanged', 'file');
+  git(cwd, 'checkout', 'file');
+
+  fs.writeFileSync(path.join(cwd, '.git', 'MERGE_HEAD'), `${local}\n`);
+  blocked(/merge or rebase in progress/);
+});
+
+test('upstream E3: a diverged branch continues from HEAD and names the divergence', (t) => {
+  const { cwd, bare } = tracked(t);
+  git(cwd, 'commit', '--allow-empty', '-m', 'local');
+  const local = git(cwd, 'rev-parse', 'HEAD');
+  advance(t, bare);
+  const check = execute('upstream', { action: 'keep' }, cwd);
+  assert.equal(check.relation, 'diverged');
+  assert.equal(check.pending, false);
+  assert.equal(check.base, local);
+  assert.equal(git(cwd, 'rev-parse', 'HEAD'), local);
+  assert.match(check.notices[0], /diverged/);
+});
+
+test('upstream E4: up to date or ahead gives no notice', (t) => {
+  const { cwd } = tracked(t);
+  assert.deepEqual(execute('upstream', { action: 'keep' }, cwd).notices, []);
+  assert.equal(execute('upstream', { action: 'keep' }, cwd).relation, 'up-to-date');
+  git(cwd, 'commit', '--allow-empty', '-m', 'local');
+  const ahead = execute('upstream', { action: 'create' }, cwd);
+  assert.equal(ahead.relation, 'ahead');
+  assert.deepEqual(ahead.notices, []);
+});
+
+test('upstream E5: no upstream and detached HEAD are skipped with no notice', (t) => {
+  const plain = fixture(t);
+  assert.deepEqual(execute('upstream', { action: 'keep' }, plain), {
+    status: 'ready', action: 'keep', head: git(plain, 'rev-parse', 'HEAD'), current: 'main', upstream: null, upstream_sha: null,
+    relation: 'none', base: git(plain, 'rev-parse', 'HEAD'), pending: false, stale: false, blocked: null, fetch: null, notices: [],
+  });
+  const { cwd } = tracked(t);
+  git(cwd, 'checkout', '--detach');
+  const detached = execute('upstream', { action: 'keep' }, cwd);
+  assert.equal(detached.relation, 'none');
+  assert.equal(detached.current, null);
+  assert.deepEqual(detached.notices, []);
+});
+
+test('upstream E6: a failed fetch compares with the last known ref and reports it may be stale', (t) => {
+  const { cwd, bare } = tracked(t);
+  advance(t, bare);
+  git(cwd, 'remote', 'set-url', 'origin', path.join(os.tmpdir(), 'new-change-branch-missing-remote'));
+  const check = execute('upstream', { action: 'keep' }, cwd);
+  assert.equal(check.stale, true);
+  assert.equal(check.fetch.status, 'failed');
+  assert.equal(check.relation, 'up-to-date');
+  assert.match(check.notices[0], /may be stale/);
+});
+
+test('upstream E11: an upstream deleted on the remote is not confirmed and the run continues from HEAD', (t) => {
+  const { cwd, bare } = tracked(t);
+  const local = git(cwd, 'rev-parse', 'HEAD');
+  advance(t, bare);
+  git(bare, 'update-ref', '-d', 'refs/heads/main');
+  const check = execute('upstream', { action: 'keep' }, cwd);
+  assert.equal(check.upstream_sha, null);
+  assert.equal(check.base, local);
+  assert.equal(check.pending, false);
+  assert.match(check.notices[0], /could not be confirmed/);
+});
+
+test('upstream: the reference comes from the fetch refspec, and an upstream no refspec maps is not confirmed', (t) => {
+  const { cwd, bare } = tracked(t);
+  git(cwd, 'config', 'remote.origin.fetch', '+refs/heads/*:refs/remotes/mirror/*');
+  const remoteHead = advance(t, bare);
+  const mapped = execute('upstream', { action: 'create' }, cwd);
+  assert.equal(mapped.upstream, 'refs/remotes/mirror/main');
+  assert.equal(mapped.base, remoteHead);
+  git(cwd, 'config', 'remote.origin.fetch', '+refs/heads/other*:refs/remotes/origin/other*');
+  const unmapped = execute('upstream', { action: 'keep' }, cwd);
+  assert.equal(unmapped.upstream, null);
+  assert.equal(unmapped.pending, false);
+  assert.match(unmapped.notices[0], /could not be confirmed/);
+});
+
+test('upstream I2 E9: a kept change branch fetches and compares only its own upstream', (t) => {
+  const { cwd, bare } = tracked(t);
+  const { bare: second } = remote(t);
+  connect(cwd, 'second', second);
+  git(cwd, 'switch', '-c', 'feat/kept');
+  git(cwd, 'push', '-u', 'origin', 'feat/kept');
+  advance(t, bare);
+  advance(t, second);
+  const other = git(cwd, 'rev-parse', 'refs/remotes/second/main');
+  const check = execute('upstream', { action: 'keep' }, cwd);
+  assert.equal(check.upstream, 'refs/remotes/origin/feat/kept');
+  assert.equal(check.relation, 'up-to-date');
+  assert.deepEqual(check.notices, []);
+  assert.equal(git(cwd, 'rev-parse', 'refs/remotes/second/main'), other, 'the other remote was not fetched');
+});
+
+test('upstream rejects an unknown action and runs no branch change', (t) => {
+  const { cwd } = tracked(t);
+  const before = refs(cwd);
+  const result = execute('upstream', { action: 'reset' }, cwd);
+  assert.equal(result.status, 'failed');
+  assert.equal(refs(cwd), before);
+});

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 38.8k; with every on-demand file: 266.9k. |
+| Size | Always loaded: 38.8k; with every on-demand file: 268.6k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -214,12 +214,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 38.8k; with every on-demand file: 266.9k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 38.8k; with every on-demand file: 268.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 43 nodes, 40 conditional, 5 skills, 0 unresolved, 266.9k chars
+graph: 1 entries, 43 nodes, 40 conditional, 5 skills, 0 unresolved, 268.6k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
   sai/commands/build/coordinator.md  (18.4k)
@@ -229,7 +229,7 @@ commands/sai-build.md  (0.8k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/tool-results.md  (3.2k)
-    ? sai/policies/unattended-run.md  (2.6k)
+    ? sai/policies/unattended-run.md  (4.3k)
     ? sai/policies/implement-ownership.md  (1.1k)
       ? [skill] safe-operations
     ? sai/policies/publication-answer.md  (3.4k)
@@ -284,7 +284,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N8["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N9["policies/unattended-run.md (2.6k)"]
+        N9["policies/unattended-run.md (4.3k)"]
         N10["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N11["🔗 safe-operations skill"]
         N12["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
