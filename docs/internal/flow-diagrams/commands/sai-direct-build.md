@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its card, then the Direct Build card) |
-| Size | Always loaded: 118.6k; with every on-demand file: 206.2k. |
+| Size | Always loaded: 118.6k; with every on-demand file: 208.0k. |
 | Wrappers | `commands/claude/sai-direct-build.md`, `commands/opencode/sai-direct-build.md` |
 | Card | `sai/commands/direct-build/coordinator.md` (the document provider) |
 | Run | `sai/commands/direct-build/run.md` → [Direct Build coordinator](../coordinators/direct-build-run.md) |
@@ -24,7 +24,7 @@ a caller can tell a completed run from an escalated one.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 14.4k; with every on-demand file: 25.4k.
+**Prompts:** Always loaded: 14.5k; with every on-demand file: 27.2k.
 
 ```mermaid
 flowchart TD
@@ -35,13 +35,13 @@ flowchart TD
     subgraph ST["direct-build/coordinator.md (10.0k) › § Start"]
         S1>"1-2. invocation.js direct-build<br/>pasted document, file-and-hash pair, or https issue URL;<br/>--publish yes|no, --expert"]
         S1 -->|"ok: false (change name, free text, bad arguments, does not verify)"| E1["message (end, nothing written)"]
-        S1 --> S3["3. Document reference<br/>reference: as given · url: plan/issue-import.md (3.6k) · pasted: transfer directory + hash"]
+        S1 --> S3["3. Document reference<br/>reference: as given · url: plan/issue-import.md (3.7k) · pasted: transfer directory + hash"]
         S3 -->|"pasted or reference"| S4["4. Validate: change-document.js check dispatchable"]
         S3 -->|"url"| GATE
         S4 --> GATE{"Depends on / Blocked by:<br/>undelivered prerequisites?"}
         GATE -->|"unattended, stop or dismissal"| HALT["Report blockers; no branch, repository write or worker"]
         GATE -->|"none or Continue"| S5
-        S5("5. Start round<br/>start-round.md (8.4k): branch, base, type, assignment (url only), expert, publication<br/>one question round, before any write; --unattended: no round, unattended-run.md (2.6k) defaults")
+        S5("5. Start round<br/>start-round.md (8.4k): branch, base, type, assignment (url only), expert, publication<br/>one question round, before any write; --unattended: no round, unattended-run.md (4.3k) defaults")
         S5 -->|"no question tool for the expert question"| E3["Cannot start … no expert agent answer (end)"]
         S5 --> AP["after the round: branch create, publication authorization held, assignment apply"]
         AP --> S6["6. Expert agent answer held, passed to prepare --expert"]
@@ -53,7 +53,7 @@ flowchart TD
 ```
 
 Before worker dispatch, a paste or import can create a temporary document.
-The start round asks every start-up question once, before any write: a new change creates its branch in any form, and only the URL path assigns the issue, each with its own approval. With `--unattended` the round is not shown: the answers come from their sources, the issue is never assigned, and a problem that needs a decision stops the run.
+The start round asks every start-up question once, before any write: a new change creates its branch in any form, and only the URL path assigns the issue, each with its own approval. With `--unattended` the round is not shown: the answers come from their sources, the issue is never assigned, and a problem that needs a decision stops the run. The [Start check](sai-plan.md#2-questions-before-the-first-worker) of `unattended-run.md` then compares the branch with its upstream before any worker, for every input form.
 
 > **Links:** [fetch](../skills/fetch.md) · [start round](../shared/start-round.md) ·
 > [publication answer](../shared/publication-answer.md) · [section 2](#2-the-run)
@@ -132,12 +132,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 118.6k; with every on-demand file: 206.2k.
+Root: `commands/claude/sai-direct-build.md`, installed as `commands/sai-direct-build.md`. Always loaded: 118.6k; with every on-demand file: 208.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 40 nodes, 21 conditional, 3 skills, 0 unresolved, 206.1k chars
+graph: 1 entries, 40 nodes, 21 conditional, 3 skills, 0 unresolved, 208.0k chars
 commands/sai-direct-build.md  (0.8k)
   [skill] fetch
   sai/commands/direct-build/coordinator.md  (10.0k)
@@ -170,12 +170,12 @@ commands/sai-direct-build.md  (0.8k)
       ? sai/policies/obstacle-escalation.md  (6.4k)
       ? sai/policies/autonomy-audit-log.md  (0.9k)
     ? sai/policies/tool-results.md  (3.2k)
-    ? sai/commands/plan/issue-import.md  (3.6k)
+    ? sai/commands/plan/issue-import.md  (3.7k)
     ? sai/policies/block-hygiene-judgment.md  (3.4k)
       ? sai/policies/stage-machine-documents.md  (4.5k)
         ? sai/policies/stage-machine.md  (5.9k)
     ? sai/policies/blocked-by.md  (3.4k)
-    ? sai/policies/unattended-run.md  (2.6k)
+    ? sai/policies/unattended-run.md  (4.3k)
     ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -220,12 +220,12 @@ flowchart LR
         N29["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
         N30["policies/autonomy-audit-log.md (0.9k)"]
         N31["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N32["commands/plan/issue-import.md (3.6k)<br/>issue URL import"]
+        N32["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N33["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N34["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N35["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N36["policies/blocked-by.md (3.4k)"]
-        N37["policies/unattended-run.md (2.6k)"]
+        N37["policies/unattended-run.md (4.3k)"]
         N38["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N39["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
         N40["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

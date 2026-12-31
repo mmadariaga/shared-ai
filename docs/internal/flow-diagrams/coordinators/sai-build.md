@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 38.0k; with every on-demand file: 266.1k. |
+| Size | Always loaded: 38.0k; with every on-demand file: 267.8k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -211,12 +211,12 @@ step reports the branch pushed; otherwise `/sai-archive {name} --push no (--unat
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 38.0k; with every on-demand file: 266.1k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 38.0k; with every on-demand file: 267.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 42 nodes, 40 conditional, 4 skills, 0 unresolved, 266.1k chars
+graph: 1 entries, 42 nodes, 40 conditional, 4 skills, 0 unresolved, 267.9k chars
 sai/commands/build/coordinator.md  (18.4k)
   sai/policies/public-chat.md  (4.4k)
   sai/policies/tool-resolution.md  (7.8k)
@@ -224,7 +224,7 @@ sai/commands/build/coordinator.md  (18.4k)
     sai/policies/tool-source.md  (1.6k)
   sai/policies/chat-language.md  (3.1k)
   ? sai/policies/tool-results.md  (3.2k)
-  ? sai/policies/unattended-run.md  (2.6k)
+  ? sai/policies/unattended-run.md  (4.3k)
   ? sai/policies/implement-ownership.md  (1.1k)
     ? [skill] safe-operations
   ? sai/policies/publication-answer.md  (3.4k)
@@ -277,7 +277,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N6["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
-        N7["policies/unattended-run.md (2.6k)"]
+        N7["policies/unattended-run.md (4.3k)"]
         N8["🔗 policies/implement-ownership.md (1.1k)<br/>verified Build and Deep Review ownership conflict"]
         N9["🔗 safe-operations skill"]
         N10["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
