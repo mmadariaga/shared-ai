@@ -26,6 +26,7 @@ function fixture(provider, existing = false) {
       if (args[0] === 'symbolic-ref') return 'feature\n';
       if (args[0] === 'rev-parse') return state.head;
       if (args[0] === 'status') return ' M pending.txt\n';
+      if (args[0] === 'fetch') return '';
       if (args[0] === 'remote') return args.length === 1 ? 'origin\n' : `${url}.git\n`;
       if (args[0] === 'ls-remote') return state.remoteHead ? `${state.remoteHead}\trefs/heads/feature\n` : '';
       if (args[0] === 'push') { state.mutations.push({ command, args }); state.remoteHead = state.head; return ''; }
@@ -321,6 +322,16 @@ for (const provider of ['github', 'gitlab']) {
     assert.equal(state.mutations.length, count + 1);
     assert.match(state.mutations.at(-1).endpoint, /comments|notes/);
   });
+  test(`${provider} a stale base warning stays in the result of a published request whose risk comment is pending`, async t => {
+    const { io, request, state } = commentFixture(provider);
+    state.commentRejected = true;
+    const run = io.run;
+    io.run = (command, args, input, options) => { if (args[0] === 'fetch') throw new Error('git: no network'); return run(command, args, input, options); };
+    const ready = await tool.query(request, io);
+    const partial = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
+    assert.equal(partial.status, 'partial_failure');
+    assert.match(partial.warnings.join('\n'), /remote-tracking ref origin\/main is used and may be stale/);
+  });
   test(`${provider} lost comment response verifies without duplicate and unreadable/ambiguous state cannot resume`, async t => {
     const { io, request, state } = commentFixture(provider);
     state.commentLost = true;
@@ -542,7 +553,7 @@ for (const provider of ['github', 'gitlab']) {
     const byPath = await tool.collect({ base: 'main', diff: ['src/a.js'] }, recording);
     assert.equal(byPath.diff, 'committed diff');
     assert.equal(Object.hasOwn(byPath, 'diff_omitted'), false);
-    assert.ok(diffCalls.some(args => args.join(' ') === 'diff main...HEAD -- :(top,literal)src/a.js'));
+    assert.ok(diffCalls.some(args => args.join(' ') === 'diff refs/remotes/origin/main...HEAD -- :(top,literal)src/a.js'));
     assert.equal(Object.hasOwn(await tool.collect({ diff: true }, io), 'diff'), false);
     for (const invalid of ['--stat', [], ['--stat'], ['src/a.js', 3]]) {
       await assert.rejects(async () => await tool.collect({ base: 'main', diff: invalid }, io), /diff must be true, false, or a non-empty list of paths/);
@@ -576,9 +587,107 @@ test('collect names complete paths in diffStats and returns the diff of exactly 
   }
 });
 
+// A stub repository for the base resolution: which refs exist, whether `git fetch` succeeds, and which remotes are listed.
+function baseStub(t, { fetch = 'ok', tracking = true, local = true, remotes = ['origin'] } = {}) {
+  const calls = [];
+  const io = { cwd: temporaryDirectory(t, 'to-pr-base-'), run(command, args, input, options) {
+    calls.push({ args, options });
+    if (args[0] === 'symbolic-ref') return 'feature\n';
+    if (args[0] === 'rev-parse' && args[1] === 'HEAD') return 'a'.repeat(40);
+    if (args[0] === 'rev-parse') {
+      const name = args[args.length - 1].replace(/\^\{commit\}$/, '');
+      if ((name === 'refs/remotes/origin/main' && tracking) || (name === 'refs/heads/main' && local)) return 'a'.repeat(40);
+      throw new Error('git rev-parse: unknown revision');
+    }
+    if (args[0] === 'remote') return args.length === 1 ? remotes.map(name => `${name}\n`).join('') : 'https://github.com/team/repo.git\n';
+    if (args[0] === 'status') return '';
+    if (args[0] === 'fetch') { if (fetch === 'fail') throw new Error('git: fatal: could not read from remote repository'); return ''; }
+    if (args[0] === 'log') return `${'a'.repeat(40)}\nfeat: add feature`;
+    if (args.includes('diff')) return 'committed diff';
+    throw new Error('Unexpected Git operation');
+  } };
+  return { io, calls, ranges: () => calls.filter(call => ['log', 'diff'].includes(call.args[0]) || call.args.includes('--stat=4096')).map(call => call.args.find(arg => /\.\.\.?HEAD/.test(arg))) };
+}
+
+test('collect fetches the base from the remote and computes every range from the fetched ref', async t => {
+  const { io, calls, ranges } = baseStub(t);
+  const result = await tool.collect({ base: 'main' }, io);
+  const fetch = calls.find(call => call.args[0] === 'fetch');
+  assert.deepEqual(fetch.args, ['fetch', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main']);
+  assert.equal(fetch.options.timeout, 30000);
+  assert.equal(fetch.options.env.GIT_TERMINAL_PROMPT, '0');
+  assert.equal(result.base, 'main');
+  assert.equal(result.base_ref, 'refs/remotes/origin/main');
+  assert.equal(Object.hasOwn(result, 'warnings'), false, 'E2: a successful fetch gives no warning');
+  assert.deepEqual(ranges(), ['refs/remotes/origin/main..HEAD', 'refs/remotes/origin/main...HEAD', 'refs/remotes/origin/main...HEAD']);
+});
+
+test('collect falls back to the remote-tracking ref with a stale warning when the fetch fails', async t => {
+  const { io, ranges } = baseStub(t, { fetch: 'fail' });
+  const result = await tool.collect({ base: 'main' }, io);
+  assert.equal(result.base_ref, 'refs/remotes/origin/main');
+  assert.match(result.warnings.join('\n'), /Fetching main from origin failed.*remote-tracking ref origin\/main is used and may be stale/);
+  assert.deepEqual(ranges(), ['refs/remotes/origin/main..HEAD', 'refs/remotes/origin/main...HEAD', 'refs/remotes/origin/main...HEAD']);
+});
+
+test('collect uses the local base with a warning when the fetch fails and no remote-tracking ref exists', async t => {
+  const { io, ranges } = baseStub(t, { fetch: 'fail', tracking: false });
+  const result = await tool.collect({ base: 'main' }, io);
+  assert.equal(result.base_ref, 'refs/heads/main');
+  assert.deepEqual(ranges(), ['refs/heads/main..HEAD', 'refs/heads/main...HEAD', 'refs/heads/main...HEAD']);
+  assert.match(result.warnings.join('\n'), /no remote-tracking ref origin\/main exists, so the local branch main is used/);
+});
+
+test('collect stops with an error that names the base when no ref resolves for it', async t => {
+  const { io } = baseStub(t, { fetch: 'fail', tracking: false, local: false });
+  await assert.rejects(() => tool.collect({ base: 'release/9' }, io), /No ref resolves for base release\/9/);
+});
+
+test('collect uses the local base and warns when no remote is selected, and never fetches', async t => {
+  const { io, calls, ranges } = baseStub(t, { remotes: ['origin', 'upstream'] });
+  const result = await tool.collect({ base: 'main' }, io);
+  assert.equal(calls.some(call => call.args[0] === 'fetch'), false);
+  assert.equal(result.base_ref, 'refs/heads/main');
+  assert.deepEqual(ranges(), ['refs/heads/main..HEAD', 'refs/heads/main...HEAD', 'refs/heads/main...HEAD']);
+  assert.match(result.warnings.join('\n'), /No remote is selected for main, so the local branch main is used/);
+});
+
+test('collect fetches the remote named by the request', async t => {
+  const { io, calls, ranges } = baseStub(t, { remotes: ['origin', 'upstream'] });
+  const result = await tool.collect({ base: 'main', remote: 'upstream' }, io);
+  assert.deepEqual(calls.find(call => call.args[0] === 'fetch').args.slice(0, 3), ['fetch', '--no-tags', 'upstream']);
+  assert.equal(result.base_ref, 'refs/remotes/upstream/main');
+  assert.deepEqual(ranges(), ['refs/remotes/upstream/main..HEAD', 'refs/remotes/upstream/main...HEAD', 'refs/remotes/upstream/main...HEAD']);
+});
+
+test('query computes its closing references from the fetched base, the same one collect uses (E1)', async () => {
+  const { io, request } = fixture('github');
+  const logs = [];
+  const run = io.run;
+  io.run = (command, args, input, options) => { if (args[0] === 'log') logs.push(args[1]); return run(command, args, input, options); };
+  await tool.query(request, io);
+  assert.deepEqual(logs, ['refs/remotes/origin/main..HEAD']);
+});
+
+// I7: a base fallback reaches the publication result of a created and of an updated request, and of one whose write is uncertain.
+for (const [label, existing, loseResponse] of [['created', false, false], ['updated', true, false], ['uncertain', false, true]]) {
+  test(`a stale base warning stays in the publication result of a request that is ${label}`, async t => {
+    const { io, request, state } = fixture('github', existing);
+    const run = io.run;
+    io.run = (command, args, input, options) => { if (args[0] === 'fetch') throw new Error('git: fatal: no network\n\nCheck it.\n'); return run(command, args, input, options); };
+    const ready = await tool.query(request, io);
+    const stale = 'Fetching main from origin failed (git: fatal: no network Check it.), so the remote-tracking ref origin/main is used and may be stale.';
+    assert.deepEqual(ready.warnings, [stale]);
+    state.loseResponse = loseResponse;
+    const result = await tool.publish({ ...request, approved: true, confirmation: ready.confirmation, harness: 'claude' }, withReceipt(io, receipt(t)));
+    assert.equal(result.status, loseResponse ? 'uncertain' : 'complete');
+    assert.deepEqual(result.warnings, [stale]);
+  });
+}
+
 test('the skill reads the committed diff through collect before drafting', () => {
   const skill = fs.readFileSync(path.join(__dirname, '../skills/universal/to-pr/SKILL.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(skill, /Read the diff before drafting: run `collect` again with `\{base,diff\}`, leaving `change` out/);
+  assert.match(skill, /Read the diff before drafting: run `collect` again with `\{base,remote,diff\}`, leaving `change` out/);
   assert.match(skill, /`diff: true`/);
   assert.match(skill, /`diff: \["<path>", \.\.\.\]`/);
   assert.match(tool.USAGE.subcommands.collect.notes.join('\n'), /"diff": true.*"diff": \["<path>", \.\.\.\]/);
@@ -1326,6 +1435,7 @@ for (const provider of ['github', 'gitlab']) {
     assert.equal(state.mutations.length, 0);
     const result = await tool.publish({ ...approved, harness: 'claude' }, withReceipt(io, receipt(t)));
     assert.equal(result.status, 'complete', 'the request counts as published');
+    assert.equal(result.warnings.length, 1, 'no warning says that the applied values were not applied');
     assert.match(result.warnings.join('\n'), /could not be re-read at publication/);
     assert.deepEqual([...result.request.labels].sort(), ['bug', 'performance']);
     assert.deepEqual(result.request.assignees, ['octo']);

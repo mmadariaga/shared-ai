@@ -203,11 +203,11 @@ Azure publication SHALL use the shared complete-proposal approval workflow: comb
 
 ### Requirement: Closing set from commit closing keywords
 
-For GitHub and GitLab destinations, `query` SHALL compute the closing set from the subjects and bodies of the `base..HEAD` commits. A commit contributes an issue only when a closing keyword precedes that issue's reference. The keywords are `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves`, and `resolved`, matched case-insensitively with an optional colon. The reference is `#N`, `owner/repo#N`, `group/project#N`, or an issue URL. Each issue SHALL appear once.
+For GitHub and GitLab destinations, `query` SHALL compute the closing set from the subjects and bodies of the commits of the resolved base ref to `HEAD` (`<resolved base>..HEAD`). A commit contributes an issue only when a closing keyword precedes that issue's reference. The keywords are `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves`, and `resolved`, matched case-insensitively with an optional colon. The reference is `#N`, `owner/repo#N`, `group/project#N`, or an issue URL. Each issue SHALL appear once.
 - An issue in the destination repository or project SHALL be written as `Closes #N`.
 - An issue in another repository or project on the same host SHALL be written as `Closes owner/repo#N` or `Closes group/project#N`.
 - An issue on another host SHALL be left out of the closing set and reported in `warnings`.
-- When the commit log cannot be read, `query` SHALL compute no closing references and SHALL report that in `warnings`.
+- When the commit log cannot be read, or no base ref resolves, `query` SHALL compute no closing references and SHALL report that in `warnings`.
 
 `query` and `publish` SHALL also accept two optional fields for GitHub and GitLab destinations. `closing_change` SHALL name a change whose `backlog_origin` supplies a reference, read from `openspec/changes/<name>/.openspec.yaml` and, only when that file is absent, from the change's archived directory; an active `.openspec.yaml` SHALL be authoritative once it exists, so a change whose active metadata carries no origin adds no reference. `closing_line` SHALL be a complete `Closes owner/repo#N` line of the destination host and SHALL take precedence over `closing_change`. A missing or unreadable change metadata, and a non-canonical origin, SHALL add a warning and no reference and SHALL NOT block publication; an origin whose host differs from the destination, Azure DevOps ones included, SHALL add neither a line nor a warning. The origin reference SHALL join the closing set before the branch-id parent rule is evaluated, SHALL count as coverage for that rule, and SHALL appear once. Both fields SHALL enter the query proposal, so a `publish` whose values differ from the approved ones SHALL fail the approval check. `/sai-build` SHALL send `closing_change`; the Direct Build publication SHALL send the archived change name and the archive plan's `closing_line`; and the `/sai-plan` publication SHALL send neither field.
 
@@ -223,7 +223,7 @@ For GitHub and GitLab destinations, `query` SHALL compute the closing set from t
 
 #### Scenario: An empty closing set adds no block
 
-- **WHEN** no commit in `base..HEAD` carries a closing keyword before an issue reference
+- **WHEN** the base is fetched and no commit in `<resolved base>..HEAD` carries a closing keyword before an issue reference
 - **THEN** the description is published without a closing block and `query` returns no warnings
 
 #### Scenario: The change's origin closes its issue
@@ -263,7 +263,7 @@ For GitHub and GitLab destinations, `query` SHALL compute the closing set from t
 
 ### Requirement: Branch-id parent closes only when every child is covered
 
-When the source branch is named `<type>/<id>_<name>` with a numeric `<id>`, the system SHALL add issue `<id>` to the closing set only when that issue has at least one child and every child is either closed in the provider, closed by a keyword in a `base..HEAD` commit, or explicitly covered by a manual closing reference outside the tool-owned closing block in the drafted description. Coverage SHALL distinguish repository-qualified issue identities, so an equally numbered issue in another repository does not cover a child. Ordinary `Refs` mentions SHALL NOT establish coverage. The issue's repository SHALL be the backlog repository in `.sai/settings.jsonc` when it is set, otherwise the destination repository. Children and their state SHALL be read without paging comments or assignees. When the child read fails, the closing set SHALL be computed without that issue and `query` SHALL return a warning that it was not evaluated. Manual closing text SHALL remain in place, SHALL NOT be duplicated in the generated block, and repeating the same description update SHALL leave the closing references unchanged.
+When the source branch is named `<type>/<id>_<name>` with a numeric `<id>`, the system SHALL add issue `<id>` to the closing set only when that issue has at least one child and every child is either closed in the provider, closed by a keyword in a commit of the resolved base ref to `HEAD`, or explicitly covered by a manual closing reference outside the tool-owned closing block in the drafted description. Coverage SHALL distinguish repository-qualified issue identities, so an equally numbered issue in another repository does not cover a child. Ordinary `Refs` mentions SHALL NOT establish coverage. The issue's repository SHALL be the backlog repository in `.sai/settings.jsonc` when it is set, otherwise the destination repository. Children and their state SHALL be read without paging comments or assignees. When the child read fails, the closing set SHALL be computed without that issue and `query` SHALL return a warning that it was not evaluated. Manual closing text SHALL remain in place, SHALL NOT be duplicated in the generated block, and repeating the same description update SHALL leave the closing references unchanged.
 
 #### Scenario: The last pending child closes the parent
 - **WHEN** the branch is `feat/10_closing`, issue 10 has children 11, 12, and 13, child 13 is already closed, and the commits close 11 and 12
@@ -1046,4 +1046,58 @@ The diff requests of the to-pr skill SHALL omit `change`, and the skill SHALL ke
 
 #### Scenario: Diff requests carry no change
 - **WHEN** the first collect ran with `change` and the skill requests the diff
-- **THEN** the request carries `base` and `diff` without `change`, and the ratings and context come from the first response.
+- **THEN** the request carries `base`, `remote` and `diff` without `change`, and the ratings and context come from the first response.
+
+### Requirement: Base ref resolution before commit ranges
+
+`collect`, for every provider, and `query`, for GitHub and GitLab destinations, SHALL resolve the base of the pull request with the same rules to one ref before any commit range or diff is computed. An Azure Repos `query` computes no commit range and SHALL resolve no base. The resolution SHALL fetch the base from the destination remote with `git fetch --no-tags <remote> +refs/heads/<base>:refs/remotes/<remote>/<base>`, using no interactive prompt and a 30-second time limit; a fetch that needs credentials or reaches the limit SHALL count as failed. `query` SHALL fetch from the destination remote. `collect` SHALL accept an optional `remote`; without it, `collect` SHALL use the only remote of the repository, and with no remote or several it SHALL fetch nothing and use the local base with a warning. When the fetch fails, the existing remote-tracking ref SHALL be used with a warning that it may be stale. When there is no remote-tracking ref, the local base SHALL be used with a warning that says so. When no ref resolves, `collect` SHALL stop with an error that names the base, and `query` SHALL compute no closing references from commits and SHALL report that in `warnings`. The provider SHALL still receive the short name of the base branch; the resolved ref SHALL be used only in git ranges and as the parent branch of the inherent-risk computation, and `collect` SHALL return it as `base_ref`, a full ref name (`refs/remotes/<remote>/<base>` or `refs/heads/<base>`), so a tag or another branch with the same short name SHALL NOT replace it. Each base warning SHALL be one line and SHALL appear in the `warnings` field of `collect`, `query`, and the publication result, for created and updated requests alike. The to-pr skill SHALL send the target branch name and the confirmed `remote` in every `collect` request and SHALL use `base_ref` as the parent branch when it computes the inherent-risk ratings.
+
+#### Scenario: A successful fetch sets the base
+
+- **WHEN** the fetch of the base from the destination remote succeeds
+- **THEN** the commit ranges and the diff use the newly fetched ref and no base warning is returned
+
+#### Scenario: A stale local base adds no merged work
+
+- **WHEN** the local base is behind the remote base and the remote base already holds a commit that closes issue 5
+- **THEN** the commits, the diff, and the closing block hold only the branch commits that are not in the remote base, and issue 5 is absent
+
+#### Scenario: Unpushed commits of the local base stay in the request
+
+- **WHEN** the branch includes a commit of the local base that is not in the remote base and that closes issue 8
+- **THEN** the closing block lists `Closes #8`
+
+#### Scenario: The base exists only on the remote
+
+- **WHEN** no local branch of the base exists, including in a `--single-branch` clone, and the fetch succeeds
+- **THEN** the fetched ref is used and the operation does not fail
+
+#### Scenario: A fork uses the remote of the destination
+
+- **WHEN** the branch is pushed to a fork and the pull request targets the repository of another remote
+- **THEN** the base is fetched from the remote of the destination repository
+
+#### Scenario: A fetch that never answers falls back
+
+- **WHEN** the fetch needs credentials or gives no answer within 30 seconds
+- **THEN** it counts as failed, no interactive answer is awaited, and the fallback rules apply
+
+#### Scenario: A failed fetch with a remote-tracking ref warns
+
+- **WHEN** the fetch fails and the remote-tracking ref of the base exists
+- **THEN** the remote-tracking ref is used and a warning says it may be stale
+
+#### Scenario: The local base is the last fallback
+
+- **WHEN** the local base exists and either the fetch fails with no remote-tracking ref, or `collect` names no `remote` in a repository with none or several
+- **THEN** the local base is used and a warning says so
+
+#### Scenario: Base warnings reach the publication result
+
+- **WHEN** `publish` creates or updates a request whose base was resolved from a fallback ref
+- **THEN** the publication result carries the base warning beside its other warnings
+
+#### Scenario: No ref resolves stops collect
+
+- **WHEN** neither a fetched, a remote-tracking, nor a local ref of the base resolves
+- **THEN** `collect` stops with an error naming the base and `query` adds no closing references from commits and reports it in `warnings`

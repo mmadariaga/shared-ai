@@ -10,6 +10,7 @@ const backlog = require('./to-backlog');
 const { makeTempDir } = require('./temp-root');
 const { receiptPath: backlogReceiptPath } = require('./to-backlog-github');
 const { checkPrTitleRules, checkAiAttribution } = require('./lint');
+const { fetchEnvironment, FETCH_TIMEOUT_MS } = require('./new-change-branch');
 const projectSettings = require('./project-settings');
 const usageKit = require('./usage');
 const riskSignals = require('./risk-signals');
@@ -116,6 +117,30 @@ async function diffOutput(requested, range, git) {
 // The statistics are what a caller picks the paths from: the wide limit keeps git from shortening a long path to `.../name`, and
 // `core.quotePath=false` keeps a non-ASCII path readable.
 const DIFF_STATS = ['-c', 'core.quotePath=false', 'diff', '--stat=4096', '--stat-graph-width=20'];
+async function refExists(name, io) {
+  try { await io.run('git', ['rev-parse', '--verify', '--quiet', `${name}^{commit}`]); return true; } catch { return false; }
+}
+// The ref every commit range of a pull request starts from (E1-E9). The base is fetched from the destination remote first, so the
+// ranges never depend on how recent the last fetch was; a failed fetch falls back to the remote-tracking ref, then to the local base.
+// `ref` is a full name (`refs/remotes/...` or `refs/heads/...`), so a tag or a local branch with the same short name never replaces it.
+// It is null when none resolves, and `failure` says why the fetch failed. The warnings name each fallback that may be stale.
+async function resolveBase(remote, base, io) {
+  const tracking = `${remote}/${base}`, trackingRef = `refs/remotes/${tracking}`, localRef = `refs/heads/${base}`;
+  let failure = null;
+  if (remote) {
+    try {
+      await io.run('git', ['fetch', '--no-tags', remote, `+refs/heads/${base}:${trackingRef}`], undefined, { env: fetchEnvironment(io.cwd || process.cwd()), timeout: FETCH_TIMEOUT_MS });
+      return { ref: trackingRef, warnings: [] };
+    } catch (error) {
+      // Git reports a failure in several lines; a warning is one line.
+      failure = error.message.replace(/\s+/g, ' ').trim();
+      if (await refExists(trackingRef, io)) return { ref: trackingRef, warnings: [`Fetching ${base} from ${remote} failed (${failure}), so the remote-tracking ref ${tracking} is used and may be stale.`] };
+    }
+  }
+  if (!(await refExists(localRef, io))) return { ref: null, warnings: [], failure };
+  const why = failure ? `Fetching ${base} from ${remote} failed (${failure}) and no remote-tracking ref ${tracking} exists` : `No remote is selected for ${base}`;
+  return { ref: localRef, warnings: [`${why}, so the local branch ${base} is used and may be stale.`] };
+}
 async function collect(request, io) {
   const git = async args => (await io.run('git', args)).trim();
   const requestedDiff = diffRequest(request.diff);
@@ -127,7 +152,12 @@ async function collect(request, io) {
   const state = { source, head, remotes, pending: await git(statusArgs), ...draftLanguage(io.cwd || process.cwd()) };
   if (!request.base) return state;
   const base = ref(request.base);
-  await git(['rev-parse', '--verify', `${base}^{commit}`]);
+  // Without `remote`, the only remote of the repository is fetched; with none or several, the local base is used and a warning says so.
+  const remote = request.remote === undefined ? (remotes.length === 1 ? remotes[0].name : null) : ref(request.remote);
+  const resolved = await resolveBase(remote, base, io);
+  if (!resolved.ref) throw new Error(`No ref resolves for base ${base}: fetch it from its remote or create the local branch${resolved.failure ? ` (fetching it from ${remote} failed: ${resolved.failure})` : ''}`);
+  const range = resolved.ref;
+  const warnings = [...(state.warnings || []), ...resolved.warnings];
   const context = {};
   if (request.change) {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(request.change)) throw new Error('Invalid optional change name');
@@ -136,7 +166,7 @@ async function collect(request, io) {
       try { context[name] = fs.readFileSync(file, 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
     }
   }
-  return { ...state, base, inherent_risk: inherentRisk(context.review, base, io.cwd || process.cwd()), commits: await git(['log', `${base}..HEAD`, '--format=%H%n%s%n%b']), ...(await diffOutput(requestedDiff, `${base}...HEAD`, git)), diffStats: await git([...DIFF_STATS, `${base}...HEAD`]), context };
+  return { ...state, base, base_ref: range, inherent_risk: inherentRisk(context.review, range, io.cwd || process.cwd()), commits: await git(['log', `${range}..HEAD`, '--format=%H%n%s%n%b']), ...(await diffOutput(requestedDiff, `${range}...HEAD`, git)), diffStats: await git([...DIFF_STATS, `${range}...HEAD`]), context, ...(warnings.length ? { warnings } : {}) };
 }
 async function destination(request, io, { requireSinglePushUrl = false } = {}) {
   const provider = adapter(request.provider, io);
@@ -345,10 +375,14 @@ async function withClosingBlock(request, selected, io) {
   const provider = adapter(request.provider, io);
   const warnings = [];
   if (!provider.closing) return { description: request.description, warnings };
+  // The same base as the description inputs of `collect` (E1, E9): no ref at all leaves the commit references empty.
+  const resolved = await resolveBase(selected.remote, selected.base, io);
+  warnings.push(...resolved.warnings);
   let log = '';
-  for (const range of [selected.base, `${selected.remote}/${selected.base}`]) {
-    try { log = await io.run('git', ['log', `${range}..HEAD`, '--format=%H%n%s%n%b']); break; }
-    catch (error) { if (range !== selected.base) warnings.push(`Commit log unavailable, so no closing references were computed: ${error.message}`); }
+  if (!resolved.ref) warnings.push(`Commit log unavailable, so no closing references were computed: no ref resolves for base ${selected.base}${resolved.failure ? ` (fetching it from ${selected.remote} failed: ${resolved.failure})` : ''}`);
+  else {
+    try { log = await io.run('git', ['log', `${resolved.ref}..HEAD`, '--format=%H%n%s%n%b']); }
+    catch (error) { warnings.push(`Commit log unavailable, so no closing references were computed: ${error.message}`); }
   }
   const stripped = request.description.replace(CLOSING_BLOCK, '');
   const text = stripped.trimEnd();
@@ -369,15 +403,16 @@ const UNSUPPORTED_LABELLING = 'no assignee or labels: the provider does not supp
 // Every read or selection problem is a warning; none of them stops the proposal.
 async function labelling(request, selected, provider, io) {
   if (!provider.currentUser || !provider.labels) return { warnings: [UNSUPPORTED_LABELLING] };
-  const warnings = [];
+  const warnings = [], failedReads = [];
   let assignee, available, userFailed = false, labelsFailed = false;
-  try { assignee = await provider.currentUser(selected.target, io); } catch (error) { userFailed = true; warnings.push(`The current user could not be read, so no assignee is set: ${error.message}`); }
-  try { available = await provider.labels(selected.target, io); } catch (error) { labelsFailed = true; warnings.push(`The project labels could not be read, so no labels are applied: ${error.message}`); }
+  try { assignee = await provider.currentUser(selected.target, io); } catch (error) { userFailed = true; failedReads.push(`The current user could not be read, so no assignee is set: ${error.message}`); }
+  try { available = await provider.labels(selected.target, io); } catch (error) { labelsFailed = true; failedReads.push(`The project labels could not be read, so no labels are applied: ${error.message}`); }
   const requested = [...new Set(Array.isArray(request.labels) ? request.labels : [])];
   const labels = requested.filter(name => typeof name === 'string' && available?.includes(name));
   const dropped = requested.filter(name => !labels.includes(name));
-  if (dropped.length) warnings.push(`Labels not in the project's label list were dropped: ${dropped.map(String).join(', ')}`);
-  return { assignee, labels, available, warnings, userFailed, labelsFailed };
+  // Without the label list every name is dropped, so the warning belongs to the failed read.
+  if (dropped.length) (labelsFailed ? failedReads : warnings).push(`Labels not in the project's label list were dropped: ${dropped.map(String).join(', ')}`);
+  return { assignee, labels, available, warnings: [...failedReads, ...warnings], failedReads, userFailed, labelsFailed };
 }
 const baseline = ({ assignees, labels, ...row }) => row;
 function validateDescription(provider, description, overflowLimit) {
@@ -447,13 +482,15 @@ function approvedWithFailedReads({ ready, applied, build }, request) {
   const proposal = build(assignee, labels);
   if (digest(proposal) !== request.confirmation) return ready;
   const note = [applied.userFailed && 'the current user', applied.labelsFailed && 'the project labels'].filter(Boolean).join(' and ');
-  return { ...ready, proposal, confirmation: digest(proposal), warnings: [...(ready.warnings || []), `${note} could not be re-read at publication; the approved assignee and labels are applied unchanged`] };
+  // The approved values replace the failed reads, so the warnings that say nothing is applied no longer hold.
+  const kept = (ready.warnings || []).filter(item => !applied.failedReads.includes(item));
+  return { ...ready, proposal, confirmation: digest(proposal), warnings: [...kept, `${note} could not be re-read at publication; the approved assignee and labels are applied unchanged`] };
 }
-// After a creation: every difference between the approved assignee and labels and the request's actual ones is a warning.
+// The outcome with the warnings of its query and of its write, whatever its status. After a complete creation, every difference between
+// the approved assignee and labels and the request's actual ones is a warning too.
 function labellingOutcome(outcome, proposal, result, notices = []) {
-  if (outcome.status !== 'complete' || proposal.existing) return outcome;
   const warnings = [...notices, ...(result?.warnings || [])];
-  if (!result?.warnings?.length && proposal.labels) {
+  if (outcome.status === 'complete' && !proposal.existing && !result?.warnings?.length && proposal.labels) {
     const differences = (expected, actual, label) => {
       const have = Array.isArray(actual) ? actual : [];
       const missing = expected.filter(name => !have.includes(name)), unexpected = have.filter(name => !expected.includes(name));
@@ -471,7 +508,8 @@ async function publish(request, io) {
   if (unattended || autoApproved(io)) await unattendedGuard(request, io);
   const prepared = await prepareQuery(request, io);
   const ready = unattended ? prepared.ready : approvedWithFailedReads(prepared, request);
-  const rereadNotices = ready === prepared.ready ? [] : ready.warnings.slice(-1);
+  // The publication result carries every warning of its query (base fallbacks included), and the re-read note of E10.
+  const notices = ready.warnings || [];
   if (!unattended && (request.approved !== true || request.confirmation !== ready.confirmation)) throw new Error('Exact destination, baseline and content approval required; review again');
   if (ready.status === 'no_changes') return ready;
   if ((await pushQuery(request, io)).status !== 'no_changes') {
@@ -492,10 +530,10 @@ async function publish(request, io) {
     }
     fs.writeFileSync(request.receipt, JSON.stringify(receipt), { mode: 0o600 });
     const verified = await recover({ receipt: request.receipt }, io);
-    if (verified.pr?.status === 'complete' && receipt.comment.status === 'pending') return labellingOutcome(await writeComment(request.receipt, io), ready.proposal, result, rereadNotices);
-    return labellingOutcome(verified, ready.proposal, result, rereadNotices);
+    if (verified.pr?.status === 'complete' && receipt.comment.status === 'pending') return labellingOutcome(await writeComment(request.receipt, io), ready.proposal, result, notices);
+    return labellingOutcome(verified, ready.proposal, result, notices);
   } catch (error) { return { status: !submitted && error.rejected ? 'rejected' : 'uncertain', receipt: request.receipt, message: error.message,
-    pr: { status: submitted ? 'verification_pending' : error.rejected ? 'rejected' : 'uncertain' }, comment: receipt.comment }; }
+    pr: { status: submitted ? 'verification_pending' : error.rejected ? 'rejected' : 'uncertain' }, comment: receipt.comment, ...(notices.length ? { warnings: notices } : {}) }; }
 }
 // The request is complete only when its content and the requested publish_pr_as_draft state are both verified, so a risk comment
 // (visible to others) is never written on an unverified state.
@@ -568,7 +606,7 @@ const PR_OPERATIONS = ['collect', 'resolve', 'destination', 'query', 'push-query
 const DESTINATION_EXAMPLE = { provider: 'github', repository: 'https://github.com/example-owner/example-repo', base: 'main', remote: 'origin' };
 const QUERY_EXAMPLE = { ...DESTINATION_EXAMPLE, title: 'feat: add export', description: 'Describe the outcome.', publish_pr_as_draft: false };
 const REQUEST_EXAMPLES = {
-  collect: { base: 'main', change: 'add-export' },
+  collect: { base: 'main', remote: 'origin', change: 'add-export' },
   resolve: { explicit: { provider: 'github', repository: DESTINATION_EXAMPLE.repository } },
   destination: DESTINATION_EXAMPLE,
   query: QUERY_EXAMPLE,
@@ -725,7 +763,7 @@ const YAML_NOTE = 'Write this request as YAML in a `.yaml` file: a quoted `title
 const CLOSING_NOTE = 'closing_change (a change name whose backlog_origin supplies the closing reference) and closing_line (a complete `Closes owner/repo#N` line that wins over it) enter the proposal; only a canonical GitHub or GitLab origin on the destination host produces a closing line.';
 const UNATTENDED_FIELD_NOTE = 'Only the --unattended flag enables the unattended mode: a request field named `unattended` never does.';
 const REFUSAL_NOTE = operation => `${operation === 'plan-commit' ? 'With --unattended' : 'With --unattended, or when the proposal reports auto_approve: true'}, a refused call returns status blocked with a \`refusal\`: force-push (a force push was requested), detached-head (HEAD is not a branch), default-branch (the source is the provider's default branch), provider-unsupported (the provider cannot report merged or closed requests), request-merged or request-closed (the branch's last request was merged or closed and none is open; \`request\` names it)${operation === 'publish' ? ', not-published (the remote branch is not at the commit to publish)' : ''}. With authorized_target, a destination that differs from it returns the refusal target-changed. A refusal is never retried.`;
-const COLLECT_NOTE = 'The response omits the committed diff by default and states its size in characters as diff_omitted. `"diff": true` adds the whole diff as diff; `"diff": ["<path>", ...]` adds the diff of those paths, each taken literally from the repository root as diffStats names it; list both paths of a rename. A path that matches no committed change adds nothing. Without base, the response is the branch-only state and diff is ignored.';
+const COLLECT_NOTE = 'The response omits the committed diff by default and states its size in characters as diff_omitted. `"diff": true` adds the whole diff as diff; `"diff": ["<path>", ...]` adds the diff of those paths, each taken literally from the repository root as diffStats names it; list both paths of a rename. A path that matches no committed change adds nothing. Without base, the response is the branch-only state and diff is ignored. With base, the base is fetched from `remote` (the destination remote) before the ranges are computed. Without `remote`, the only remote is used; with none or several, the local base is used and a warning says so. `base_ref` is the full name of the ref the ranges use.';
 const RESOLVE_NOTES = [
   'Resolution follows explicit input, then the pr.* keys of .sai/settings.jsonc, then the deprecated .to-pr.json, then the Git remotes; backlog.* never chooses the destination. A configured pr.provider resolves a self-hosted host without asking for the provider.',
   'The result also carries `pending`: the porcelain status of the staged, unstaged and untracked files, which stay out of the request.',
@@ -796,7 +834,7 @@ async function main(rawArgv) {
     }
     if (parsed.subcommand === 'authorization-target') {
       const cwd = parsed.options.cwd;
-      const io = { cwd, run: async (command, args, input) => await backlog.run(command, args, cwd, input) };
+      const io = { cwd, run: async (command, args, input, options) => await backlog.run(command, args, cwd, input, options) };
       process.stdout.write(JSON.stringify(await authorizationTarget({ cwd }, io)) + '\n');
       return 0;
     }
@@ -814,7 +852,7 @@ async function main(rawArgv) {
     const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
     // The registry positional is optional, so a stray argument must not pass for a registry.
     if (!Array.isArray(registry?.providers)) throw new Error(`${registryPath} is not a provider registry; omit <registry.json> to use this tool's own`);
-    const io = { registry, cwd: process.cwd(), run: async (command, args, input) => await backlog.run(command, args, process.cwd(), input) };
+    const io = { registry, cwd: process.cwd(), run: async (command, args, input, options) => await backlog.run(command, args, process.cwd(), input, options) };
     let result;
     if (operation === 'resolve') {
       const state = await collect({}, io);

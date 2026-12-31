@@ -44,13 +44,14 @@ matching fetch/push remote, source branch and target branch are established.
 
 ## 2. Prepare the title and description
 
-Run `collect` with `{base,change?}`. `base` is a verified local target ref; if only a
-remote-tracking ref exists, use it for collection while keeping the actual target
-branch name for publication. If missing, stop or ask how to obtain it; do not invent
-a diff. Print `collect`'s `warnings` verbatim, one line each.
+Run `collect` with `{base,remote,change?}`: `base` is the target branch name and `remote` the
+confirmed destination remote. `collect` fetches the base from that remote before it computes
+the ranges, and `base_ref` names the ref it used; keep the target branch name for
+publication. If `collect` reports that no ref resolves for the base, stop or ask how to
+obtain it; do not invent a diff. Print `collect`'s `warnings` verbatim, one line each.
 The response omits the committed diff: it carries the commits, `diffStats`, and
 `diff_omitted.characters`, the diff size. Read the diff before drafting: run `collect`
-again with `{base,diff}`, leaving `change` out so the context is not repeated, and keep
+again with `{base,remote,diff}`, leaving `change` out so the context is not repeated, and keep
 `context` and `inherent_risk` from the first response. Send `diff: true` when the harness
 would show a response of that size whole. Otherwise choose the files that matter from
 `diffStats` and send `diff: ["<path>", ...]`, in as many requests as needed; for a rename,
@@ -110,7 +111,7 @@ Publish the inherent-risk ratings from `collect`'s `inherent_risk` field. When `
 `fresh`, put its `block` in the description as stored, unchanged and without computing
 anything: the review's fix round computed it for this merge-base and code. When `state` is
 `stale` or `absent`, compute the ratings on the current tree:
-Fetch? `@sai/policies/inherent-risk.md` and follow it, with the ref used for collection as the
+Fetch? `@sai/policies/inherent-risk.md` and follow it, with `collect`'s `base_ref` as the
 parent branch. With or without an OpenSpec change, the committed diff against the target
 is the input. The ratings block (`<!-- sai-inherent-risk:start -->` …
 `<!-- sai-inherent-risk:end -->`) sits after `## Audits`, or after `## Test plan` when
@@ -234,9 +235,9 @@ selected source and destination for an existing request before any repeated crea
 an uncertain result is not permission to create again. For an unapplied update,
 reconcile current content and obtain fresh approval before retrying.
 Report only a verified request URL or the concrete blocker and receipt location. After a
-created request, also show every entry of the `publish` or `recover` result's `warnings`:
-they name an assignee or label that could not be applied or that the provider dropped, and
-they leave the request published.
+created or updated request, also show every entry of the `publish` or `recover` result's
+`warnings`: they name a base that may be stale, or an assignee or label that could not be
+applied or that the provider dropped, and they leave the request published.
 When publication fails or ends uncertain after a verified push, report the completed
 push and the failed publication separately, and keep the draft and the pushed branch.
 Report `pr` and `comment` outcomes separately; only `complete` for both required

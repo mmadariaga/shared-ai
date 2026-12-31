@@ -151,10 +151,12 @@ const USAGE = {
   }])),
 };
 
-async function run(command, args, cwd, input) {
+// `options` takes an optional `env` and `timeout` (ms) for the process; the default timeout applies when `timeout` is absent.
+async function run(command, args, cwd, input, options = {}) {
   if (command === 'azure-sdk') return await require('./from-backlog').runAzureSdk(input);
   if (command === 'az') return await require('./from-backlog').run(command, args, input);
-  const result = await runProcess(command, args, { step: stepLabel(command, args), cwd, input, encoding: 'utf8', shell: false, maxBuffer: 32 * 1024 * 1024 });
+  const { env, timeout } = options;
+  const result = await runProcess(command, args, { step: stepLabel(command, args), cwd, input, env, timeout, encoding: 'utf8', shell: false, maxBuffer: 32 * 1024 * 1024 });
   if (result.error || result.status !== 0) throw new Error(`${command}: ${result.error?.message || result.stderr || `exit ${result.status}`}`);
   return result.stdout;
 }
