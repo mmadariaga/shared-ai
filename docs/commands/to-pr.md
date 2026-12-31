@@ -40,7 +40,15 @@ and target branch. Ambiguities require your choice; a provider's default branch
 is only a suggestion, particularly for stacked branches.
 
 The title and description come from the committed log and diff against the
-target. The skill reads the committed diff before it drafts: it requests the whole
+target. The target is fetched from the destination remote before the commits and
+the diff are read, so a stale local branch adds no closing references or changes
+from work the pull request does not contain. The fetch asks no question and stops after
+30 seconds. A failed fetch falls back to the remote-tracking ref, then to the local
+branch; a `collect` request that names no `remote` in a repository with none or several
+uses the local branch. Each fallback is reported in the `warnings` of `collect`, `query`,
+and the publication result, for created and updated requests. When no ref resolves for
+the target, `collect` stops and names it, and `query` adds no closing references from
+commits and says so in its warnings. The skill reads the committed diff before it drafts: it requests the whole
 diff when that is small enough, and otherwise only the diff of the files it needs,
 so the collection stays small. The diff of one very large file can still arrive
 clipped. Pending staged, unstaged, and untracked files stay out of the request.
