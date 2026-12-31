@@ -79,7 +79,7 @@ The `Next step` block SHALL hold the decision to review, when one exists, and th
 
 ### Requirement: Warnings include uncovered work and actionable incidents
 
-The report SHALL identify every uncovered part of the work as a warning. A tool gap named under the tool source rule SHALL be a warning even when it changes no result and needs no user action. Other warnings, including tool incidents and telemetry, SHALL appear only when they change the result or require user action. The stage reports of `/sai-build` SHALL feed the warnings and the decision to review instead of printing as blocks of their own.
+The report SHALL identify every uncovered part of the work as a warning. A tool gap named under the tool source rule SHALL be a warning even when it changes no result and needs no user action. Each reason that `/sai-plan` recorded for a missing receipt SHALL be a warning under the same terms. Other warnings, including tool incidents and telemetry, SHALL appear only when they change the result or require user action. The stage reports of `/sai-build` SHALL feed the warnings and the decision to review instead of printing as blocks of their own.
 
 #### Scenario: Routine telemetry omitted
 
@@ -95,3 +95,8 @@ The report SHALL identify every uncovered part of the work as a warning. A tool 
 
 - **WHEN** an agent named a tool gap during the run, and the gap changes no result and needs no user action
 - **THEN** the report lists the gap as one warning line naming the tool and the missing information
+
+#### Scenario: Missing receipt reason listed
+
+- **WHEN** a `/sai-plan` run recorded the reason of a missing receipt and the coordinator's own run of the check passed
+- **THEN** the report lists the reason as one warning line with its check and producer

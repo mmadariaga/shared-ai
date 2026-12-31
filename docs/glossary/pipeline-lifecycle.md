@@ -67,6 +67,12 @@ The lifecycle phases, command roles, segments, and routing vocabulary of the sai
 **Progress Event**: "An additive, non-terminal lifecycle event a routed planning worker returns to report completed step ids, carrying exactly `step_ids: string[]` and `changed_files`, with no time field, structurally modelled on the design notice."
 *Avoid*: progress payload, status update, tick, notice variant
 
+**Proof Channel**: "The approval and the broker process that let checks be signed: the Plan approval of the exact check commands and the broker started in the background, whose key fingerprint binds the receipts of a Plan run."
+*Avoid*: proof pipe, signing channel, approval channel
+
+**Receipt**: "The signed result of a check that a producer ran, carried in `verification_receipts` of a completed Plan producer report and verified by the coordinator against the approval."
+*Avoid*: proof result, check result, verification output, evidence record
+
 **Received At**: "The ISO-8601 instant `received_at` — local wall-clock time with its numeric UTC offset, read once per invocation — emitted as the first key of every JSON response of `sai-state` and `worker-report-validator.js validate`, recording when the CLI received the invocation."
 *Avoid*: timestamp, emitted time, event time
 

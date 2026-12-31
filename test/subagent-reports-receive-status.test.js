@@ -91,3 +91,60 @@ test('receive keeps ok, kind, and outcome once, at the top of the reply, and the
     for (const repeated of ['ok', 'kind', 'outcome']) assert.equal(Object.hasOwn(invalid.validation, repeated), false, `validation has no ${repeated}`);
   });
 });
+
+const HEX = 'a'.repeat(64);
+const RECEIPT = { check: 'unit-tests', key_fingerprint: HEX, binding: HEX, output_digest: HEX, outcome: 'passed', exit_code: 0 };
+const BASE = { status: 'completed', summary: 'Done.', changed_files: [] };
+const PLANNING = { ...BASE, step_ids: [], warnings: [], notes: '' };
+const PRODUCERS = {
+  spec: { ...PLANNING, research_files: [] },
+  design: PLANNING,
+  implement: { ...BASE, test_command: 'node --test', notes: '' },
+  expert: { ...BASE, findings: [] },
+};
+
+/** Save `report` and receive it from the command line; it must be accepted, so an absent key is never the answer of a refusal. */
+function receiveAccepted(dir, name, command, report) {
+  fs.writeFileSync(path.join(dir, name), JSON.stringify(report));
+  const { status, json } = cli(['receive', '--dir', dir, '--path', name, '--command', command]);
+  assert.equal(json.outcome, 'accepted', JSON.stringify(json.validation.errors));
+  assert.equal(status, 0);
+  return json;
+}
+
+for (const [command, report] of Object.entries(PRODUCERS)) {
+  test(`receive marks a completed ${command} report without receipts, and none that carries one`, () => {
+    withDir(dir => {
+      assert.equal(receiveAccepted(dir, 'missing.json', command, report).receipts, 'absent');
+      assert.equal(receiveAccepted(dir, 'empty.json', command, { ...report, verification_receipts: [] }).receipts, 'absent');
+      const carried = receiveAccepted(dir, 'carried.json', command, { ...report, verification_receipts: [RECEIPT] });
+      assert.equal(Object.hasOwn(carried, 'receipts'), false);
+    });
+  });
+}
+
+test('receive reads the receipts of a report above the summary threshold before the summary drops them', () => {
+  withDir(dir => {
+    const long = { ...PRODUCERS.spec, notes: 'n'.repeat(9000) };
+    const carried = receiveAccepted(dir, 'carried.json', 'spec', { ...long, verification_receipts: [RECEIPT] });
+    assert.ok(carried.validation.summarized.omitted.some(({ field }) => field === 'verification_receipts'));
+    assert.equal(Object.hasOwn(carried, 'receipts'), false);
+    assert.equal(receiveAccepted(dir, 'missing.json', 'spec', long).receipts, 'absent');
+  });
+});
+
+test('receive marks no report that is not completed, and none of another command', () => {
+  withDir(dir => {
+    const others = [
+      ['spec', { event: 'progress', step_ids: ['spec-intake'], changed_files: [] }],
+      ['spec', { ...BASE, status: 'needs_input', question: 'Which one?', options: [{ label: 'A', value: 'a' }] }],
+      ['spec', { ...BASE, status: 'failed' }],
+      ['spec', { ...BASE, status: 'cancelled' }],
+      ['review', { ...BASE, review_path: 'review.md', counts: { critical: 0, high: 0, medium: 0, low: 0, questions: 0 } }],
+    ];
+    for (const [index, [command, report]] of others.entries()) {
+      const answer = receiveAccepted(dir, `other-${index}.json`, command, report);
+      assert.equal(Object.hasOwn(answer, 'receipts'), false, JSON.stringify(report));
+    }
+  });
+});

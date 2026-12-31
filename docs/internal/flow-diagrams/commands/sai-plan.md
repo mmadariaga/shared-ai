@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 56.9k; with every on-demand file: 197.0k. |
+| Size | Always loaded: 56.9k; with every on-demand file: 199.0k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -133,7 +133,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 140.1k; with every on-demand file: 140.1k.
+**Prompts:** Always loaded: 142.1k; with every on-demand file: 142.1k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -156,9 +156,15 @@ sequenceDiagram
     C->>C: spec segment validates the document
     C->>U: one Start round of pending branch, base, type, assignment, expert and publication questions
     U-->>C: answers
-    Note over C: proof: plan/validation.md (6.0k)
+    Note over C: proof: plan/validation.md (8.0k)
     C->>S: Spec brief template with active step and run inputs
-    S-->>C: Spec artifacts and proof, then dispose Spec
+    S-->>C: Spec artifacts and proof
+    opt Any producer (Spec, Design, RED, Expert): completed report without receipts, its step has checks
+        C->>S: Open the proof channel if needed, request the receipts once from the same producer
+        S-->>C: Receipts
+        C->>C: Run each check still without a receipt, record the reason in receipt-gaps.md
+    end
+    C->>C: Dispose Spec
     Note over C: Design: design/coordinator.md (16.0k), bindings/design-worker.md (1.8k)
     C->>D: same feedback and verified research
     D-->>C: design + verified Test Command + proof, then dispose
@@ -220,12 +226,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.9k; with every on-demand file: 197.0k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.9k; with every on-demand file: 199.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 196.8k chars
+graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 198.8k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (8.5k)
@@ -235,7 +241,7 @@ commands/sai-plan.md  (0.8k)
       sai/policies/tool-source.md  (1.6k)
     sai/commands/plan/cycle.md  (10.8k)
       sai/policies/obstacle-escalation.md  (6.4k)
-      ? sai/commands/plan/validation.md  (6.0k)
+      ? sai/commands/plan/validation.md  (8.0k)
     sai/policies/chat-language.md  (3.1k)
     sai/policies/start-round.md  (8.4k)
       sai/policies/question-rounds.md  (2.4k)
@@ -287,7 +293,7 @@ flowchart LR
         N12["policies/question-rounds.md (2.4k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N9["commands/plan/validation.md (6.0k)<br/>validation ownership and proof"]
+        N9["commands/plan/validation.md (8.0k)<br/>validation ownership and proof"]
         N13["policies/unattended-run.md (4.3k)"]
         N14["commands/plan/issue-import.md (3.7k)<br/>issue URL import"]
         N15["🔗 safe-operations skill"]

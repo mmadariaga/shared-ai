@@ -83,7 +83,7 @@ The tool SHALL emit the run's close event and then follow one outcome matrix: `c
 
 Each segment SHALL create each worker once (including any Plan RED successor), with its first task in the creation message, which opens with the `--report-dir` and `--report-file` envelope lines; the worker SHALL return no `event: ready`. The worker SHALL be continued with `SendMessage` on Claude Code and with `subagent` carrying the same `agent` used at creation, the captured `sessionID`, and `background: true` on opencode. The spec worker SHALL be `sai-1-spec-proposal-worker` and the design worker SHALL be `sai-2-design-worker`, with bindings rendered from the standalone binding template. Both workers SHALL follow `sai/policies/subagent-worker.md`: each message opens with `--report-dir <report directory>` and `--report-file {segment}-{k}.yaml`, and the worker SHALL save every response, a question included, into that file with `subagent-reports.js put --exclusive --command <spec|design>`, which validates the draft before it writes, and end its turn with a closing line. On each handback the coordinator SHALL run `subagent-reports.js receive --dir <report directory> --path <expected file> --command <spec|design>` before it reads any field (the plan RED of the design segment with `--command implement`), SHALL act on the accepted `validation.payload` without reading the file again, and SHALL record the accepted path. A result carried inline is no report: a missing expected file is an invalid report. When the tool cannot be resolved, the run SHALL stop on that obstacle without interpreting the report. The worker SHALL run no git command that changes the repository.
 
-Each producer SHALL run the validations and checks that apply to its own work and SHALL deliver mechanically verifiable proof: the command it ran, its outcome, the evidence, and the inputs the proof belongs to. The coordinator SHALL verify that evidence against the accepted report and the current tree, SHALL check scope, and SHALL independently run only what the proof cannot establish reliably. A receipt hash SHALL authenticate the content of the report, never the execution it describes. A report whose proof is missing, stale, or insufficient SHALL be refused.
+Each producer SHALL run the validations and checks that apply to its own work and SHALL deliver mechanically verifiable proof: the command it ran, its outcome, the evidence, and the inputs the proof belongs to. The coordinator SHALL verify that evidence against the accepted report and the current tree, SHALL check scope, and SHALL independently run only what the proof cannot establish reliably. A receipt hash SHALL authenticate the content of the report, never the execution it describes. A report whose proof is missing, stale, or insufficient SHALL NOT pass a gate. A completed report without receipts SHALL be accepted and handled as `plan-receipt-recovery` defines: one request to the same producer when its step has checks, then the coordinator's own run of each check still without a receipt, which SHALL be the evidence that passes the gate.
 
 #### Scenario: the worker returns only its report path
 
@@ -94,6 +94,11 @@ Each producer SHALL run the validations and checks that apply to its own work an
 
 - **WHEN** an accepted report's proof names no command, result, or input binding for a check the run requires
 - **THEN** the coordinator does not accept the claim and runs that check itself or requires the producer's proof
+
+#### Scenario: a report without receipts is recovered, not refused
+
+- **WHEN** an accepted completed report of a step with checks carries no receipts
+- **THEN** the coordinator recovers them as `plan-receipt-recovery` defines and the segment closes only on verified receipts or on the coordinator's own passing run
 
 ### Requirement: The coordinator answers worker questions as assumptions
 
