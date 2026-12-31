@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (execute-only) |
-| Size | Always loaded: 9.2k; with every on-demand file: 9.2k. |
+| Size | Always loaded: 10.0k; with every on-demand file: 10.0k. |
 | Agent file | `agents/{harness}/budget-executor.md` → `sai/policies/executor-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-executor/SKILL.md`, loaded through [budget](../skills/budget.md) or directly |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -37,6 +37,13 @@ flowchart TD
     end
 ```
 
+The agent file opens with the bootstrap: it loads the `fetch` skill alone (on
+opencode it also checks the `opencode` identity), runs its `fetch.js`, and reads
+the paths it prints. When any of these fails, the agent reports the error and
+stops before this flow.
+
+> **Links:** [fetch](../skills/fetch.md)
+
 ## Callers
 
 [`/sai-explore`](../commands/sai-explore.md) (`investigation-batch.md`, before
@@ -48,12 +55,12 @@ skill: the [spec segment](../coordinators/plan-spec-segment.md), the
 
 ## Load tree
 
-Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 9.2k; with every on-demand file: 9.2k.
+Root: `agents/claude/budget-executor.md`, installed as `agents/budget-executor.md`. Always loaded: 10.0k; with every on-demand file: 10.0k.
 
 Raw `fetch.js` output:
 
 ```text
-agents/budget-executor.md  (0.6k)
+agents/budget-executor.md  (1.4k)
   [skill] fetch
   sai/policies/executor-agent.md  (2.8k)
     sai/policies/subagent-worker.md  (4.2k)
@@ -62,7 +69,7 @@ agents/budget-executor.md  (0.6k)
 
 ```mermaid
 flowchart LR
-    N0["agents/budget-executor.md (0.6k)"]
+    N0["agents/budget-executor.md (1.4k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["policies/executor-agent.md (2.8k)<br/>executor contract"]

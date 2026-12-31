@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Budget subagent (read-only research) |
-| Size | Always loaded: 13.7k; with every on-demand file: 13.7k. |
+| Size | Always loaded: 14.5k; with every on-demand file: 14.5k. |
 | Agent file | `agents/{harness}/budget-explorer.md` → `sai/policies/explore-agent.md` |
 | Binding skill | `skills/{claude,opencode}/budget-explorer/SKILL.md`, loaded through [budget](../skills/budget.md) or `budget-ro` |
 | Model | `model` frontmatter of the installed agent file (default `haiku`) |
@@ -50,6 +50,13 @@ flowchart TD
 Also in force: **§ Decision-record index** (current vs. historical ADR/DDR),
 **§ Per-segment tool-call ceiling**, **§ Docs-vs-code drift check**.
 
+The agent file opens with the bootstrap: it loads the `fetch` skill alone (on
+opencode it also checks the `opencode` identity), runs its `fetch.js`, and reads
+the paths it prints. When any of these fails, the agent reports the error and
+stops before this flow.
+
+> **Links:** [fetch](../skills/fetch.md)
+
 ## Callers
 
 [`/sai-explore`](../commands/sai-explore.md) (all discovery), the
@@ -65,12 +72,12 @@ the [implement segment](../coordinators/implement-segment.md) (live explorer).
 
 ## Load tree
 
-Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 13.7k; with every on-demand file: 13.7k.
+Root: `agents/claude/budget-explorer.md`, installed as `agents/budget-explorer.md`. Always loaded: 14.5k; with every on-demand file: 14.5k.
 
 Raw `fetch.js` output:
 
 ```text
-agents/budget-explorer.md  (0.5k)
+agents/budget-explorer.md  (1.3k)
   [skill] fetch
   sai/policies/explore-agent.md  (7.4k)
     sai/policies/subagent-worker.md  (4.2k)
@@ -79,7 +86,7 @@ agents/budget-explorer.md  (0.5k)
 
 ```mermaid
 flowchart LR
-    N0["agents/budget-explorer.md (0.5k)"]
+    N0["agents/budget-explorer.md (1.3k)"]
     subgraph ALWAYS["Always loaded"]
         N1["🔗 fetch skill"]
         N2["policies/explore-agent.md (7.4k)<br/>explorer contract"]

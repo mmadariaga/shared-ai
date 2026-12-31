@@ -25,7 +25,7 @@ Both the Claude Code and opencode fetch skills SHALL encode the positive invaria
 
 #### Scenario: managed opencode agent bootstraps within the skills namespace
 - **WHEN** an opencode managed agent projection starts in a cold context
-- **THEN** its first post-frontmatter directive is `Fetch @~/.config/opencode/skills/fetch/SKILL.md before you continue.` before the canonical contract is resolved
+- **THEN** it loads the fetch skill through the `skill` tool with name `fetch`, and the fetch-skill directive ``Fetch `@skills/fetch/SKILL.md` `` precedes the canonical contract, so the fetch skill resolves inside the skills namespace before any `sai/` path is resolved
 
 ### Requirement: Out-of-namespace resolution stops before any filesystem access
 

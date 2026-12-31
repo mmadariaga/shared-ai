@@ -86,7 +86,7 @@ function initialLoad(harness, cwd, installed, card, agent, dispatch = false, wra
     const body = fs.readFileSync(path.join(installed.agents, `${agent}.md`), 'utf8');
     visitDirectives(body);
     if (harness === 'opencode') {
-      assert.match(body, /Fetch @~\/\.config\/opencode\/skills\/fetch\/SKILL\.md/);
+      assert.match(body, /Fetch `@skills\/fetch\/SKILL\.md`/);
       visit('skills/fetch/SKILL.md');
     }
     // The warming switch of the task message reads the same sections at start.
