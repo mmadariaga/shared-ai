@@ -63,7 +63,7 @@ Missing OpenSpec is normal. Optional context cannot add uncommitted work or over
 Git evidence.
 
 Title: imperative Conventional Commit (`feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert`,
-optional scope), at most 70 characters, no emoji, no trailing period. Ground each
+optional scope), at most 70 characters, no trailing period. Ground each
 claim in committed Git changes or clearly identified supporting context; exclude
 credentials and incidental private data.
 

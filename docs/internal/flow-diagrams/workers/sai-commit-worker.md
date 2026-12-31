@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 19.3k; with every on-demand file: 21.1k. |
+| Size | Always loaded: 19.2k; with every on-demand file: 21.0k. |
 | Card | `sai/commands/commit/worker.md` |
 | Binding | `sai/orchestration/workers/bindings/commit-worker.md` |
 | Dispatched by | [`/sai-commit`](../commands/sai-commit.md) (Start step 3) |
@@ -18,7 +18,7 @@ repository file, and never commits.
 
 ## Flow
 
-**Prompts:** Always loaded: 19.1k; with every on-demand file: 19.1k.
+**Prompts:** Always loaded: 19.0k; with every on-demand file: 19.0k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
         S1 -->|"amend_target.already_pushed"| QA(["needs_input: Amend the already-pushed commit anyway?<br/>no (Recommended) / yes"])
         S1 -->|"sensitive_files"| QS(["needs_input: Commit these sensitive-looking files?<br/>no (Recommended) / yes"])
         QA & QS -->|yes| S2
-        S1 --> S2["2. Compose<br/>commit-rules.md (9.9k), detected_style as the rubric's measures,<br/>then its Self-Critique Checklist (English message)"]
+        S1 --> S2["2. Compose<br/>commit-rules.md (9.8k), detected_style as the rubric's measures,<br/>then its Self-Critique Checklist (English message)"]
         S2 --> S3(["3. Present and authorize<br/>summary: inventory + Totals + message<br/>Run git commit on the staged changes above?<br/>yes (Recommended) / no / Allow on this session"])
         S3 -->|"yes or Allow on this session"| DONE["completed: commit_message, amend,<br/>acknowledged_sensitive_files"]
         S3 -->|no| DECL["completed: message ready to copy, nothing committed"]
@@ -47,15 +47,15 @@ line; the commit message stays English. **§ Git:** read-only git and
 
 ## Load tree
 
-Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 19.3k; with every on-demand file: 21.1k.
+Root: `sai/commands/commit/worker.md`, installed as `sai/commands/commit/worker.md`. Always loaded: 19.2k; with every on-demand file: 21.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 4 nodes, 1 conditional, 0 skills, 0 unresolved, 21.2k chars
+graph: 1 entries, 4 nodes, 1 conditional, 0 skills, 0 unresolved, 21.1k chars
 sai/commands/commit/worker.md  (5.0k)
   sai/policies/public-chat.md  (4.4k)
-  sai/policies/commit-rules.md  (9.9k)
+  sai/policies/commit-rules.md  (9.8k)
   ? sai/policies/verified-precondition-handback.md  (1.8k)
 ```
 
@@ -64,7 +64,7 @@ flowchart LR
     N0["commands/commit/worker.md (5.0k)"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N2["policies/commit-rules.md (9.9k)<br/>commit message rules"]
+        N2["policies/commit-rules.md (9.8k)<br/>commit message rules"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N3["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]

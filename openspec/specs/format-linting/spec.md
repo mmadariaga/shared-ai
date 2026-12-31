@@ -52,7 +52,7 @@ The repository SHALL provide a single runnable validator at `sai/tools/lint.js` 
 
 #### Scenario: pr-title-rules check validates pull request title format
 - **WHEN** the pr-title-rules check is invoked on a pull request title text
-- **THEN** it validates title length (≤70 chars), Conventional Commits prefix presence, absence of emoji characters, and absence of trailing period
+- **THEN** it validates title length (≤70 chars), Conventional Commits prefix presence, and absence of trailing period
 - **AND** exit 0 when all checks pass, exit 1 with findings when format violations are detected
 
 ### Requirement: Checks are independent and do not mutate input

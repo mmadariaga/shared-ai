@@ -26,7 +26,7 @@ the description that `/to-pr` drafts; without it they are English. A language yo
 explicitly request for the PR/MR in the conversation wins for that publication, and the
 unattended publications of [`/sai-plan`](sai-plan.md), [`/sai-build`](sai-build.md), and
 [`/sai-direct-build`](sai-direct-build.md) use the setting. The `type(scope):` title prefix, closing keywords, and the ratings block
-stay verbatim; see [PR/MR language](../project-settings.md#prmr-language).
+stay verbatim; see [PR/MR language](../project-settings.md#prmr-language). The title may contain emojis, digits, `#`, and `*`.
 
 GitLab uses its project address as `repository`; Azure DevOps Services accepts
 organization/project/repository context. The selected provider requires an

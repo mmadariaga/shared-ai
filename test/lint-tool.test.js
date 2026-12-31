@@ -261,6 +261,35 @@ test('lint.js commit-rules: valid multiline commit passes', () => {
 });
 
 // ============================================================================
+// pr-title-rules checks
+// ============================================================================
+
+test('lint.js pr-title-rules: emojis, flags, keycaps, digits, # and * pass the title check', () => {
+  const { checkPrTitleRules } = require('../sai/tools/lint');
+  for (const title of [
+    'feat: ✨ add export',
+    'feat(ui): 🇪🇸 add the Spanish flag',
+    'fix: 1\uFE0F\u20E3 keycap in the title',
+    'fix: move to 1.5.0',
+    'docs: fix #12 and *star* markup',
+  ]) {
+    assert.deepEqual(checkPrTitleRules(title), [], title);
+  }
+});
+
+test('lint.js pr-title-rules: an emoji before the type prefix reports only INVALID_FORMAT', () => {
+  const { checkPrTitleRules } = require('../sai/tools/lint');
+  const violations = checkPrTitleRules('✨ feat: add export');
+  assert.deepEqual(violations.map(v => v.problem), ['INVALID_FORMAT']);
+});
+
+test('lint.js pr-title-rules: an emoji title over 70 characters reports only TITLE_TOO_LONG', () => {
+  const { checkPrTitleRules } = require('../sai/tools/lint');
+  const violations = checkPrTitleRules(`feat: ✨ ${'a'.repeat(70)}`);
+  assert.deepEqual(violations.map(v => v.problem), ['TITLE_TOO_LONG']);
+});
+
+// ============================================================================
 // glossary-format checks
 // ============================================================================
 
