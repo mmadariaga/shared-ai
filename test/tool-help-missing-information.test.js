@@ -40,7 +40,8 @@ test('plan-git baseline help says what its --paths-file is for', () => {
 
 test('a directory in --paths-file stands for its files in every subcommand but restore, and not in --changes-file', () => {
   for (const mode of ['plan', 'build']) {
-    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'sai-path-file-rule-'));
+    // native: expands the Windows 8.3 short names of the temp directory, as Git reports long paths.
+    const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'sai-path-file-rule-')));
     try {
       const repo = path.join(base, 'repo');
       const run = path.join(base, 'run');
