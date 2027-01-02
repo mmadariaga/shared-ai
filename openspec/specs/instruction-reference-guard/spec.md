@@ -51,3 +51,27 @@ The guard SHALL scan only Markdown files under `sai/`, `skills/`, `commands/`, a
 
 - **WHEN** a file under `docs/` contains a bare `@sai/` reference
 - **THEN** the guard reports no violation for it
+
+### Requirement: The guard SHALL fail on a fixed repository path after node
+
+The guard SHALL fail, with `file:line`, when a scanned file spells `node` followed by a path that starts with `sai/`, `bin/`, or `skills/`, also with a leading `./` or quote. It SHALL allow the text of HTML comments, the files under `skills/internal/`, the `node <tool-path>` form, and the project-local forms `node .claude/...` and `node .opencode/...`.
+
+#### Scenario: Fixed tool command is reported
+
+- **WHEN** line 1 of `sai/x.md` contains ``Run `node sai/tools/a.js check`.``
+- **THEN** the guard fails with a violation that starts with `sai/x.md:1`
+
+#### Scenario: Quoted path with a leading dot is reported
+
+- **WHEN** a scanned file contains `node "./sai/tools/b.js" check`
+- **THEN** the guard reports a violation for that line
+
+#### Scenario: Allowed forms pass
+
+- **WHEN** a scanned file contains `node <tool-path> check`, `node .claude/sai/tools/c.js`, or an HTML comment with `node sai/tools/lint.js`
+- **THEN** the guard reports no violation for those lines
+
+#### Scenario: Repository-only skills are not checked
+
+- **WHEN** a file under `skills/internal/` contains `node sai/tools/a.js`
+- **THEN** the guard reports no violation for it

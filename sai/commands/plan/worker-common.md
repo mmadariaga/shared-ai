@@ -2,6 +2,8 @@
 
 Write and validate your segment's artifacts. The coordinator owns input, answers, evidence acceptance and Git.
 
+Fetch `@sai/policies/tool-resolution.md`
+
 Your contract is `--command <spec|design>`, the command of your segment.
 
 ## Lifetime
@@ -26,7 +28,7 @@ When you cannot settle a decision and its answer would change a normative statem
 
 ## Report
 
-Every response, a question included, is one report, saved as `subagent-worker.md` § Save and close says. Its shape is the one `node sai/tools/worker-report-validator.js validate --help --command spec` (or `--command design`, for the design worker) gives; shape a `needs_input` question per `@sai/policies/question-context.md`.
+Every response, a question included, is one report, saved as `subagent-worker.md` § Save and close says. Its shape is the one `node <tool-path> validate --help --command spec` (or `--command design`, for the design worker) gives, with `<tool-path>` the `sai/tools/worker-report-validator.js` run form per `tool-resolution.md`; shape a `needs_input` question per `@sai/policies/question-context.md`.
 
 - `status`: `completed` when the message's work is done. `needs_input` when only the coordinator can settle a decision (see Questions). `failed` when you cannot finish the step: a step that cannot finish reports `failed` with its reason. `cancelled` only when the coordinator's message tells you to abandon the work.
 - `step_ids`: the ids of the steps this message completed, in plan order: your intake step and the first filed step together in the first report. Empty for a fix round or an answer. The coordinator reads it from the accepted report to advance the step machine.

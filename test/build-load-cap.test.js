@@ -14,14 +14,14 @@ const root = path.join(__dirname, '..');
 // Task disclosure with warming enabled; coordinators are measured at start,
 // before any conditional first-dispatch loads.
 const cards = [
-  ['build/coordinator.md', null, { claude: 44976, opencode: 44976 }],
-  ['implement/coordinator.md', null, { claude: 149779, opencode: 150400 }],
-  ['deep-review/coordinator.md', null, { claude: 93173, opencode: 93705 }],
-  ['direct-build/run.md', null, { claude: 85678, opencode: 86756 }],
-  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 37108, opencode: 37165 }],
-  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 34178, opencode: 34235 }],
+  ['build/coordinator.md', null, { claude: 45113, opencode: 45113 }],
+  ['implement/coordinator.md', null, { claude: 150013, opencode: 150634 }],
+  ['deep-review/coordinator.md', null, { claude: 93375, opencode: 93907 }],
+  ['direct-build/run.md', null, { claude: 85880, opencode: 86958 }],
+  ['implement/green-worker.md', 'sai-3-green-worker', { claude: 47841, opencode: 47898 }],
+  ['implement/red-worker.md', 'sai-3-red-worker', { claude: 44911, opencode: 44968 }],
   ['review/worker.md', 'sai-4-review-worker', { claude: 34241, opencode: 34276 }],
-  ['direct-build/worker.md', 'sai-direct-build-worker', { claude: 43504, opencode: 43561 }],
+  ['direct-build/worker.md', 'sai-direct-build-worker', { claude: 54339, opencode: 54396 }],
   ['backfill/worker.md', 'sai-backfill-worker', { claude: 42272, opencode: 42307 }],
   ['archive/worker.md', 'sai-archive-worker', { claude: 22857, opencode: 22914 }],
 ];
@@ -202,7 +202,7 @@ for (const harness of ['claude', 'opencode']) {
     });
     await t.test('Direct Build wrapper startup', () => {
       const total = initialLoad(harness, cwd, installed, 'direct-build/coordinator.md', null, false, true);
-      assert.equal(total, 47362, `wrapper loads ${total} characters`);
+      assert.equal(total, 47499, `wrapper loads ${total} characters`);
       const card = fs.readFileSync(path.join(installed.sai, 'commands/direct-build/run.md'), 'utf8');
       assert.match(card, /backfill-prepare .* <source> --run-dir <run_dir> --paths-file/);
       const binding = fs.readFileSync(path.join(installed.sai, 'orchestration/workers/bindings/direct-build-worker.md'), 'utf8');

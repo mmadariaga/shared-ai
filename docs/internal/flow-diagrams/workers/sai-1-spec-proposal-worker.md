@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 19.3k; with every on-demand file: 26.0k. |
+| Size | Always loaded: 31.7k; with every on-demand file: 38.4k. |
 | Card | `sai/commands/spec/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/spec/steps/{common,research,proposal,specs,validation}.md` |
 | Binding | `sai/orchestration/workers/bindings/spec-worker.md` |
@@ -17,11 +17,11 @@ spec segment; each message serves one step pointer.
 
 ## Flow
 
-**Prompts:** Always loaded: 18.6k; with every on-demand file: 18.6k.
+**Prompts:** Always loaded: 18.7k; with every on-demand file: 18.7k.
 
 ```mermaid
 flowchart TD
-    subgraph WC["plan/worker-common.md (4.3k) › § Lifetime / § Messages"]
+    subgraph WC["plan/worker-common.md (4.4k) › § Lifetime / § Messages"]
         M["Creation message: --report-dir · Active step pointer · brief<br/>later messages: continuations"]
     end
     M --> IN
@@ -70,14 +70,17 @@ reports.
 
 ## Load tree
 
-Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 19.3k; with every on-demand file: 26.0k.
+Root: `sai/commands/spec/worker.md`, installed as `sai/commands/spec/worker.md`. Always loaded: 31.7k; with every on-demand file: 38.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 3 conditional, 1 skills, 0 unresolved, 25.9k chars
+graph: 1 entries, 10 nodes, 3 conditional, 1 skills, 0 unresolved, 38.3k chars
 sai/commands/spec/worker.md  (6.4k)
-  sai/commands/plan/worker-common.md  (4.3k)
+  sai/commands/plan/worker-common.md  (4.4k)
+    sai/policies/tool-resolution.md  (8.0k)
+      sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
   sai/commands/spec/steps/common.md  (4.7k)
     [skill] budget-ro
     ? sai/policies/glossary-format.md  (2.4k)
@@ -90,25 +93,31 @@ sai/commands/spec/worker.md  (6.4k)
 flowchart LR
     N0["commands/spec/worker.md (6.4k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (4.3k)<br/>plan worker rules"]
-        N2["commands/spec/steps/common.md (4.7k)<br/>spec step rules"]
-        N3["🔗 budget-ro skill"]
-        N7["policies/out-of-scope-fixes.md (3.9k)"]
+        N1["commands/plan/worker-common.md (4.4k)<br/>plan worker rules"]
+        N2["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
+        N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N4["policies/tool-source.md (1.6k)"]
+        N5["commands/spec/steps/common.md (4.7k)<br/>spec step rules"]
+        N6["🔗 budget-ro skill"]
+        N10["policies/out-of-scope-fixes.md (3.9k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N4["policies/glossary-format.md (2.4k)<br/>glossary index format"]
-        N5["policies/glossary-migration.md (2.5k)<br/>old GLOSSARY.md migration"]
-        N6["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
+        N7["policies/glossary-format.md (2.4k)<br/>glossary index format"]
+        N8["policies/glossary-migration.md (2.5k)<br/>old GLOSSARY.md migration"]
+        N9["policies/bounded-dispatch-retry.md (1.8k)<br/>subagent dispatch retries"]
     end
     N0 --> N1
-    N0 --> N2
+    N1 --> N2
     N2 --> N3
-    N2 -.->|"before a glossary write"| N4
-    N2 -.->|"a term to write while GLOSSARY.md exists"| N5
-    N2 -.->|"first explorer dispatch"| N6
-    N0 --> N7
+    N2 --> N4
+    N0 --> N5
+    N5 --> N6
+    N5 -.->|"before a glossary write"| N7
+    N5 -.->|"a term to write while GLOSSARY.md exists"| N8
+    N5 -.->|"first explorer dispatch"| N9
+    N0 --> N10
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N4,N5,N6 lazy
+    class N7,N8,N9 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

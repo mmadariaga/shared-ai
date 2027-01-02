@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed in the main session of `/sai-build` |
-| Size | Always loaded: 38.0k; with every on-demand file: 267.8k. |
+| Size | Always loaded: 38.2k; with every on-demand file: 268.1k. |
 | Card | `sai/commands/build/coordinator.md` |
 | Satellites | `expert-checkpoint.md` (expert and review stages), `publication.md` ([build publication](../shared/build-publication.md)) |
 | Segment | [implement segment](implement-segment.md) |
@@ -211,15 +211,15 @@ step reports the branch pushed; otherwise `/sai-archive {name} --push no (--unat
 
 ## Load tree
 
-Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 38.0k; with every on-demand file: 267.8k.
+Root: `sai/commands/build/coordinator.md`, installed as `sai/commands/build/coordinator.md`. Always loaded: 38.2k; with every on-demand file: 268.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 42 nodes, 40 conditional, 4 skills, 0 unresolved, 267.9k chars
+graph: 1 entries, 42 nodes, 40 conditional, 4 skills, 0 unresolved, 268.1k chars
 sai/commands/build/coordinator.md  (18.4k)
   sai/policies/public-chat.md  (4.4k)
-  sai/policies/tool-resolution.md  (7.8k)
+  sai/policies/tool-resolution.md  (8.0k)
     sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/tool-source.md  (1.6k)
   sai/policies/chat-language.md  (3.1k)
@@ -230,7 +230,7 @@ sai/commands/build/coordinator.md  (18.4k)
   ? sai/policies/publication-answer.md  (3.4k)
   ? sai/policies/expert.md  (10.0k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-      ? sai/policies/subagent-coordinator.md  (10.2k)
+      ? sai/policies/subagent-coordinator.md  (10.3k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -270,7 +270,7 @@ flowchart LR
     N0["commands/build/coordinator.md (18.4k)<br/>build card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N2["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N4["policies/tool-source.md (1.6k)"]
         N5["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
@@ -283,7 +283,7 @@ flowchart LR
         N10["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
         N11["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N12["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N13["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
+        N13["policies/subagent-coordinator.md (10.3k)<br/>run, receive, and dispose workers"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N15["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N16["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

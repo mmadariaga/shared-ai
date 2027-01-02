@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 56.9k; with every on-demand file: 199.0k. |
+| Size | Always loaded: 57.1k; with every on-demand file: 199.4k. |
 | Wrappers | `commands/claude/sai-plan.md`, `commands/opencode/sai-plan.md` |
 | Card | `sai/commands/plan/coordinator.md` → [`/sai-plan` coordinator](../coordinators/sai-plan.md) |
 | Satellites | `sai/commands/plan/issue-import.md`, `publication.md`, `cycle.md` |
@@ -19,7 +19,7 @@ coordinator card and speaks to the user. Explore's **Plan** hand-off prints a
 
 ## 1. Invocation and input
 
-**Prompts:** Always loaded: 35.3k; with every on-demand file: 39.0k.
+**Prompts:** Always loaded: 35.5k; with every on-demand file: 39.1k.
 
 ```mermaid
 flowchart TD
@@ -27,7 +27,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name plan, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> PRE
-    PRE["🔗 <b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.8k) ·<br/>plan/cycle.md (10.8k) ·<br/>policies/chat-language.md (3.1k)"] --> S1
+    PRE["🔗 <b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (8.0k) ·<br/>plan/cycle.md (10.8k) ·<br/>policies/chat-language.md (3.1k)"] --> S1
     subgraph ST["plan/coordinator.md (8.5k) › § Start"]
         S1["<b>1. Separate the input</b><br/>pasted document (from # title to end) ·<br/>primary input · options · feedback (verbatim)"]
         S1 --> S2>"<b>2. Classify it</b><br/>invocation.js plan -- &lt;options + primary input&gt;"]
@@ -133,7 +133,7 @@ escalation publishes nothing.
 
 ## 3. Run and close
 
-**Prompts:** Always loaded: 142.1k; with every on-demand file: 142.1k.
+**Prompts:** Always loaded: 142.2k; with every on-demand file: 142.2k.
 
 The main session runs the coordinator's
 [segments and plan stage](../coordinators/sai-plan.md#3-segments-and-plan-stage),
@@ -165,7 +165,7 @@ sequenceDiagram
         C->>C: Run each check still without a receipt, record the reason in receipt-gaps.md
     end
     C->>C: Dispose Spec
-    Note over C: Design: design/coordinator.md (16.0k), bindings/design-worker.md (1.8k)
+    Note over C: Design: design/coordinator.md (16.1k), bindings/design-worker.md (1.8k)
     C->>D: same feedback and verified research
     D-->>C: design + verified Test Command + proof, then dispose
     Note over C: bindings/design-red-worker.md (1.8k) for all plans
@@ -226,17 +226,17 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 56.9k; with every on-demand file: 199.0k.
+Root: `commands/claude/sai-plan.md`, installed as `commands/sai-plan.md`. Always loaded: 57.1k; with every on-demand file: 199.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 198.8k chars
+graph: 1 entries, 38 nodes, 30 conditional, 4 skills, 0 unresolved, 199.1k chars
 commands/sai-plan.md  (0.8k)
   [skill] fetch
   sai/commands/plan/coordinator.md  (8.5k)
     sai/policies/public-chat.md  (4.4k)
-    sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-resolution.md  (8.0k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
     sai/commands/plan/cycle.md  (10.8k)
@@ -251,7 +251,7 @@ commands/sai-plan.md  (0.8k)
     ? sai/policies/blocked-by.md  (3.4k)
     ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-        ? sai/policies/subagent-coordinator.md  (10.2k)
+        ? sai/policies/subagent-coordinator.md  (10.3k)
           ? sai/policies/stage-machine-steps.md  (3.6k)
             ? sai/policies/stage-machine.md  (5.9k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -266,7 +266,7 @@ commands/sai-plan.md  (0.8k)
           ? sai/policies/block-hygiene-judgment.md  (3.4k)
             ? sai/policies/stage-machine-documents.md  (4.5k)
       ? sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
-    ? sai/commands/design/coordinator.md  (16.0k)
+    ? sai/commands/design/coordinator.md  (16.1k)
       ? sai/orchestration/workers/bindings/design-worker.md  (1.8k)
       ? sai/orchestration/workers/bindings/design-red-worker.md  (1.8k)
       ? sai/policies/context-rotation.md  (3.9k)
@@ -283,7 +283,7 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["🔗 commands/plan/coordinator.md (8.5k)<br/>plan card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N4["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N4["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N6["policies/tool-source.md (1.6k)"]
         N7["🔗 commands/plan/cycle.md (10.8k)<br/>segment cycle"]
@@ -300,7 +300,7 @@ flowchart LR
         N16["policies/blocked-by.md (3.4k)"]
         N17["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N18["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N19["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
+        N19["policies/subagent-coordinator.md (10.3k)<br/>run, receive, and dispose workers"]
         N20["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N21["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N22["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
@@ -315,7 +315,7 @@ flowchart LR
         N31["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N32["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N33["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
-        N34["🔗 commands/design/coordinator.md (16.0k)<br/>design segment"]
+        N34["🔗 commands/design/coordinator.md (16.1k)<br/>design segment"]
         N35["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
         N36["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
         N37["policies/context-rotation.md (3.9k)"]

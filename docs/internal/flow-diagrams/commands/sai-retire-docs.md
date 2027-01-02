@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; one read-only budget-subagent reviewer in Step 5) |
-| Size | Always loaded: 26.3k; with every on-demand file: 46.6k. |
+| Size | Always loaded: 26.3k; with every on-demand file: 46.8k. |
 | Wrappers | `commands/claude/sai-retire-docs.md`, `commands/opencode/sai-retire-docs.md` |
 | Card | `sai/commands/retire-docs/body.md` (only this command loads it) |
 | State | conversation only (the reviewer's report stays in the helper report directory): no OpenSpec artifact |
@@ -71,12 +71,12 @@ and repairs nothing.
 
 ## Load tree
 
-Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 26.3k; with every on-demand file: 46.6k.
+Root: `commands/claude/sai-retire-docs.md`, installed as `commands/sai-retire-docs.md`. Always loaded: 26.3k; with every on-demand file: 46.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 11 nodes, 6 conditional, 4 skills, 0 unresolved, 46.7k chars
+graph: 1 entries, 11 nodes, 6 conditional, 4 skills, 0 unresolved, 46.8k chars
 commands/sai-retire-docs.md  (0.5k)
   [skill] fetch
   sai/commands/retire-docs/body.md  (13.5k)
@@ -87,7 +87,7 @@ commands/sai-retire-docs.md  (0.5k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     ? sai/policies/verified-precondition-handback.md  (1.8k)
-    ? sai/policies/tool-resolution.md  (7.8k)
+    ? sai/policies/tool-resolution.md  (8.0k)
       ? sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/tool-source.md  (1.6k)
     ? sai/policies/obstacle-escalation.md  (6.4k)
@@ -109,7 +109,7 @@ flowchart LR
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N9["policies/verified-precondition-handback.md (1.8k)<br/>no improvised hand-backs"]
-        N10["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N10["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N11["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N12["policies/tool-source.md (1.6k)"]
         N13["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Skill, also a slash command (`/to-pr`) |
-| Size | Always loaded: 17.8k; with every on-demand file: 41.2k. |
+| Size | Always loaded: 17.8k; with every on-demand file: 41.4k. |
 | Sources | `skills/universal/to-pr/SKILL.md`, `unattended.md`, `risk-overflow.md`, `providers/` |
 | Tool | `sai/tools/to-pr.js` (`collect`, `resolve`, `destination`, `query`, `push-query`, `push`, `publish`, `recover`, `resume`, `plan-query`, `plan-commit`, `target`, `authorization-target`); the `<registry.json>` argument is optional: without it the tool reads its own installation's registry |
 | Wrappers | `commands/{claude,opencode}/to-pr.md` |
@@ -91,7 +91,7 @@ recorded choice, the `pr.publishAfterRun` setting, and its question.
 
 ## Load tree
 
-Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 17.8k; with every on-demand file: 41.2k.
+Root: `skills/universal/to-pr/SKILL.md`, installed as `skills/to-pr/SKILL.md`. Always loaded: 17.8k; with every on-demand file: 41.4k.
 
 Raw `fetch.js` output:
 
@@ -99,7 +99,7 @@ Raw `fetch.js` output:
 skills/to-pr/SKILL.md  (17.8k)
   ? skills/to-pr/unattended.md  (1.3k)
   ? sai/policies/inherent-risk.md  (5.2k)
-    ? sai/policies/tool-resolution.md  (7.8k)
+    ? sai/policies/tool-resolution.md  (8.0k)
       ? sai/policies/tool-call-notes.md  (2.7k)
       ? sai/policies/tool-source.md  (1.6k)
     ? sai/policies/tool-results.md  (3.2k)
@@ -112,7 +112,7 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N1["skills/to-pr/unattended.md (1.3k)<br/>unattended publication overlay"]
         N2["policies/inherent-risk.md (5.2k)<br/>inherent-risk ratings"]
-        N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N3["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N5["policies/tool-source.md (1.6k)"]
         N6["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]

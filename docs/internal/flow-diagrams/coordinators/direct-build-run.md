@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator card, followed **in the main session** (not a subagent) |
-| Size | Always loaded: 83.3k; with every on-demand file: 142.6k. |
+| Size | Always loaded: 83.6k; with every on-demand file: 142.9k. |
 | Card | `sai/commands/direct-build/run.md` |
 | Satellites | `expert-stage.md` (same folder) |
 | Invoked by | [`/sai-direct-build`](../commands/sai-direct-build.md), which owns the document, the start-up questions, and the publication; [`/sai-explore`](../commands/sai-explore.md) only hands off to it |
@@ -135,13 +135,13 @@ Item mapping: `Build/Implement` is Steps 1 and 2b, `Backfill` is Steps 3, 4, 5, 
 
 ## 4. Workers
 
-**Prompts:** Always loaded: 58.5k; with every on-demand file: 58.5k.
+**Prompts:** Always loaded: 58.6k; with every on-demand file: 58.6k.
 
 ```mermaid
 sequenceDiagram
     participant C as coordinator (/sai-direct-build session)<br/>direct-build/run.md (21.6k)
     box rgba(37,99,235,0.12) Subagents
-        participant I as sai-direct-build-worker<br/>direct-build/worker.md (9.6k)
+        participant I as sai-direct-build-worker<br/>direct-build/worker.md (9.7k)
         participant B as sai-backfill-worker<br/>backfill/worker.md (6.3k)
         participant E as sai-expert-worker<br/>expert/worker.md (10.6k)
         participant A as sai-archive-worker<br/>archive/worker.md (1.5k) → archive/steps/direct-build-execute.md (7.7k), archive/steps/commit-message.md (1.2k)
@@ -185,21 +185,21 @@ user runs the command again.
 
 ## Load tree
 
-Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 83.3k; with every on-demand file: 142.6k.
+Root: `sai/commands/direct-build/run.md`, installed as `sai/commands/direct-build/run.md`. Always loaded: 83.6k; with every on-demand file: 142.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 26 nodes, 15 conditional, 1 skills, 0 unresolved, 142.6k chars
+graph: 1 entries, 26 nodes, 15 conditional, 1 skills, 0 unresolved, 142.8k chars
 sai/commands/direct-build/run.md  (21.6k)
   [skill] safe-operations
   sai/policies/test-execution.md  (16.8k)
-    sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-resolution.md  (8.0k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
   sai/policies/command-execution.md  (4.1k)
   sai/policies/no-commit-guard.md  (11.0k)
-  sai/policies/subagent-coordinator.md  (10.2k)
+  sai/policies/subagent-coordinator.md  (10.3k)
     ? sai/policies/stage-machine-steps.md  (3.6k)
   sai/orchestration/workers/bindings/direct-build-worker.md  (1.8k)
   sai/policies/slice-path-scope.md  (3.9k)
@@ -226,12 +226,12 @@ flowchart LR
     subgraph ALWAYS["Always loaded"]
         N1["🔗 safe-operations skill"]
         N2["policies/test-execution.md (16.8k)<br/>choose, run, classify tests"]
-        N3["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N3["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N4["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N5["policies/tool-source.md (1.6k)"]
         N6["policies/command-execution.md (4.1k)<br/>command mutation points"]
         N7["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
-        N8["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
+        N8["policies/subagent-coordinator.md (10.3k)<br/>run, receive, and dispose workers"]
         N10["🔗 orchestration/workers/bindings/direct-build-worker.md (1.8k)<br/>binding: creates sai-direct-build-worker"]
         N11["policies/slice-path-scope.md (3.9k)<br/>slice path coverage"]
         N12["🔗 orchestration/workers/bindings/archive-worker.md (1.8k)<br/>binding: creates sai-archive-worker"]

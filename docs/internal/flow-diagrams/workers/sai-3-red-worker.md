@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 12.0k; with every on-demand file: 12.0k. |
+| Size | Always loaded: 24.4k; with every on-demand file: 24.4k. |
 | Card | `sai/commands/implement/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Finding brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/red-worker.md` |
@@ -19,12 +19,12 @@ logic. Created only when a step first needs a test written or corrected; lives f
 
 ## Flow
 
-**Prompts:** Always loaded: 9.0k; with every on-demand file: 9.0k.
+**Prompts:** Always loaded: 9.1k; with every on-demand file: 9.1k.
 
 ```mermaid
 flowchart TD
     M["Step message (the first is the creation message)<br/>--report-dir (first only) · Active step: … — follow red-step.md (3.2k) · brief"]
-    subgraph WC["implement/worker-common.md (3.5k) › § Step message"]
+    subgraph WC["implement/worker-common.md (3.6k) › § Step message"]
         M --> FP["Read the brief · fetch the step file once"]
     end
     FP --> FB
@@ -39,7 +39,7 @@ flowchart TD
     end
     D -->|yes| REP
     NI --> REP
-    subgraph WC2["implement/worker-common.md (3.5k) › § Report"]
+    subgraph WC2["implement/worker-common.md (3.6k) › § Report"]
         REP["subagent-reports.js put --command implement (validates first)<br/>into the named file → closing line"]
     end
     REP --> W{"Next message"}
@@ -61,16 +61,19 @@ tests; `verification_receipts` only when the brief names a proof check.
 
 ## Load tree
 
-Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 12.0k; with every on-demand file: 12.0k.
+Root: `sai/commands/implement/red-worker.md`, installed as `sai/commands/implement/red-worker.md`. Always loaded: 24.4k; with every on-demand file: 24.4k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 4 nodes, 0 conditional, 1 skills, 0 unresolved, 11.9k chars
+graph: 1 entries, 7 nodes, 0 conditional, 1 skills, 0 unresolved, 24.2k chars
 sai/commands/implement/red-worker.md  (2.3k)
-  sai/commands/implement/worker-common.md  (3.5k)
+  sai/commands/implement/worker-common.md  (3.6k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (2.3k)
+    sai/policies/tool-resolution.md  (8.0k)
+      sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
   sai/policies/out-of-scope-fixes.md  (3.9k)
 ```
 
@@ -78,15 +81,21 @@ sai/commands/implement/red-worker.md  (2.3k)
 flowchart LR
     N0["commands/implement/red-worker.md (2.3k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (3.6k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
         N3["policies/code-quality-priority-stack.md (2.3k)<br/>quality rule priority"]
-        N4["policies/out-of-scope-fixes.md (3.9k)"]
+        N4["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
+        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N6["policies/tool-source.md (1.6k)"]
+        N7["policies/out-of-scope-fixes.md (3.9k)"]
     end
     N0 --> N1
     N1 --> N2
     N1 --> N3
-    N0 --> N4
+    N1 --> N4
+    N4 --> N5
+    N4 --> N6
+    N0 --> N7
 ```
 
 > **Links:** [token-efficient-languages](../skills/token-efficient-languages.md)

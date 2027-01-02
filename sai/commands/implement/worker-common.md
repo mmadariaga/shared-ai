@@ -6,7 +6,8 @@ Fetch `@skills/token-efficient-languages/SKILL.md`
 Read OpenSpec artifacts at their direct paths under `openspec/`, never by recursive glob.
 Fetch `@sai/policies/code-quality-priority-stack.md`
 Apply it within your role and the brief; it grants no path or permission.
-Run `node sai/tools/worker-report-validator.js validate --help --command implement` for the report schema.
+Fetch `@sai/policies/tool-resolution.md`
+Run `node <tool-path> validate --help --command implement` for the report schema (`sai/tools/worker-report-validator.js`, resolved per `tool-resolution.md`).
 
 ## Lifetime
 

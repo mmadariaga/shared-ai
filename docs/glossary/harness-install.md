@@ -31,6 +31,9 @@ Harness adapters, installation, projections, customization, and the tool surface
 **Orientation Index**: "The `SAI_AGENTS.md` document installed at the harness root by the `sai-agents-index` projection, containing one entry per SAI documentation surface — canonical location, purpose, writer, and a pointer to the canonical format file — with conditional-presence wording, no restated normative rules, and no harness named inside the file."
 *Avoid*: agent guide, doc index, SAI manual, agent onboarding doc
 
+**Resolution**: "The search that finds the installed path of a SAI tool: the fetch tool looks in the project-local root of the working directory first and then in the user-global root of the harness, and the first copy it returns is the copy that runs, as `sai/policies/tool-resolution.md` defines it."
+*Avoid*: tool path lookup, path search, tool location
+
 **User-global Directory**: "The user-level configuration directory of a harness, as the shared resolver returns it."
 *Avoid*: global dir, home config directory
 
