@@ -8,6 +8,8 @@ Fetch? `@sai/policies/tool-results.md` and follow it before reading a tool resul
 
 Fetch `@sai/policies/stage-machine-steps.md` for the step machine this command drives.
 
+Fetch `@sai/policies/tool-resolution.md`
+
 You are the driver of the segment. The plan coordinator hands you the change name and, when the user gave feedback, the run's `feedback.md`.
 
 ## Goal
@@ -51,7 +53,7 @@ Dispatch plan RED always: it completes `tasks.md`, with or without tests, in ste
 
 Fetch `@sai/orchestration/workers/bindings/design-red-worker.md` and use it. The worker is `sai-2-red-worker`; its card is `sai/commands/design/red-worker.md`, and it takes its step file through `red-steps@1` like the fix RED. `reset` `red-steps@1`, and open the task message with `Active step: <stage> — follow <next.follow>` from the response (when the store fails, send `sai/commands/implement/steps/red-step.md`, its § Plan brief). The plan RED worker has its own report directory, the cycle's Reports. Its `plan_tests` and `modified_tests` fields carry the facts below. It owns the Decisions of `design.md` from its start: a Decision it corrects is declared in its `notes`; a correction that would change the specs or the scope returns as `needs_input`.
 
-Fetch `@sai/policies/context-rotation.md` for Plan RED. Require the provisional marker `<!-- sai-plan: incomplete -->` on delivery, including reruns. Check the scenario partition and preserved assignments before dispatch. Read `plan.redHandoffTokens` once with `node sai/tools/project-settings.js get plan.redHandoffTokens --json --cwd <project root>`; show each warning once in the chat language. Use 200000 for null or failure.
+Fetch `@sai/policies/context-rotation.md` for Plan RED. Require the provisional marker `<!-- sai-plan: incomplete -->` on delivery, including reruns. Check the scenario partition and preserved assignments before dispatch. Read `plan.redHandoffTokens` once with `node <tool-path> get plan.redHandoffTokens --json --cwd <project root>` (`sai/tools/project-settings.js`, resolved per `tool-resolution.md`); show each warning once in the chat language. Use 200000 for null or failure.
 
 **Handles.** Register the plan RED right after its creation, as the plan run state's `record` (`ref=worker`, `role=red`, the handle, and the reason: `create` for the first worker of the segment, `resume` after a compaction, `rotate` for a successor of a rotation, `replace` for one that takes the place of a worker disposed under an obstacle). A `handoff` and its `handoff-received` are emitted on `plan-run@1` as `context-rotation.md` says.
 

@@ -1101,3 +1101,17 @@ The diff requests of the to-pr skill SHALL omit `change`, and the skill SHALL ke
 
 - **WHEN** neither a fetched, a remote-tracking, nor a local ref of the base resolves
 - **THEN** `collect` stops with an error naming the base and `query` adds no closing references from commits and reports it in `warnings`
+
+### Requirement: Publication target lookups accept a relative working directory
+
+`sai/tools/to-pr.js` `target` and `authorization-target` SHALL accept a relative `--cwd` and SHALL resolve it against the directory the command runs from. An absolute `--cwd` SHALL keep its behavior, an omitted `--cwd` SHALL stay a usage error, and an empty `--cwd` SHALL be rejected. The `--help` of both subcommands SHALL state that a relative path is accepted.
+
+#### Scenario: Relative working directory
+
+- **WHEN** `target --cwd .` or `authorization-target --cwd .` runs from a repository directory
+- **THEN** it reports the publication target of that repository
+
+#### Scenario: Empty working directory
+
+- **WHEN** `target` or `authorization-target` receives an empty `--cwd`
+- **THEN** it exits with an error and reports no target

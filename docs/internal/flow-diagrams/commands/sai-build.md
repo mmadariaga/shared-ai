@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 38.8k; with every on-demand file: 268.6k. |
+| Size | Always loaded: 39.0k; with every on-demand file: 268.9k. |
 | Wrappers | `commands/claude/sai-build.md`, `commands/opencode/sai-build.md` |
 | Card | `sai/commands/build/coordinator.md` → [`/sai-build` coordinator](../coordinators/sai-build.md) |
 | Satellites | `sai/commands/build/expert-checkpoint.md`, `publication.md` |
@@ -24,7 +24,7 @@ covers the invocation and the run as the user sees it.
 
 ## 1. Invocation and Start
 
-**Prompts:** Always loaded: 34.5k; with every on-demand file: 56.6k.
+**Prompts:** Always loaded: 34.6k; with every on-demand file: 56.8k.
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ flowchart TD
         W["<b>Wrapper</b><br/>InvocationEnvelope: command_name build, arguments_value"]
     end
     W --> F[["🔗 fetch skill"]] --> PRE
-    PRE["<b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (7.8k) ·<br/>policies/chat-language.md (3.1k)"] --> S
+    PRE["<b>Preamble and § Goal</b><br/>policies/public-chat.md (4.4k) · policies/tool-resolution.md (8.0k) ·<br/>policies/chat-language.md (3.1k)"] --> S
     subgraph ST["build/coordinator.md (18.4k) › § Start"]
         S>"invocation.js build --cwd <project-root><br/>parse flags · refuse unknown options · resolve one change · startable check"]
         S --> TR["policies/tool-results.md (3.2k)<br/>before reading the result"]
@@ -214,17 +214,17 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 38.8k; with every on-demand file: 268.6k.
+Root: `commands/claude/sai-build.md`, installed as `commands/sai-build.md`. Always loaded: 39.0k; with every on-demand file: 268.9k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 43 nodes, 40 conditional, 5 skills, 0 unresolved, 268.6k chars
+graph: 1 entries, 43 nodes, 40 conditional, 5 skills, 0 unresolved, 268.9k chars
 commands/sai-build.md  (0.8k)
   [skill] fetch
   sai/commands/build/coordinator.md  (18.4k)
     sai/policies/public-chat.md  (4.4k)
-    sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-resolution.md  (8.0k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/chat-language.md  (3.1k)
@@ -235,7 +235,7 @@ commands/sai-build.md  (0.8k)
     ? sai/policies/publication-answer.md  (3.4k)
     ? sai/policies/expert.md  (10.0k)
       ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-        ? sai/policies/subagent-coordinator.md  (10.2k)
+        ? sai/policies/subagent-coordinator.md  (10.3k)
           ? sai/policies/stage-machine-steps.md  (3.6k)
             ? sai/policies/stage-machine.md  (5.9k)
         ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -277,7 +277,7 @@ flowchart LR
         N1["🔗 fetch skill"]
         N2["🔗 commands/build/coordinator.md (18.4k)<br/>build card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N4["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N4["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N6["policies/tool-source.md (1.6k)"]
         N7["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
@@ -290,7 +290,7 @@ flowchart LR
         N12["🔗 policies/publication-answer.md (3.4k)<br/>publication choice and target authorization"]
         N13["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N14["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N15["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
+        N15["policies/subagent-coordinator.md (10.3k)<br/>run, receive, and dispose workers"]
         N16["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N17["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N18["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

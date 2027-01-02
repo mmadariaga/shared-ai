@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows the coordinator card) |
-| Size | Always loaded: 84.3k; with every on-demand file: 303.0k. |
+| Size | Always loaded: 84.6k; with every on-demand file: 303.3k. |
 | Wrappers | `commands/claude/sai-deep-review.md`, `commands/opencode/sai-deep-review.md` |
 | Card | `sai/commands/deep-review/coordinator.md` → [`/sai-deep-review` coordinator](../coordinators/sai-deep-review.md) |
 | Segments | [review segment](../coordinators/review-segment.md) → [audit cycles](../coordinators/audit-cycle.md) (parallel) → Assessment → [implement segment](../coordinators/implement-segment.md) (fix) → expert stage ([`/sai-build` coordinator](../coordinators/sai-build.md) § 3) |
@@ -153,12 +153,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 84.3k; with every on-demand file: 303.0k.
+Root: `commands/claude/sai-deep-review.md`, installed as `commands/sai-deep-review.md`. Always loaded: 84.6k; with every on-demand file: 303.3k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 46 nodes, 33 conditional, 5 skills, 0 unresolved, 302.9k chars
+graph: 1 entries, 46 nodes, 33 conditional, 5 skills, 0 unresolved, 303.2k chars
 commands/sai-deep-review.md  (1.0k)
   [skill] fetch
   sai/commands/deep-review/coordinator.md  (25.5k)
@@ -166,13 +166,13 @@ commands/sai-deep-review.md  (1.0k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
-    sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-resolution.md  (8.0k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/finding-state.md  (3.4k)
     sai/policies/stage-machine-steps.md  (3.6k)
       sai/policies/stage-machine.md  (5.9k)
-    sai/policies/subagent-coordinator.md  (10.2k)
+    sai/policies/subagent-coordinator.md  (10.3k)
     sai/policies/chat-language.md  (3.1k)
     sai/commands/review/coordinator.md  (4.1k)
       sai/policies/obstacle-escalation.md  (6.4k)
@@ -222,13 +222,13 @@ flowchart LR
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
-        N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N7["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/tool-source.md (1.6k)"]
         N10["policies/finding-state.md (3.4k)<br/>open, fixed, excluded findings"]
         N11["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N12["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
-        N13["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
+        N13["policies/subagent-coordinator.md (10.3k)<br/>run, receive, and dispose workers"]
         N14["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N15["🔗 commands/review/coordinator.md (4.1k)<br/>review segment"]
         N16["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]

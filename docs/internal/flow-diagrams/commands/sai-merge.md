@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 38.5k; with every on-demand file: 68.3k. |
+| Size | Always loaded: 38.7k; with every on-demand file: 68.6k. |
 | Wrappers | `commands/claude/sai-merge.md`, `commands/opencode/sai-merge.md` |
 | Card | `sai/commands/merge/coordinator.md` (only this command loads it) |
 | Worker | [`sai-merge-worker`](../workers/sai-merge-worker.md) (`merge/worker.md`): one integrator and one fresh reviewer per run |
@@ -146,12 +146,12 @@ left behind.
 
 ## Load tree
 
-Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 38.5k; with every on-demand file: 68.3k.
+Root: `commands/claude/sai-merge.md`, installed as `commands/sai-merge.md`. Always loaded: 38.7k; with every on-demand file: 68.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 15 nodes, 6 conditional, 3 skills, 0 unresolved, 68.2k chars
+graph: 1 entries, 15 nodes, 6 conditional, 3 skills, 0 unresolved, 68.4k chars
 commands/sai-merge.md  (0.7k)
   [skill] fetch
   sai/commands/merge/coordinator.md  (9.0k)
@@ -159,14 +159,14 @@ commands/sai-merge.md  (0.7k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
-    sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-resolution.md  (8.0k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/obstacle-escalation.md  (6.4k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/tool-results.md  (3.2k)
     ? sai/orchestration/workers/bindings/merge-worker.md  (1.8k)
-      ? sai/policies/subagent-coordinator.md  (10.2k)
+      ? sai/policies/subagent-coordinator.md  (10.3k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -182,7 +182,7 @@ flowchart LR
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
-        N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N7["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/tool-source.md (1.6k)"]
         N10["policies/obstacle-escalation.md (6.4k)<br/>obstacles and escalation"]
@@ -191,7 +191,7 @@ flowchart LR
     subgraph ONDEMAND["On demand (Fetch?)"]
         N12["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
         N13["🔗 orchestration/workers/bindings/merge-worker.md (1.8k)<br/>binding: creates sai-merge-worker"]
-        N14["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
+        N14["policies/subagent-coordinator.md (10.3k)<br/>run, receive, and dispose workers"]
         N15["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N16["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N17["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]

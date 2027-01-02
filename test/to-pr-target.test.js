@@ -258,3 +258,17 @@ test('the installed layouts resolve the bundled registry and run the advertised 
     });
   }
 });
+
+test('target and authorization-target accept a relative --cwd resolved from the run directory; an empty one is rejected', t => {
+  const { dir } = repository(t, ['origin']);
+  const run = args => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', cwd: dir });
+  const relative = run(['target', '--cwd', '.']);
+  assert.equal(relative.status, 0);
+  assert.deepEqual(JSON.parse(relative.stdout), { branch: 'feature', remote: 'origin', detached: false, remote_error: null });
+  assert.equal(JSON.parse(run(['target', '--cwd', dir]).stdout).branch, 'feature');
+  const authorization = run(['authorization-target', '--cwd', '.']);
+  assert.equal(JSON.parse(authorization.stdout).branch, 'feature');
+  assert.throws(() => tool.target({ cwd: '' }), /--cwd must be/);
+  assert.equal(run(['target', '--cwd', '']).status !== 0, true);
+  assert.equal(run(['authorization-target', '--cwd', '']).status !== 0, true);
+});

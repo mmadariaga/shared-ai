@@ -1,6 +1,6 @@
 # Subagent coordinator
 
-Single source for how a coordinator runs the workers and budget helpers it creates. Its binding holds the harness calls; `node sai/tools/worker-report-validator.js validate --help` holds the report schema; each tool's `--help` holds its flags and outputs. Claude Code and opencode follow it alike.
+Single source for how a coordinator runs the workers and budget helpers it creates. Its binding holds the harness calls; `node <tool-path> validate --help` (`sai/tools/worker-report-validator.js`, resolved per `@sai/policies/tool-resolution.md`) holds the report schema; each tool's `--help` holds its flags and outputs. Claude Code and opencode follow it alike.
 
 Fetch `@sai/policies/tool-call-notes.md`
 Fetch? `@sai/policies/stage-machine-steps.md` before passing a progress report to the stage machine.

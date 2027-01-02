@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 18.2k; with every on-demand file: 47.5k. |
+| Size | Always loaded: 30.6k; with every on-demand file: 47.8k. |
 | Card | `sai/commands/design/red-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/red-step.md` § Plan brief (pointer from `red-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/design-red-worker.md` |
@@ -56,21 +56,21 @@ first `plan_tests` entry, or the approved manifest verification for closure-only
 
 ## Load tree
 
-Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 18.2k; with every on-demand file: 47.5k.
+Root: `sai/commands/design/red-worker.md`, installed as `sai/commands/design/red-worker.md`. Always loaded: 30.6k; with every on-demand file: 47.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 9 nodes, 5 conditional, 1 skills, 0 unresolved, 47.4k chars
+graph: 1 entries, 9 nodes, 2 conditional, 1 skills, 0 unresolved, 47.6k chars
 sai/commands/design/red-worker.md  (8.5k)
-  sai/commands/implement/worker-common.md  (3.5k)
+  sai/commands/implement/worker-common.md  (3.6k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (2.3k)
+    sai/policies/tool-resolution.md  (8.0k)
+      sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
   sai/policies/out-of-scope-fixes.md  (3.9k)
   ? sai/commands/design/steps/tasks.md  (14.0k)
-    ? sai/policies/tool-resolution.md  (7.8k)
-      ? sai/policies/tool-call-notes.md  (2.7k)
-      ? sai/policies/tool-source.md  (1.6k)
     ? sai/policies/tool-results.md  (3.2k)
 ```
 
@@ -78,29 +78,29 @@ sai/commands/design/red-worker.md  (8.5k)
 flowchart LR
     N0["commands/design/red-worker.md (8.5k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (3.6k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
         N3["policies/code-quality-priority-stack.md (2.3k)<br/>quality rule priority"]
-        N4["policies/out-of-scope-fixes.md (3.9k)"]
+        N4["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
+        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N6["policies/tool-source.md (1.6k)"]
+        N7["policies/out-of-scope-fixes.md (3.9k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N5["commands/design/steps/tasks.md (14.0k)"]
-        N6["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
-        N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N8["policies/tool-source.md (1.6k)"]
+        N8["commands/design/steps/tasks.md (14.0k)"]
         N9["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N1 --> N2
     N1 --> N3
-    N0 --> N4
-    N0 -.->|"on demand"| N5
-    N5 --> N6
-    N6 --> N7
-    N6 --> N8
-    N5 -.->|"before reading a tool result"| N9
+    N1 --> N4
+    N4 --> N5
+    N4 --> N6
+    N0 --> N7
+    N0 -.->|"on demand"| N8
+    N8 -.->|"before reading a tool result"| N9
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N5,N6,N7,N8,N9 lazy
+    class N8,N9 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

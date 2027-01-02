@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session is the coordinator) |
-| Size | Always loaded: 54.7k; with every on-demand file: 89.8k. |
+| Size | Always loaded: 54.9k; with every on-demand file: 90.0k. |
 | Wrappers | `commands/claude/sai-explore.md`, `commands/opencode/sai-explore.md` |
 | Card | `sai/commands/explore/body.md` → `sai/commands/explore/instructions.md` |
 | Steps | `sai/commands/explore/steps/*.md` |
@@ -27,7 +27,7 @@ the [legend](../README.md#diagram-legend) says: `§` heading, `¶` bold-lead par
 
 ## 1. Load
 
-**Prompts:** Always loaded: 28.7k; with every on-demand file: 35.7k.
+**Prompts:** Always loaded: 28.8k; with every on-demand file: 35.9k.
 
 From the wrapper to the load receipt. Runs on every invocation, and again as a
 *recovery load* on a turn that finds no receipt.
@@ -41,7 +41,7 @@ flowchart TD
     F --> BH
     subgraph BODY["sai/commands/explore/body.md (4.2k)"]
         BH["🔗 <b>§ Behaviors</b><br/>budget-explorer skill · research → budget-explorer<br/>explorers live until the hand-off or close"]
-        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.1k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (7.8k)"]
+        BH --> LI["<b>§ Load instructions (in order)</b><br/>instructions.md (8.1k), remember.md (2.8k), question-context.md (2.0k),<br/>tool-resolution.md (8.0k)"]
         LI --> INV{"Invocation turn?"}
         INV -->|yes| SPR[("sai-state spawn --key &lt;stable-key&gt;<br/>--reset explore-idea@1 --reset explore-slice@1")]
         INV -->|"no (recovery load)"| SP[("sai-state spawn --key &lt;stable-key&gt;")]
@@ -396,12 +396,12 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 54.7k; with every on-demand file: 89.8k.
+Root: `commands/claude/sai-explore.md`, installed as `commands/sai-explore.md`. Always loaded: 54.9k; with every on-demand file: 90.0k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 24 nodes, 13 conditional, 4 skills, 0 unresolved, 89.7k chars
+graph: 1 entries, 24 nodes, 13 conditional, 4 skills, 0 unresolved, 89.9k chars
 commands/sai-explore.md  (0.7k)
   [skill] fetch
   sai/commands/explore/body.md  (4.2k)
@@ -422,7 +422,7 @@ commands/sai-explore.md  (0.7k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     sai/policies/question-context.md  (2.0k)
-    sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-resolution.md  (8.0k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/chat-language.md  (3.1k)
     ? sai/policies/verified-precondition-handback.md  (1.8k)
@@ -447,7 +447,7 @@ flowchart LR
         N17["policies/remember.md (2.8k)<br/>standing session rules"]
         N18["🔗 token-efficient-languages skill"]
         N19["policies/question-context.md (2.0k)<br/>question shape"]
-        N20["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N20["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N21["policies/tool-source.md (1.6k)"]
         N22["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
     end

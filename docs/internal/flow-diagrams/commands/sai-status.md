@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 26.1k; with every on-demand file: 34.3k. |
+| Size | Always loaded: 26.3k; with every on-demand file: 34.5k. |
 | Wrappers | `commands/claude/sai-status.md`, `commands/opencode/sai-status.md` |
 | Card | `sai/commands/status/body.md` (only this command loads it) |
 | Tools | `sai/tools/change-picker.js resolve --bulk-option`, `sai/tools/status.js` (`panel`, `bulk`) |
@@ -20,7 +20,7 @@ session prints its text.
 
 ## 1. Flow
 
-**Prompts:** Always loaded: 24.5k; with every on-demand file: 24.5k.
+**Prompts:** Always loaded: 24.6k; with every on-demand file: 24.6k.
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
     end
     W --> F[["🔗 fetch skill"]] --> H
     subgraph BD["status/body.md (3.2k) › § Goal"]
-        H["header loads: public-chat.md (4.4k), chat-language.md (3.1k),<br/>tool-resolution.md (7.8k) (+ tool-call-notes.md (2.7k)), remember.md (2.8k)"]
+        H["header loads: public-chat.md (4.4k), chat-language.md (3.1k),<br/>tool-resolution.md (8.0k) (+ tool-call-notes.md (2.7k)), remember.md (2.8k)"]
         H --> CL["¶ Chat language<br/>project-settings.js get"]
     end
     CL --> R
@@ -63,18 +63,18 @@ Escalate to the user (`Fetch?`).
 
 ## Load tree
 
-Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 26.1k; with every on-demand file: 34.3k.
+Root: `commands/claude/sai-status.md`, installed as `commands/sai-status.md`. Always loaded: 26.3k; with every on-demand file: 34.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 2 skills, 0 unresolved, 34.3k chars
+graph: 1 entries, 10 nodes, 2 conditional, 2 skills, 0 unresolved, 34.4k chars
 commands/sai-status.md  (0.5k)
   [skill] fetch
   sai/commands/status/body.md  (3.2k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/chat-language.md  (3.1k)
-    sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-resolution.md  (8.0k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/remember.md  (2.8k)
@@ -91,7 +91,7 @@ flowchart LR
         N2["commands/status/body.md (3.2k)<br/>status card"]
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
-        N5["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N5["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N6["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N7["policies/tool-source.md (1.6k)"]
         N8["policies/remember.md (2.8k)<br/>standing session rules"]

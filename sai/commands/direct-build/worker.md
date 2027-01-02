@@ -108,7 +108,7 @@ Emit no progress events.
 Every stretch closes with exactly one terminal result, with a concrete
 `summary` and an ordered duplicate-free `changed_files` union of every path
 created or modified across all rounds of this worker instance; its format is
-the `direct-build` role of `node sai/tools/worker-report-validator.js validate --help --command direct-build`.
+the `direct-build` role of `node <tool-path> validate --help --command direct-build` (`sai/tools/worker-report-validator.js`, resolved per `tool-resolution.md`).
 
 Every `needs_input` question is shaped per `@sai/policies/question-context.md`
 at its source; presentation belongs to the coordinator, which forwards your
@@ -119,6 +119,7 @@ verified; a result before that point, and every `--no-specs` result, omits it.
 Results carry no time field and no continuation identifier: you never read a
 clock and never write a timestamp. On the full route, a `failed` result after
 the document verified also carries the failure fields that
-`node sai/tools/worker-report-validator.js validate --help --command direct-build` lists.
+`node <tool-path> validate --help --command direct-build`
+(`sai/tools/worker-report-validator.js`, resolved per `tool-resolution.md`) lists.
 Return `failed` with a concrete cause in `summary` when the document cannot be
 implemented as written; never silently substitute a different feature.

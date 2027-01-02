@@ -634,8 +634,13 @@ function gitRead(cwd, args) {
   if (result.error) throw new Error(`git ${args[0]}: ${result.error.message}`);
   return { status: result.status, stdout: (result.stdout || '').trim(), stderr: (result.stderr || '').trim() };
 }
+// A relative --cwd resolves against the directory the command runs from; an empty one is rejected.
+function resolvedCwd(cwd) {
+  if (typeof cwd !== 'string' || cwd.trim() === '') throw new Error('--cwd must be an absolute path or a relative directory path');
+  return path.resolve(cwd);
+}
 function target({ cwd, pendingBranch }) {
-  if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) throw new Error('--cwd must be an absolute path');
+  cwd = resolvedCwd(cwd);
   if (pendingBranch !== undefined && (typeof pendingBranch !== 'string' || !pendingBranch.trim())) throw new Error('--pending-branch needs a branch name');
   const listed = gitRead(cwd, ['remote']);
   if (listed.status !== 0) throw new Error(`git remote: ${listed.stderr || `exit ${listed.status}`}`);
@@ -687,8 +692,7 @@ function resolutionReason(result) {
 // Read-only publication target authorization, separate from sai-state: one CLI call composes branch/remote detection,
 // collection, provider resolution, destination selection and the single-push-URL requirement.
 async function authorizationTarget(request = {}, io = {}) {
-  const cwd = request.cwd ?? io.cwd;
-  if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) throw new Error('--cwd must be an absolute path');
+  const cwd = resolvedCwd(request.cwd ?? io.cwd);
   const unavailable = (branch, remote, reason, repository = null, base = null) =>
     ({ branch, remote, reason, repository, base, authorized_target: null });
   let startup;
@@ -738,6 +742,7 @@ const TARGET_USAGE = {
     'Read-only. Prints one JSON object: {"branch": "<name>|null", "remote": "<name>|null", "detached": true|false, "remote_error": "<why remote is null>|null"}.',
     'Without --pending-branch: branch is the current branch (detached HEAD: branch null, detached true, remote null); remote is branch.<branch>.remote when it names a listed remote, else the only remote `git remote` lists, else null with remote_error.',
     'With --pending-branch: branch is that name, detached is false, and remote is the only remote `git remote` lists, else null with remote_error.',
+    '--cwd accepts an absolute path or a relative one, resolved against the directory the command runs from; an empty value is rejected.',
   ],
   examples: [`${TP} target --cwd /path/to/repo`, `${TP} target --cwd /path/to/repo --pending-branch feat/add-export`],
   flags: { '--cwd': { once: true }, '--pending-branch': { once: true } },
@@ -750,6 +755,7 @@ const AUTHORIZATION_TARGET_USAGE = {
     'Read-only. Prints one JSON object: {"branch": "<name>|null", "remote": "<name>|null", "reason": "<why unavailable>|null", "repository": "<resolved repository URL>|null", "base": "<resolved base branch>|null", "authorized_target": {"provider": "...", "host": "...", "repository_id": ..., "source": "...", "base": "...", "remote": "...", "push_url": "..."}|null}.',
     'Composes the publication target of a working tree in one call: branch and remote detection, collection, provider and destination resolution, and the single matching push URL requirement. branch and remote are the display values; repository and base are present when resolved; authorized_target is the exact authorization object or null.',
     'A detached or unreadable HEAD returns branch and remote null with reason. A missing or ambiguous remote, unresolved destination, changed source or unusable push URL returns authorized_target null with the cause in reason. Never changes state.',
+    '--cwd accepts an absolute path or a relative one, resolved against the directory the command runs from; an empty value is rejected.',
   ],
   examples: [`${TP} authorization-target --cwd /path/to/repo`],
   flags: { '--cwd': { once: true } },

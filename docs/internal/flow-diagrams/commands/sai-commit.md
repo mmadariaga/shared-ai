@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its coordinator card) |
-| Size | Always loaded: 51.0k; with every on-demand file: 73.8k. |
+| Size | Always loaded: 51.3k; with every on-demand file: 74.1k. |
 | Wrappers | `commands/claude/sai-commit.md`, `commands/opencode/sai-commit.md` |
 | Card | `sai/commands/commit/coordinator.md` (only this command loads it) |
 | Worker | [`sai-commit-worker`](../workers/sai-commit-worker.md) (`commit/worker.md`) |
@@ -100,12 +100,12 @@ The worker is disposed before the closing text, then the report directory closes
 
 ## Load tree
 
-Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 51.0k; with every on-demand file: 73.8k.
+Root: `commands/claude/sai-commit.md`, installed as `commands/sai-commit.md`. Always loaded: 51.3k; with every on-demand file: 74.1k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 16 nodes, 5 conditional, 3 skills, 0 unresolved, 73.9k chars
+graph: 1 entries, 16 nodes, 5 conditional, 3 skills, 0 unresolved, 74.1k chars
 commands/sai-commit.md  (0.5k)
   [skill] fetch
   sai/commands/commit/coordinator.md  (5.1k)
@@ -113,13 +113,13 @@ commands/sai-commit.md  (0.5k)
     sai/policies/remember.md  (2.8k)
       [skill] token-efficient-languages
     [skill] safe-operations
-    sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-resolution.md  (8.0k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/no-commit-guard.md  (11.0k)
     sai/policies/chat-language.md  (3.1k)
     sai/orchestration/workers/bindings/commit-worker.md  (1.8k)
-      sai/policies/subagent-coordinator.md  (10.2k)
+      sai/policies/subagent-coordinator.md  (10.3k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -137,13 +137,13 @@ flowchart LR
         N4["policies/remember.md (2.8k)<br/>standing session rules"]
         N5["🔗 token-efficient-languages skill"]
         N6["🔗 safe-operations skill"]
-        N7["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N7["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N8["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N9["policies/tool-source.md (1.6k)"]
         N10["policies/no-commit-guard.md (11.0k)<br/>HEAD-immobility guard"]
         N11["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N12["🔗 orchestration/workers/bindings/commit-worker.md (1.8k)<br/>binding: creates sai-commit-worker"]
-        N13["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
+        N13["policies/subagent-coordinator.md (10.3k)<br/>run, receive, and dispose workers"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
         N14["policies/stage-machine-steps.md (3.6k)<br/>step machines"]

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 23.1k; with every on-demand file: 23.1k. |
+| Size | Always loaded: 35.5k; with every on-demand file: 35.5k. |
 | Card | `sai/commands/design/worker.md` → `sai/commands/plan/worker-common.md` |
 | Steps | `sai/commands/design/steps/{common,research,design}.md` |
 | Binding | `sai/orchestration/workers/bindings/design-worker.md` |
@@ -54,14 +54,17 @@ flowchart TD
 
 ## Load tree
 
-Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 23.1k; with every on-demand file: 23.1k.
+Root: `sai/commands/design/worker.md`, installed as `sai/commands/design/worker.md`. Always loaded: 35.5k; with every on-demand file: 35.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 6 nodes, 0 conditional, 2 skills, 0 unresolved, 23.0k chars
+graph: 1 entries, 9 nodes, 0 conditional, 2 skills, 0 unresolved, 35.3k chars
 sai/commands/design/worker.md  (5.6k)
-  sai/commands/plan/worker-common.md  (4.3k)
+  sai/commands/plan/worker-common.md  (4.4k)
+    sai/policies/tool-resolution.md  (8.0k)
+      sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
   sai/commands/design/steps/common.md  (4.1k)
     sai/policies/glossary-format.md  (2.4k)
     sai/policies/remember.md  (2.8k)
@@ -74,21 +77,27 @@ sai/commands/design/worker.md  (5.6k)
 flowchart LR
     N0["commands/design/worker.md (5.6k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/plan/worker-common.md (4.3k)<br/>plan worker rules"]
-        N2["commands/design/steps/common.md (4.1k)<br/>design step rules"]
-        N3["policies/glossary-format.md (2.4k)<br/>glossary index format"]
-        N4["policies/remember.md (2.8k)<br/>standing session rules"]
-        N5["🔗 token-efficient-languages skill"]
-        N6["🔗 budget skill"]
-        N7["policies/out-of-scope-fixes.md (3.9k)"]
+        N1["commands/plan/worker-common.md (4.4k)<br/>plan worker rules"]
+        N2["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
+        N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N4["policies/tool-source.md (1.6k)"]
+        N5["commands/design/steps/common.md (4.1k)<br/>design step rules"]
+        N6["policies/glossary-format.md (2.4k)<br/>glossary index format"]
+        N7["policies/remember.md (2.8k)<br/>standing session rules"]
+        N8["🔗 token-efficient-languages skill"]
+        N9["🔗 budget skill"]
+        N10["policies/out-of-scope-fixes.md (3.9k)"]
     end
     N0 --> N1
-    N0 --> N2
+    N1 --> N2
     N2 --> N3
     N2 --> N4
-    N4 --> N5
-    N2 --> N6
-    N0 --> N7
+    N0 --> N5
+    N5 --> N6
+    N5 --> N7
+    N7 --> N8
+    N5 --> N9
+    N0 --> N10
 ```
 
 > **Links:** [budget](../skills/budget.md) ·

@@ -94,7 +94,9 @@ resolution.
 **The invocation form comes from the tool.** When you are unsure of the form of a
 call, or a call ends with a usage error, run `node <tool-path> <subcommand> --help`
 (`node <tool-path> --help` for a tool without subcommands) and use the usage and
-examples it prints. `to-pr.js`, `to-backlog.js`, and `from-backlog.js` are called
+examples it prints: they give the subcommand and the options, and the path always
+comes from the resolution above, never from the repository path they show.
+`to-pr.js`, `to-backlog.js`, and `from-backlog.js` are called
 as their owning universal skill defines. This file keeps only what `--help` does
 not carry: the pointer to a result's meaning in `sai/policies/tool-results.md`
 and the missing-tool rule below.

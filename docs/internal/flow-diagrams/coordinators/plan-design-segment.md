@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Segment card, followed by the session that drives the plan run |
-| Size | Always loaded: 48.7k; with every on-demand file: 57.0k. |
+| Size | Always loaded: 58.5k; with every on-demand file: 66.8k. |
 | Card | `sai/commands/design/coordinator.md` (+ [plan segment cycle](plan-cycle.md)) |
 | Called by | [`/sai-plan` coordinator](sai-plan.md) § Segments › 2 |
 | Workers | [`sai-2-design-worker`](../workers/sai-2-design-worker.md) (phase 1), [`sai-2-red-worker`](../workers/sai-2-red-worker.md) (phase 2) |
@@ -21,11 +21,11 @@ segment shares Plan's open session and makes no commit or review round of its ow
 
 ## Flow
 
-**Prompts:** Always loaded: 19.7k; with every on-demand file: 19.7k.
+**Prompts:** Always loaded: 19.8k; with every on-demand file: 19.8k.
 
 ```mermaid
 flowchart TD
-    subgraph ST["design/coordinator.md (16.0k) › § Start"]
+    subgraph ST["design/coordinator.md (16.1k) › § Start"]
         S4[("1. In Plan's open session: segment-start design<br/>reset design-steps@1<br/>first draft or rerun, feedback.md when given")]
     end
     S4 --> OF["2. Out-of-scope fixes<br/>append each declared fix to declared-fixes.md"]
@@ -75,13 +75,13 @@ close, after final proof; the expert contrast uses a fresh design worker.
 
 ## Load tree
 
-Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 48.7k; with every on-demand file: 57.0k.
+Root: `sai/commands/design/coordinator.md`, installed as `sai/commands/design/coordinator.md`. Always loaded: 58.5k; with every on-demand file: 66.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 11 nodes, 2 conditional, 3 skills, 0 unresolved, 56.9k chars
-sai/commands/design/coordinator.md  (16.0k)
+graph: 1 entries, 13 nodes, 2 conditional, 3 skills, 0 unresolved, 66.5k chars
+sai/commands/design/coordinator.md  (16.1k)
   sai/policies/remember.md  (2.8k)
     [skill] token-efficient-languages
   [skill] safe-operations
@@ -89,8 +89,10 @@ sai/commands/design/coordinator.md  (16.0k)
   sai/policies/stage-machine-steps.md  (3.6k)
     sai/policies/stage-machine.md  (5.9k)
       sai/policies/tool-call-notes.md  (2.7k)
+  sai/policies/tool-resolution.md  (8.0k)
+    sai/policies/tool-source.md  (1.6k)
   sai/orchestration/workers/bindings/design-worker.md  (1.8k)
-    sai/policies/subagent-coordinator.md  (10.2k)
+    sai/policies/subagent-coordinator.md  (10.3k)
     ? sai/policies/opencode-dispatch.md  (5.1k)
   sai/orchestration/workers/bindings/design-red-worker.md  (1.8k)
   sai/policies/context-rotation.md  (3.9k)
@@ -99,7 +101,7 @@ sai/commands/design/coordinator.md  (16.0k)
 
 ```mermaid
 flowchart LR
-    N0["commands/design/coordinator.md (16.0k)<br/>design segment"]
+    N0["commands/design/coordinator.md (16.1k)<br/>design segment"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/remember.md (2.8k)<br/>standing session rules"]
         N2["🔗 token-efficient-languages skill"]
@@ -108,14 +110,16 @@ flowchart LR
         N5["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N6["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
-        N8["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
-        N9["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
-        N11["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
-        N12["policies/context-rotation.md (3.9k)"]
+        N8["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
+        N9["policies/tool-source.md (1.6k)"]
+        N10["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
+        N11["policies/subagent-coordinator.md (10.3k)<br/>run, receive, and dispose workers"]
+        N13["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
+        N14["policies/context-rotation.md (3.9k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N10["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
-        N13["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
+        N12["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
+        N15["policies/tool-results.md (3.2k)<br/>meaning of tool outputs"]
     end
     N0 --> N1
     N1 --> N2
@@ -126,12 +130,14 @@ flowchart LR
     N6 --> N7
     N0 --> N8
     N8 --> N9
-    N8 -.->|"route query answers opencode"| N10
-    N0 --> N11
-    N0 --> N12
-    N0 -.->|"before reading a tool result"| N13
+    N0 --> N10
+    N10 --> N11
+    N10 -.->|"route query answers opencode"| N12
+    N0 --> N13
+    N0 --> N14
+    N0 -.->|"before reading a tool result"| N15
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N10,N13 lazy
+    class N12,N15 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

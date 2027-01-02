@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Routed worker (subagent) |
-| Size | Always loaded: 15.0k; with every on-demand file: 18.1k. |
+| Size | Always loaded: 27.4k; with every on-demand file: 30.5k. |
 | Card | `sai/commands/implement/green-worker.md` → `sai/commands/implement/worker-common.md` |
 | Step file | `sai/commands/implement/steps/green-step.md` (pointer from `green-steps@1`) |
 | Binding | `sai/orchestration/workers/bindings/green-worker.md` |
@@ -22,14 +22,14 @@ owns the build (answer `no`, or an expert that failed for good).
 
 ## Flow
 
-**Prompts:** Always loaded: 8.4k; with every on-demand file: 11.5k.
+**Prompts:** Always loaded: 8.5k; with every on-demand file: 11.6k.
 
 
 ```mermaid
 flowchart TD
     C["Creation message: --report-dir + first step brief"] --> M{"Message kind"}
     M -->|"step brief (Active step: … — follow green-step.md (1.2k))"| TI
-    subgraph WC["implement/worker-common.md (3.5k) › § Step message"]
+    subgraph WC["implement/worker-common.md (3.6k) › § Step message"]
         TI["Read the brief · fetch the step file once"]
     end
     TI --> G1
@@ -60,7 +60,7 @@ flowchart TD
     EL --> REP
     RPL --> REP
     HF --> REP
-    subgraph WC2["implement/worker-common.md (3.5k) › § Report"]
+    subgraph WC2["implement/worker-common.md (3.6k) › § Report"]
         REP["subagent-reports.js put --command implement (validates first)<br/>into the named file → closing line"]
     end
     REP --> W{"Next message"}
@@ -94,16 +94,19 @@ names extra production files and the closure-criterion check. On an expert-chang
 
 ## Load tree
 
-Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 15.0k; with every on-demand file: 18.1k.
+Root: `sai/commands/implement/green-worker.md`, installed as `sai/commands/implement/green-worker.md`. Always loaded: 27.4k; with every on-demand file: 30.5k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 7 nodes, 2 conditional, 1 skills, 0 unresolved, 18.0k chars
+graph: 1 entries, 10 nodes, 2 conditional, 1 skills, 0 unresolved, 30.2k chars
 sai/commands/implement/green-worker.md  (3.8k)
-  sai/commands/implement/worker-common.md  (3.5k)
+  sai/commands/implement/worker-common.md  (3.6k)
     [skill] token-efficient-languages
     sai/policies/code-quality-priority-stack.md  (2.3k)
+    sai/policies/tool-resolution.md  (8.0k)
+      sai/policies/tool-call-notes.md  (2.7k)
+      sai/policies/tool-source.md  (1.6k)
   sai/policies/repository-artifact-scope.md  (1.5k)
   sai/policies/out-of-scope-fixes.md  (3.9k)
   ? sai/commands/implement/expert-change-list.md  (0.9k)
@@ -114,25 +117,31 @@ sai/commands/implement/green-worker.md  (3.8k)
 flowchart LR
     N0["commands/implement/green-worker.md (3.8k)"]
     subgraph ALWAYS["Always loaded"]
-        N1["commands/implement/worker-common.md (3.5k)<br/>shared worker rules"]
+        N1["commands/implement/worker-common.md (3.6k)<br/>shared worker rules"]
         N2["🔗 token-efficient-languages skill"]
         N3["policies/code-quality-priority-stack.md (2.3k)<br/>quality rule priority"]
-        N4["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
-        N5["policies/out-of-scope-fixes.md (3.9k)"]
+        N4["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
+        N5["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
+        N6["policies/tool-source.md (1.6k)"]
+        N7["policies/repository-artifact-scope.md (1.5k)<br/>protected surfaces"]
+        N8["policies/out-of-scope-fixes.md (3.9k)"]
     end
     subgraph ONDEMAND["On demand (Fetch?)"]
-        N6["commands/implement/expert-change-list.md (0.9k)<br/>verdicts on the expert's changes"]
-        N7["commands/implement/review-patch-list.md (2.2k)<br/>code owner answers the review patches"]
+        N9["commands/implement/expert-change-list.md (0.9k)<br/>verdicts on the expert's changes"]
+        N10["commands/implement/review-patch-list.md (2.2k)<br/>code owner answers the review patches"]
     end
     N0 --> N1
     N1 --> N2
     N1 --> N3
-    N0 --> N4
-    N0 --> N5
-    N0 -.->|"an expert-change list arrives"| N6
-    N0 -.->|"a review patch list arrives while the implementer owns the build"| N7
+    N1 --> N4
+    N4 --> N5
+    N4 --> N6
+    N0 --> N7
+    N0 --> N8
+    N0 -.->|"an expert-change list arrives"| N9
+    N0 -.->|"a review patch list arrives while the implementer owns the build"| N10
     classDef lazy stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
-    class N6,N7 lazy
+    class N9,N10 lazy
     style ONDEMAND stroke-dasharray: 5 5,stroke:#d97706,stroke-width:2px
 ```
 

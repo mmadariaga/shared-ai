@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Coordinator. Main session of `/sai-plan` |
-| Size | Always loaded: 56.1k; with every on-demand file: 198.2k. |
+| Size | Always loaded: 56.3k; with every on-demand file: 198.6k. |
 | Card | `sai/commands/plan/coordinator.md` |
 | Satellites | `cycle.md`, `issue-import.md`, `publication.md`, `worker-common.md` (same folder) |
 | Segments | [spec segment](plan-spec-segment.md) → [design segment](plan-design-segment.md), both on the [plan segment cycle](plan-cycle.md) |
@@ -81,7 +81,7 @@ flowchart TD
 
 ## 3. Segments and plan stage
 
-**Prompts:** Always loaded: 8.5k; with every on-demand file: 38.7k.
+**Prompts:** Always loaded: 8.5k; with every on-demand file: 38.8k.
 
 ```mermaid
 flowchart TD
@@ -90,7 +90,7 @@ flowchart TD
         G1 -.-> SPEC[["🔗 spec/coordinator.md (5.5k)"]]
         SPEC -->|completed| G2["2. Design segment<br/>(the same feedback.md)"]
         SPEC -->|"failed, stopped, blocked"| SEND["Close without Design or publication"]
-        G2 -.-> DES[["🔗 design/coordinator.md (16.0k)"]]
+        G2 -.-> DES[["🔗 design/coordinator.md (16.1k)"]]
         DES -->|completed| G3["§ Plan stage"]
         DES -->|"failed, stopped, blocked"| SEND
     end
@@ -146,14 +146,14 @@ live in `plan/cycle.md` and `design/coordinator.md`.
 
 ## 4. Session ownership
 
-**Prompts:** Always loaded: 40.7k; with every on-demand file: 40.7k.
+**Prompts:** Always loaded: 40.8k; with every on-demand file: 40.8k.
 
 ```mermaid
 sequenceDiagram
     participant P as sai-plan (main session)<br/>plan/coordinator.md (8.5k)
     participant R as Run opening<br/>plan/cycle.md (10.8k)
     participant S as spec segment<br/>spec/coordinator.md (5.5k)
-    participant D as design segment<br/>design/coordinator.md (16.0k)
+    participant D as design segment<br/>design/coordinator.md (16.1k)
     P->>R: plan-open plan-{name}
     R-->>P: fresh or recovered run
     P->>S: run (sai-1-spec-proposal-worker)
@@ -169,15 +169,15 @@ sequenceDiagram
 
 ## Load tree
 
-Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 56.1k; with every on-demand file: 198.2k.
+Root: `sai/commands/plan/coordinator.md`, installed as `sai/commands/plan/coordinator.md`. Always loaded: 56.3k; with every on-demand file: 198.6k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 198.0k chars
+graph: 1 entries, 37 nodes, 30 conditional, 3 skills, 0 unresolved, 198.3k chars
 sai/commands/plan/coordinator.md  (8.5k)
   sai/policies/public-chat.md  (4.4k)
-  sai/policies/tool-resolution.md  (7.8k)
+  sai/policies/tool-resolution.md  (8.0k)
     sai/policies/tool-call-notes.md  (2.7k)
     sai/policies/tool-source.md  (1.6k)
   sai/commands/plan/cycle.md  (10.8k)
@@ -192,7 +192,7 @@ sai/commands/plan/coordinator.md  (8.5k)
   ? sai/policies/blocked-by.md  (3.4k)
   ? sai/policies/expert.md  (10.0k)
     ? sai/orchestration/workers/bindings/expert-worker.md  (1.8k)
-      ? sai/policies/subagent-coordinator.md  (10.2k)
+      ? sai/policies/subagent-coordinator.md  (10.3k)
         ? sai/policies/stage-machine-steps.md  (3.6k)
           ? sai/policies/stage-machine.md  (5.9k)
       ? sai/policies/opencode-dispatch.md  (5.1k)
@@ -207,7 +207,7 @@ sai/commands/plan/coordinator.md  (8.5k)
         ? sai/policies/block-hygiene-judgment.md  (3.4k)
           ? sai/policies/stage-machine-documents.md  (4.5k)
     ? sai/orchestration/workers/bindings/spec-worker.md  (1.8k)
-  ? sai/commands/design/coordinator.md  (16.0k)
+  ? sai/commands/design/coordinator.md  (16.1k)
     ? sai/orchestration/workers/bindings/design-worker.md  (1.8k)
     ? sai/orchestration/workers/bindings/design-red-worker.md  (1.8k)
     ? sai/policies/context-rotation.md  (3.9k)
@@ -222,7 +222,7 @@ flowchart LR
     N0["commands/plan/coordinator.md (8.5k)<br/>plan card"]
     subgraph ALWAYS["Always loaded"]
         N1["policies/public-chat.md (4.4k)<br/>chat voice and language"]
-        N2["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N2["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N3["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N4["policies/tool-source.md (1.6k)"]
         N5["🔗 commands/plan/cycle.md (10.8k)<br/>segment cycle"]
@@ -239,7 +239,7 @@ flowchart LR
         N14["policies/blocked-by.md (3.4k)"]
         N15["policies/expert.md (10.0k)<br/>expert checkpoint"]
         N16["🔗 orchestration/workers/bindings/expert-worker.md (1.8k)<br/>binding: creates sai-expert-worker"]
-        N17["policies/subagent-coordinator.md (10.2k)<br/>run, receive, and dispose workers"]
+        N17["policies/subagent-coordinator.md (10.3k)<br/>run, receive, and dispose workers"]
         N18["policies/stage-machine-steps.md (3.6k)<br/>step machines"]
         N19["policies/stage-machine.md (5.9k)<br/>sai-state store and verbs"]
         N20["policies/opencode-dispatch.md (5.1k)<br/>opencode-routed agents"]
@@ -254,7 +254,7 @@ flowchart LR
         N29["policies/block-hygiene-judgment.md (3.4k)<br/>flagged-line verdicts"]
         N30["policies/stage-machine-documents.md (4.5k)<br/>document emit and export"]
         N31["🔗 orchestration/workers/bindings/spec-worker.md (1.8k)<br/>binding: creates sai-1-spec-proposal-worker"]
-        N32["🔗 commands/design/coordinator.md (16.0k)<br/>design segment"]
+        N32["🔗 commands/design/coordinator.md (16.1k)<br/>design segment"]
         N33["🔗 orchestration/workers/bindings/design-worker.md (1.8k)<br/>binding: creates sai-2-design-worker"]
         N34["🔗 orchestration/workers/bindings/design-red-worker.md (1.8k)<br/>binding: creates sai-2-red-worker"]
         N35["policies/context-rotation.md (3.9k)"]

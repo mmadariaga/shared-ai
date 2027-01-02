@@ -154,3 +154,44 @@ test('the guard flags a fenced reference only when it names an existing file', (
     'sai/x.md:10: reference @sai/policies/after.md sits outside an inline code span',
   ]);
 });
+
+// A `node` call that names a repository path (`sai/`, `bin/`, `skills/`, with an optional `./` or quote) runs only in the
+// source checkout; an installed project has no such path. HTML comments and `skills/internal/` (repository-only) are exempt.
+const FIXED_TOOL_COMMAND = /\bnode\s+(["']?)(?:\.\/)?(?:sai|bin|skills)\//g;
+
+function fixedToolCommandViolations(relativePath, content) {
+  const withoutComments = content.replace(/<!--[\s\S]*?-->/g, match => match.replace(/[^\n]/g, ' '));
+  return [...withoutComments.matchAll(FIXED_TOOL_COMMAND)].map(match => {
+    const line = withoutComments.slice(0, match.index).split('\n').length;
+    return `${relativePath}:${line}: fixed tool command "${match[0].trim()}" runs only in the source checkout; resolve the tool per tool-resolution.md and spell it as node <tool-path>`;
+  });
+}
+
+test('instruction files spell tool commands as node <tool-path>, never with a fixed repository path', () => {
+  const violations = [];
+  for (const root of INSTALLED_ROOTS) {
+    for (const filePath of markdownFiles(path.join(repoRoot, root))) {
+      const relativePath = path.relative(repoRoot, filePath).split(path.sep).join('/');
+      if (relativePath.startsWith('skills/internal/')) continue;
+      violations.push(...fixedToolCommandViolations(relativePath, fs.readFileSync(filePath, 'utf8')));
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test('the fixed-tool-command guard flags a repository path after node and exempts HTML comments', () => {
+  const content = [
+    'Run `node sai/tools/a.js check`.',
+    '',
+    'Run `node "./sai/tools/b.js" check` or `node bin/sai-state.js`.',
+    '',
+    '<!-- Format validator: node sai/tools/lint.js sai-learnings-format <file> -->',
+    '',
+    'Run `node <tool-path> check`, or `node .claude/sai/tools/c.js`.',
+  ].join('\n');
+  assert.deepEqual(fixedToolCommandViolations('sai/x.md', content).map(line => line.split(': ')[0]), [
+    'sai/x.md:1',
+    'sai/x.md:3',
+    'sai/x.md:3',
+  ]);
+});

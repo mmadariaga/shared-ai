@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Kind | Command (main session follows its body card; no worker) |
-| Size | Always loaded: 27.4k; with every on-demand file: 35.6k. |
+| Size | Always loaded: 27.6k; with every on-demand file: 35.8k. |
 | Wrappers | `commands/claude/sai-worktree.md`, `commands/opencode/sai-worktree.md` |
 | Card | `sai/commands/worktree/body.md` (only this command loads it) |
 | Tool | `sai/tools/worktree.js` (`inventory`, `create`, `index`, `remove`, `delete-branch`; `destroy` belongs to `/sai-explore`'s POC lane) |
@@ -21,7 +21,7 @@ confirms losing changes or an unmerged branch. No OpenSpec prerequisite.
 
 ## 1. Load and selector loop
 
-**Prompts:** Always loaded: 25.8k; with every on-demand file: 25.8k.
+**Prompts:** Always loaded: 25.9k; with every on-demand file: 25.9k.
 
 ```mermaid
 flowchart TD
@@ -30,7 +30,7 @@ flowchart TD
     end
     W --> F[["🔗 fetch skill"]] --> H
     subgraph BD["worktree/body.md (4.5k) › § Goal · § The worktree tool"]
-        H["🔗 header loads: public-chat.md (4.4k), chat-language.md (3.1k), safe-operations skill,<br/>tool-resolution.md (7.8k) (+ tool-call-notes.md (2.7k)), remember.md (2.8k)"]
+        H["🔗 header loads: public-chat.md (4.4k), chat-language.md (3.1k), safe-operations skill,<br/>tool-resolution.md (8.0k) (+ tool-call-notes.md (2.7k)), remember.md (2.8k)"]
         H --> CL["¶ Chat language<br/>project-settings.js get"]
     end
     CL --> S1
@@ -70,19 +70,19 @@ prune` and the best-effort CodeGraph index of a new worktree.
 
 ## Load tree
 
-Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 27.4k; with every on-demand file: 35.6k.
+Root: `commands/claude/sai-worktree.md`, installed as `commands/sai-worktree.md`. Always loaded: 27.6k; with every on-demand file: 35.8k.
 
 Raw `fetch.js` output:
 
 ```text
-graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 35.6k chars
+graph: 1 entries, 10 nodes, 2 conditional, 3 skills, 0 unresolved, 35.7k chars
 commands/sai-worktree.md  (0.5k)
   [skill] fetch
   sai/commands/worktree/body.md  (4.5k)
     sai/policies/public-chat.md  (4.4k)
     sai/policies/chat-language.md  (3.1k)
     [skill] safe-operations
-    sai/policies/tool-resolution.md  (7.8k)
+    sai/policies/tool-resolution.md  (8.0k)
       sai/policies/tool-call-notes.md  (2.7k)
       sai/policies/tool-source.md  (1.6k)
     sai/policies/remember.md  (2.8k)
@@ -100,7 +100,7 @@ flowchart LR
         N3["policies/public-chat.md (4.4k)<br/>chat voice and language"]
         N4["policies/chat-language.md (3.1k)<br/>chat language read and hand-off"]
         N5["🔗 safe-operations skill"]
-        N6["policies/tool-resolution.md (7.8k)<br/>locate sai/tools copies"]
+        N6["policies/tool-resolution.md (8.0k)<br/>locate sai/tools copies"]
         N7["policies/tool-call-notes.md (2.7k)<br/>--note on tool calls"]
         N8["policies/tool-source.md (1.6k)"]
         N9["policies/remember.md (2.8k)<br/>standing session rules"]

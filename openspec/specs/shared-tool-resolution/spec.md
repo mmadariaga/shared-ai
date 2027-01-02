@@ -78,12 +78,12 @@ Shared tool-resolution instructions SHALL declare that `risk-signals.js` always 
 
 ### Requirement: Tool help is the source of invocation forms
 
-The shared tool-resolution policy SHALL name `node <tool-path> <subcommand> --help` (`node <tool-path> --help` for a tool without subcommands) as the source of a tool's invocation form, to be run when an agent is unsure of the form of a call or a call ends with a usage error, and SHALL NOT keep a catalog of per-tool invocation forms. `to-pr.js`, `to-backlog.js`, and `from-backlog.js` SHALL remain called as their owning universal skill defines. The policy SHALL keep what `--help` does not carry: the meaning of each tool's verdicts, printed fields, and exit codes, the structured-input `--input-file` rule, the ` (project)` and suffix-free root-line rule, and what to do when a tool does not resolve. Command cards and other policies SHALL keep their own exact invocation lines. The rule SHALL apply identically on Claude Code and opencode.
+The shared tool-resolution policy SHALL name `node <tool-path> <subcommand> --help` (`node <tool-path> --help` for a tool without subcommands) as the source of a tool's invocation form, to be run when an agent is unsure of the form of a call or a call ends with a usage error, and SHALL NOT keep a catalog of per-tool invocation forms. It SHALL state that the subcommand and the options come from `--help` and that the path always comes from the resolution, never from the repository path the usage and examples show. `to-pr.js`, `to-backlog.js`, and `from-backlog.js` SHALL remain called as their owning universal skill defines. The policy SHALL keep what `--help` does not carry: the meaning of each tool's verdicts, printed fields, and exit codes, the structured-input `--input-file` rule, the ` (project)` and suffix-free root-line rule, and what to do when a tool does not resolve. Command cards and other policies SHALL keep their own exact invocation lines. The rule SHALL apply identically on Claude Code and opencode.
 
 #### Scenario: Agent unsure of an invocation form
 
 - **WHEN** an agent on Claude Code or opencode is unsure of the form of a resolved tool's call, or the call ends with a usage error
-- **THEN** it runs the tool's `--help` for that subcommand and uses the usage and examples it prints, not a form restated in the tool-resolution policy
+- **THEN** it runs the tool's `--help` for that subcommand and uses the usage and examples it prints for the subcommand and the options, with the resolved path, not a form restated in the tool-resolution policy
 
 #### Scenario: Policy keeps result meanings
 
@@ -94,6 +94,11 @@ The shared tool-resolution policy SHALL name `node <tool-path> <subcommand> --he
 
 - **WHEN** a command card or another policy runs a tool
 - **THEN** it keeps its exact invocation line at the point of use and does not defer to `--help`
+
+#### Scenario: Help examples show a repository path
+
+- **WHEN** the `--help` of a resolved tool prints an example that starts with `node sai/tools/`
+- **THEN** the agent takes the subcommand and the options from the example and runs them with the resolved path of the tool
 
 ### Requirement: Tool source is read only for unexplained results
 
