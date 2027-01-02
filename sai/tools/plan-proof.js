@@ -1224,6 +1224,19 @@ function evidence(dir, approval, options = {}) {
   };
 }
 
+/** The report causes a compact answer shows: at most this many, each cut to the width below. */
+const COMPACT_CAUSES = 10;
+const COMPACT_CAUSE_WIDTH = 240;
+
+/** The bounded causes of a failed report, with the count of causes left out when there are more. */
+function compactCauses(errors) {
+  const shown = errors.slice(0, COMPACT_CAUSES).map(cause => (
+    cause.length > COMPACT_CAUSE_WIDTH ? `${cause.slice(0, COMPACT_CAUSE_WIDTH - 3)}...` : cause
+  ));
+  const omitted = errors.length - shown.length;
+  return { errors: shown, ...(omitted > 0 ? { errors_omitted: omitted } : {}) };
+}
+
 /**
  * The compact answer of a verify call: the overall result, the report verdict, the failed
  * checks with their reasons, and the path of the full verdict, which is written to the proof directory.
@@ -1236,9 +1249,13 @@ function compactVerdict(verdict, io = fs) {
   const failed = verdict.checks
     .filter(check => check.status !== 'ok')
     .map(check => ({ check: check.check, status: check.status, detail: check.detail }));
+  const causesHeld = verdict.report !== null
+    && ['mismatch', 'invalid'].includes(verdict.report.status)
+    && Array.isArray(verdict.report.errors) && verdict.report.errors.length !== 0;
   const report = verdict.report === null ? null : {
     ok: verdict.report.ok, status: verdict.report.status, command: verdict.report.command,
     ...(verdict.report.detail ? { detail: verdict.report.detail.slice(0, RED_LINE_WIDTH) } : {}),
+    ...(causesHeld ? compactCauses(verdict.report.errors) : {}),
   };
   return {
     ok: verdict.ok,
@@ -1408,6 +1425,7 @@ const USAGE = {
         '--stage and --role select the checks whose stages or roles name them; with neither and no --check, every check is required.',
         '--accept records the coordinator domain decision for an assertion-failure check. The four report flags verify a closed worker report: its verification_receipts must match the signed evidence and cover every selected tool check.',
         'The answer is ok only when every selected check and the report cross-check pass. It lists the failed checks with their reasons and the path of the full verdict, verification.json in the proof directory.',
+        'A report that is mismatch or invalid with causes lists them in report.errors: at most 10 causes of at most 240 characters, a cut cause ending in "...", and report.errors_omitted counts the causes left out. verification.json keeps every cause in full.',
       ],
       examples: [
         `${PP} verify --dir /path/to/proof-dir --approval ${EXAMPLE_APPROVAL} --key ${EXAMPLE_KEY} --stage final --cwd /path/to/project`,

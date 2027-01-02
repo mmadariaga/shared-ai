@@ -1732,6 +1732,9 @@ const BUILD_DIR = path.posix.join('/', 'tmp', 'claude', 'sai', 'build-demo-Q1w2E
 const IMPLEMENT_RUN = path.posix.join('/', 'tmp', 'claude', 'sai', 'implement-demo-R4t5Y6');
 const BASE_EXAMPLE = '0123456789abcdef0123456789abcdef01234567';
 
+/** The content rule of a --paths-file, shared by the general note and by every subcommand that takes the file. */
+const PATH_FILE_RULE = 'Path files such as --paths-file hold one repository-relative path per line; blank lines are skipped. A directory stands for everything beneath it, except in restore and in --changes-file, which take file paths only.';
+
 const USAGE = {
   notes: [
     'Sub-commands: baseline records the run\'s protected paths once; checkpoint makes one temporary commit (Plan\'s T1, an Implement step commit, a Build stage or decision-record commit); snapshot and scope bound one worker intervention (plan RED, fix RED, GREEN, expert, or review patch); restore brings preserved paths back to their content before an intervention (build mode); finalize makes the one final local commit.',
@@ -1749,7 +1752,7 @@ const USAGE = {
     '  refused    1  stop: a safety check failed and the repository was left as it was; the reason names it. unaccepted-content: a path changed after scope accepted it; commit none of it and treat the change as an obstacle of the step or stage. candidate-mismatch: the working tree is not the tree finalize would commit; name the changed paths and stop. restore-uncertain: nothing was restored because a path was not preserved, not attributed, changed since its scope, or its index entry moved; stop without overwriting.',
     'Exit codes: 0 = recorded, restored, existing, committed, empty, clean or n/a; 1 = mismatch, unknown, uncertain or refused; 2 = usage or IO error.',
     'Plan passes --run-dir, which holds base.txt and worktree.txt written when Plan opened the run. Implement and Build pass --build-dir, the run\'s build directory: baseline --base records the chain base once and the protected paths of baseline-dirty.txt, and every later call reads them. Directories are absolute.',
-    'Path files hold one repository-relative path per line. A directory stands for everything beneath it.',
+    PATH_FILE_RULE,
     'Paths are literal. Ordinary Git commits run hooks with the private index and a private detached HEAD. Only a verified candidate moves the original ref by compare-and-swap. Sync touches eligible index entries only and refuses an unexpected staged change. A recorded commit is never made twice. No sub-command pushes.',
   ],
   subcommands: {
@@ -1759,6 +1762,8 @@ const USAGE = {
         `${SP} baseline --build-dir <dir> --base <commit> [--dirty-baseline <file>]... [--adopt-head] [--json] [--cwd <dir>]`,
       ],
       notes: [
+        PATH_FILE_RULE,
+        'Plan: --paths-file and --plan-path name the plan paths of the run, which a later checkpoint, scope or finalize call uses when it names none. Naming a path here does not protect it; the next notes say what is protected.',
         'Plan: records the status and content of every dirty path once per run and reports recorded; a second call reports existing and writes nothing.',
         'Plan: every path already dirty before the run, and every ignored path, becomes protected: no commit of the run may stage it, even when it becomes a candidate later in the run. The one exception, in every mode, is the root SAI_LEARNINGS.md in finalize and snapshot --candidate (see finalize --help).',
         'Plan: reads a legacy baseline-dirty.txt already present in the run directory, so a recovered run keeps its protection.',
@@ -1780,6 +1785,7 @@ const USAGE = {
         `${SP} checkpoint --build-dir <dir> --paths-file <file> --message <text> [--json] [--cwd <dir>]`,
       ],
       notes: [
+        PATH_FILE_RULE,
         'Stages the eligible candidate paths (--paths-file, --plan-path, --test, --tests-file), skipping protected and ignored paths, in a private index on top of the last temporary commit this run owns, and commits them when anything differs from it. Build mode refuses with unaccepted-content a path whose content changed after a scope call accepted it; a path no scope accepted is the caller\'s own edit.',
         'Committed reports the temporary commit; empty makes no commit and reports the current one as the checkpoint. Each call chains one more commit, so Implement makes one per step (and a follow-up of the same step) and Build one per stage or decision-record set.',
         'Refuses with head-moved when HEAD is not the last temporary commit this run owns, and with staged-conflict when a candidate holds staged content the commit would drop. Over proven temporary commits inherited from an interrupted run of the same change, it adds the new commit on top of the last one.',
@@ -1801,6 +1807,7 @@ const USAGE = {
         `${SP} snapshot --build-dir <dir> [--preserve-file <file>] [--keep-preserved] [--candidate [--paths-file <file>]] [--json] [--cwd <dir>]`,
       ],
       notes: [
+        PATH_FILE_RULE,
         'Records the status, content and index state of the working tree before one worker intervention and reports its snapshot token; the record holds the last snapshot only. Equal tokens mean equal HEAD, index, status and dirty-path contents.',
         'Call it before every intervention, then pass the token to scope after it.',
         '--json reports modified_count and preserved_count, the number of paths each list holds, instead of the lists; the lists stay in the snapshot record on disk.',
@@ -1823,6 +1830,7 @@ const USAGE = {
         `${SP} restore --build-dir <dir> --snapshot <token> --paths-file <file> [--json] [--cwd <dir>]`,
       ],
       notes: [
+        PATH_FILE_RULE,
         'Writes back the preserved content of each listed path (deleting a path that did not exist), so a guarded test or fixture GREEN changed, or a failed stage\'s attributed product edits, return to their state before the intervention. The index and every other path stay untouched.',
         'Refuses the whole call with restore-uncertain, writing nothing, when a path was not preserved by the snapshot, is not a regular file, lies beyond a link out of the worktree, is a dirty-baseline path, was not attributed by a scope call on that snapshot, changed after that scope, or has an index entry that moved since the snapshot. A path that already holds its preserved bytes is left as it is, so a repeated call completes an interrupted one.',
       ],
@@ -1840,6 +1848,7 @@ const USAGE = {
         `${SP} scope --build-dir <dir> --snapshot <token> --paths-file <file> [--changes-file <file>] [--changes-report <report> --report-command <command>] [--test-fixes] [--changed-file <path>]... [--adopt-unreported] [--admit-new] [--guards-file <file>] [--guard <path>]... [--json] [--cwd <dir>]`,
       ],
       notes: [
+        PATH_FILE_RULE,
         'After one worker intervention, compares the tree with the snapshot and classifies the turn delta: in_scope, out_of_scope, protected, unknown, unreported, unverified, adopted, guarded, admitted and fixed.',
         'The allowed paths are the worker\'s write surface: --paths-file and --plan-path, plus every --test and --tests-file path, so a plan RED call lists the paths its brief let it write.',
         'A claim comes from the worker report with --changes-report (the report path, validated with --report-command, its terminal changed_files read directly) or with --changes-file or --changed-file; a named claim file or report that cannot be read or validated is an error, and an empty claim file or an empty changed_files list states that the worker reported no change. A --changes-report also declares its out_of_scope_fixes: a declared path outside the write surface is in scope and listed in fixed, unless it is an audit report, or a test or fixture without --test-fixes. Pass the fixed paths to checkpoint and finalize like any other path of the run.',
@@ -1886,6 +1895,7 @@ const USAGE = {
         `${SP} finalize --build-dir <dir> --message <text> [--base <commit>] [--snapshot <token>] [--paths-file <file>] [--json] [--cwd <dir>]`,
       ],
       notes: [
+        PATH_FILE_RULE,
         'Use --snapshot with the token taken before final verification to refuse any later tree or index change; in build mode take it with --candidate, so finalize refuses a tree other than the verified candidate.',
         'Plan: include checkpoint paths and any approved new tests. With proven temporary commits it consolidates them onto the recorded base; with none it commits directly.',
         'Implement and Build: squashes every proven temporary commit of the build directory onto the recorded base, keeping their committed content, and adds the working-tree content of the --paths-file paths (the correction paths left uncommitted). --base, when given, must equal the recorded base.',

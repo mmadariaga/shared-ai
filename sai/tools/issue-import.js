@@ -30,6 +30,13 @@ const REGISTRY_CANDIDATES = [
 const EXPLORE_EXAMPLE = `${IM} explore --reference "https://github.com/owner/repo/issues/7" --harness claude`;
 const PLAN_EXAMPLE = `${IM} plan --reference "https://github.com/owner/repo/issues/7" --harness claude --cwd /path/to/project`;
 
+/** Which issue texts count as references: `classifyReference` and `declaredCreations` of issue-precheck.js, in words. */
+const REFERENCE_RULE = 'References are the backticked paths, path:line, and symbols of the issue sections, outside code fences and the Change section. '
+  + 'A path holds a slash, or is a bare filename with a known source, document, or configuration extension (package.json). '
+  + 'A symbol is an identifier with an underscore, a dot, a lowercase letter before an uppercase one (fooBar), or two leading capitals (API). '
+  + 'Text with a space, commands, options, URLs, placeholders, globs, slash commands (/sai-plan), web routes (/zone/pantry), plain words (explore), and the paths and symbols the Creates: line of the Change section declares are not references. '
+  + 'issue-precheck.js checks each reference against the working tree under --cwd; its check --help says when one is missing or unchecked.';
+
 const USAGE = {
   subcommands: {
     explore: {
@@ -39,7 +46,9 @@ const USAGE = {
       ],
       notes: ['Imports one issue URL for /sai-explore: the issue and its direct children as complete text parts in a transfer directory. '
         + 'With --reference and no --dir the tool opens its own transfer directory and returns it as dir; the registry defaults to the one installed beside the tool. '
-        + 'Its own failures print status detect-failed; closed and missing-description notices are part of notices.'],
+        + 'Its own failures print status detect-failed; closed and missing-description notices are part of notices. '
+        + 'explore checks no reference itself: the rules of the reference note apply when issue-precheck.js check runs on the file it returns as intake_file.',
+        REFERENCE_RULE],
       examples: [EXPLORE_EXAMPLE, `${IM} explore skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`],
       content: [{
         invocation: `${IM} explore skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`,
@@ -58,7 +67,9 @@ const USAGE = {
         + 'a --dir the caller passes is never removed. The registry defaults to the one installed beside the tool. '
         + 'Every result carries display_lines, the lines to print in order: warnings, notices, the cause, the message, then one line per violation. '
         + 'A composed result (exit 0) is {status: "composed", change_name, document_file, hash, dir, owned, provider, display_lines}, plus backlog_origin, warnings, and notices; '
-        + 'owned is true only for a directory the tool opened itself, and provider is the registered provider id the read resolved.'],
+        + 'owned is true only for a directory the tool opened itself, and provider is the registered provider id the read resolved. '
+        + 'A missing or unchecked reference refuses the import (refusal reasons missing-references and unchecked-references).',
+        REFERENCE_RULE],
       examples: [PLAN_EXAMPLE, `${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`],
       content: [{
         invocation: `${IM} plan skills/from-backlog/providers/registry.json --input-file request.json --dir transfer-dir`,
