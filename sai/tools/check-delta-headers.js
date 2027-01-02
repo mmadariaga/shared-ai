@@ -97,6 +97,7 @@ const USAGE = {
     notes: [
       '--root is the project root (default: the working directory). --delta-dir is the delta specs root holding <capability>/spec.md files',
       '(default: <root>/openspec/changes/<name>/specs; use an OS-temp staging copy for pre-write draft checks); --specs-dir is the main specs root (default: <root>/openspec/specs).',
+      'Only the ADDED, MODIFIED and REMOVED sections are checked. RENAMED is skipped: the check does not apply the rename, so a MODIFIED requirement under its new name is reported as MODIFIED_MISSING.',
     ],
     flags: { '--json': false, '--root': true, '--delta-dir': true, '--specs-dir': true },
     positionals: { min: 1, max: 1, names: ['change-name'] },

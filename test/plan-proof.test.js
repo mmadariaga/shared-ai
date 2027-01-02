@@ -1194,3 +1194,67 @@ test('the build subcommand writes the plan file once and never overwrites it', (
     box.cleanup();
   }
 });
+
+test('the compact verdict bounds a failed report cause list and keeps every cause in verification.json', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'compact-verdict-'));
+  try {
+    const long = `${'x'.repeat(300)} tail`;
+    const causes = Array.from({ length: 12 }, (_, index) => (index === 0 ? long : `cause ${index}`));
+    const verdict = (report) => ({ ok: false, dir, approval: 'a'.repeat(64), key: 'b'.repeat(64), project_root: dir, stages: [], roles: [], checks: [], report });
+    const invalid = planProof.compactVerdict(verdict({ ok: false, status: 'invalid', command: 'implement', errors: causes }));
+    assert.equal(invalid.report.errors.length, 10);
+    assert.equal(invalid.report.errors_omitted, 2);
+    assert.equal(invalid.report.errors[0].length, 240);
+    assert.ok(invalid.report.errors[0].endsWith('...'));
+    assert.equal(invalid.report.errors[1], 'cause 1');
+    const full = JSON.parse(fs.readFileSync(invalid.detail, 'utf8'));
+    assert.deepEqual(full.report.errors, causes);
+
+    const mismatch = planProof.compactVerdict(verdict({ ok: false, status: 'mismatch', command: 'implement', errors: ['one', 'two'] }));
+    assert.deepEqual(mismatch.report.errors, ['one', 'two']);
+    assert.equal('errors_omitted' in mismatch.report, false);
+
+    const atLimits = Array.from({ length: 10 }, () => 'y'.repeat(240));
+    const whole = planProof.compactVerdict(verdict({ ok: false, status: 'invalid', command: 'implement', errors: atLimits }));
+    assert.deepEqual(whole.report.errors, atLimits);
+    assert.equal('errors_omitted' in whole.report, false);
+
+    for (const report of [
+      { ok: true, status: 'ok', command: 'implement' },
+      { ok: false, status: 'invalid', command: undefined, detail: 'report is not valid UTF-8' },
+      { ok: false, status: 'not-completed', command: 'implement', detail: 'a proof cross-check needs a completed report' },
+      { ok: false, status: 'delivery-failed', command: 'implement', detail: 'sha256 differs' },
+    ]) assert.deepEqual(planProof.compactVerdict(verdict(report)).report, report, report.status);
+    assert.equal(planProof.compactVerdict(verdict(null)).report, null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the verify subcommand prints the causes of a mismatch and of an invalid report', async () => {
+  const box = sandbox();
+  try {
+    const dir = box.proof();
+    const reportDir = box.report();
+    const { approval } = approveOf(dir, [checkOf('suite', { origin: 'rerun' })]);
+    const verify = (name, report) => {
+      transfer.put(reportDir, name, Buffer.from(JSON.stringify(report)), { exclusive: true });
+      const result = cli(['verify', '--dir', dir, '--approval', approval, '--cwd', box.project,
+        '--report-dir', reportDir, '--report-path', name, '--command', 'design']);
+      assert.equal(result.status, 1, result.stderr);
+      return { printed: result.json.report, full: JSON.parse(fs.readFileSync(result.json.detail, 'utf8')).report };
+    };
+    const design = { status: 'completed', summary: 'Written.', changed_files: ['src/a.js'], step_ids: [], warnings: [], notes: '' };
+    const mismatch = verify('design-1.json', design);
+    assert.equal(mismatch.printed.status, 'mismatch');
+    assert.deepEqual(mismatch.printed.errors, ['changed files outside the input surface of the verified checks: src/a.js']);
+    assert.deepEqual(mismatch.printed.errors, mismatch.full.errors);
+
+    const invalid = verify('design-2.json', { status: 'completed', changed_files: [] });
+    assert.equal(invalid.printed.status, 'invalid');
+    assert.match(invalid.printed.errors.join(' '), /summary is missing/);
+    assert.equal(invalid.printed.errors.length, invalid.full.errors.length);
+  } finally {
+    await box.cleanup();
+  }
+});
